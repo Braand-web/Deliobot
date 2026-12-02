@@ -26,7 +26,7 @@ import { callThreadPostTool, THREAD_POST_TOOL } from "./agents-thread-post-tool.
 import { callWaitTool, WAIT_TOOL_NAMES } from "./agents-wait-tools.ts"; import { callCheckBackTool, CHECK_BACK_TOOL_NAMES } from "./agents-check-back-tool.ts"; import { BOARD_TOOL_NAMES, callBoardTool } from "./agents-board-tools.ts";
 import { callBurstTool } from "./agents-burst-tool.ts";
 import { callComputerAskTool, COMPUTER_ASK_TOOL_NAMES } from "./agents-computer-ask-tool.ts";
-import { callImageTool, IMAGE_TOOL_NAMES } from "./agents-image-tools.ts"; import { callVideoTool, VIDEO_TOOL_NAMES } from "./agents-video-tools.ts";
+import { callImageTool, IMAGE_TOOL_NAMES } from "./agents-image-tools.ts"; import { callMediaHubTool, MEDIA_HUB_TOOL_NAMES } from "./agents-media-hub-tools.ts"; import { callVideoTool, VIDEO_TOOL_NAMES } from "./agents-video-tools.ts";
 import { callMusicTool, MUSIC_TOOL_NAMES } from "./agents-music-tools.ts"; import { callHostingTool, HOSTING_TOOL_NAMES } from "./agents-hosting-tools.ts";
 import { callMeetingTool, MEETING_TOOL_NAMES } from "./agents-meeting-tools.ts"; import { callDelioTool, DELIO_TOOL_NAMES } from "./agents-delio-tools.ts";
 import { callCoderTool, CODER_TOOL_NAMES } from "./agents-coder-tools.ts";
@@ -250,6 +250,7 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
   if (HELPER_TOOL_NAMES.has(name)) return callHelperTool(name, args, context);
   if (name === WHAT_CHANGED_TOOL) return callWhatChangedTool(args, context);
   if (IMAGE_TOOL_NAMES.has(name)) return callImageTool(name, args, context);
+  if (MEDIA_HUB_TOOL_NAMES.has(name)) return callMediaHubTool(name, args, context);
   if (VIDEO_TOOL_NAMES.has(name)) return callVideoTool(name, args, context);
   if (MUSIC_TOOL_NAMES.has(name)) return callMusicTool(name, args, context);
   if (HOSTING_TOOL_NAMES.has(name)) return callHostingTool(name, args, context);

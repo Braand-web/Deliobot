@@ -18,7 +18,7 @@ export interface AgentsConversation {
   botDriven?: boolean;
   /** `x`: a research credential is held (a treg key or a plan's); `research`: research works for it too; `appHosting`:
    * the plan's included app hosting reaches this server. */
-  host: { skillAuthoring: boolean; skillBurger?: boolean; sharedComputers: boolean; cloudHome: boolean; team: boolean; voiceNotes: boolean; x: boolean; research: boolean; imageGeneration: boolean; videoGeneration?: boolean; musicGeneration?: boolean; meetings?: boolean; appHosting?: boolean; localVm: boolean; board?: boolean };
+  host: { skillAuthoring: boolean; skillBurger?: boolean; sharedComputers: boolean; cloudHome: boolean; team: boolean; voiceNotes: boolean; x: boolean; research: boolean; imageGeneration: boolean; mediaHub?: boolean; videoGeneration?: boolean; musicGeneration?: boolean; meetings?: boolean; appHosting?: boolean; localVm: boolean; board?: boolean };
 }
 
 /** What one turn may do. Its bearer carries this to the harness, which checks it on every call. */
@@ -51,6 +51,7 @@ export function agentsServerEnv(conversation: AgentsConversation, turn: AgentsTu
     ODB_RESEARCH: flag(host.x && host.research && bot.xResearch !== false),
     ...roleToolEnv(bot),
     ODB_IMAGE_GENERATION: flag(host.imageGeneration),
+    ODB_MEDIA_HUB: flag(host.mediaHub === true),
     ODB_VIDEO_GENERATION: flag(host.videoGeneration === true),
     ODB_MUSIC_GENERATION: flag(host.musicGeneration === true),
     ODB_MEETINGS: flag(host.meetings === true && !conversation.room),

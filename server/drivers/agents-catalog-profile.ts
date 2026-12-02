@@ -40,6 +40,8 @@ export interface CatalogProfile {
   room?: boolean;
   imageGeneration?: boolean;
   videoGeneration?: boolean;
+  /** The included media providers' whole API (media_* tools): a Delio account is connected. */
+  mediaHub?: boolean;
   musicGeneration?: boolean;
   /** A cloud computer can be had here (Boat): the meeting tools and reset_cloud_computer are mounted. */
   meetings?: boolean;
@@ -73,6 +75,7 @@ export function catalogProfileFromEnv(env: NodeJS.ProcessEnv): CatalogProfile {
     room: env.ODB_ROOM === "1",
     imageGeneration: env.ODB_IMAGE_GENERATION === "1",
     videoGeneration: env.ODB_VIDEO_GENERATION === "1",
+    mediaHub: env.ODB_MEDIA_HUB === "1",
     musicGeneration: env.ODB_MUSIC_GENERATION === "1",
     meetings: env.ODB_MEETINGS === "1",
     appHosting: env.ODB_APP_HOSTING === "1",
