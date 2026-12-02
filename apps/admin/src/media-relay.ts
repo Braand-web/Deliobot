@@ -61,7 +61,7 @@ export function kindOf(text: string): MediaKind {
   if (/music|song|lyrics/.test(t)) return "music";
   if (/sound|sfx|audio/.test(t)) return "sound";
   if (/video|motion|animate|lip ?sync/.test(t)) return "video";
-  if (/edit|inpaint|outpaint|upscale|remove background|relight|image[- ]to[- ]image/.test(t)) return "edit";
+  if (/\bedit(?:s|ing)?\b|inpaint|outpaint|upscale|remove background|relight|image[- ]to[- ]image/.test(t)) return "edit";
   if (/image|photo|picture|portrait|illustration|logo/.test(t)) return "image";
   return "other";
 }
