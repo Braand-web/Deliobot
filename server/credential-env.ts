@@ -20,11 +20,12 @@ export const WORKSPACE_CREDENTIAL_ENV = [
   "ODB_OPENROUTER_API_KEY",
   "ODB_FAL_KEY",
   "ODB_DELIO_TOKEN",
-  "BOX_TOKEN",
+  "BOX_TOKEN", "ODB_BOAT_SIGN_IN",
   "OPENCODE_API_KEY",
   "ODB_TTS_KEY",
   "ODB_FISH_AUDIO_API_KEY",
   "ODB_GEMINI_API_KEY",
+  "ODB_CARTESIA_API_KEY",
   "ODB_JEV_API_KEY",
   "ODB_OPENROUTER_DECIDER_KEY",
   "ODB_WORKERS_AI_TOKEN",
@@ -66,6 +67,12 @@ const DESKTOP_STORE_KEY_ENV: ReadonlySet<string> = new Set(["MISTRAL_API_KEY", "
  * encrypted store, which reach only the instances the workspace routes, never one with a URL of its own. */
 export function operatorEnvKey(name: string, env: NodeJS.ProcessEnv = process.env): string | undefined {
   return env.ODB_DESKTOP_PARENT === "1" && DESKTOP_STORE_KEY_ENV.has(name) ? undefined : env[name];
+}
+
+/** A connection inherits the workspace OPENAI_COMPAT_MODEL and _PROVIDER only at the workspace server's address (or none): another server can't serve them. */
+export function onWorkspaceServer(url: unknown, workspaceUrl: string | undefined): boolean {
+  const bare = (value: string) => value.trim().replace(/\/+$/u, "");
+  return typeof url !== "string" || !url.trim() || bare(url) === bare(workspaceUrl || "https://openrouter.ai/api/v1");
 }
 
 /** Env a provider CLI may read as its billing identity; a foreign key must never move a subscription CLI onto API billing. */

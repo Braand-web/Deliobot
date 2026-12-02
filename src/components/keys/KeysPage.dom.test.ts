@@ -485,6 +485,20 @@ describe("the Ollama row", () => {
   });
 });
 
+describe("the Boat card", () => {
+  it("is the key row alone, with no offer under it, whatever the key's state", () => {
+    page();
+    flushSync(() => section("computers").querySelector<HTMLButtonElement>("button[aria-expanded]")!.click());
+    for (const box of [{ configured: false }, { configured: true, last4: "c3d4" }, { configured: false, included: true }]) {
+      setConfig({ ...fx.config, box });
+      const card = row("box")!;
+      expect(card.querySelector("[data-boat-offer]"), JSON.stringify(box)).toBeNull();
+      expect(card.textContent).not.toMatch(/\$50|credit|claim/i);
+      expect([...card.querySelectorAll("button")].map((button) => button.textContent)).not.toContain("Get Boat");
+    }
+  });
+});
+
 describe("Your own servers (SSH)", () => {
   it("labels the add row's fields the way the editor above it does", async () => {
     const { VpsConnection } = await import("./VpsServersPanel");

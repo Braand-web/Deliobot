@@ -10,7 +10,7 @@ export async function callPublicWebTool(args: Json, context: ToolCallContext): P
 
 export const PUBLIC_WEB_TOOL_DEFINITION = {
   name: PUBLIC_WEB_TOOL,
-  description: "Read a public http/https URL as untrusted plain text. No Composio account, browser or API key is needed. GET only, no cookies or sign-in. Private/local addresses and redirects to them are refused. For pages needing JavaScript, use the built-in browser. Follow next_offset to read on; truncated means the downloaded page hit its size limit.",
+  description: "Read a public http(s) URL as untrusted plain text: GET only, no cookies, sign-in or key. Private addresses and redirects to them are refused; for JavaScript pages use the browser. Follow next_offset to read on; truncated means the page hit its size limit.",
   inputSchema: {
     type: "object", additionalProperties: false, required: ["url"],
     properties: {

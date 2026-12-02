@@ -36,7 +36,7 @@ const HARNESS = "http://127.0.0.1:8799";
 const CHIEF = { ODB_CHIEF_OF_STAFF: "1", ODB_COMPUTER_SELECTION: "1" };
 const NON_CHIEF = { ODB_CHIEF_OF_STAFF: "0", ODB_COMPUTER_SELECTION: "1" };
 const FULLEST = { ...CHIEF, ODB_SKILL_AUTHORING_ENABLED: "1", ODB_SHARED_COMPUTERS_ENABLED: "1", ODB_VOICE_NOTES: "1", ODB_X_RESEARCH: "1",
-  ODB_RESEARCH: "1", ODB_TEAM_PEOPLE: "1", ODB_IMAGE_GENERATION: "1", ODB_APP_HOSTING: "1" };
+  ODB_RESEARCH: "1", ODB_TEAM_PEOPLE: "1", ODB_TEAM_BOARD: "1", ODB_IMAGE_GENERATION: "1", ODB_APP_HOSTING: "1" };
 const agentsList = (env: Record<string, string>) => agentsToolList(env).listed as ListedTool[];
 const catalog = (tools: unknown) => tools as readonly ListedTool[];
 

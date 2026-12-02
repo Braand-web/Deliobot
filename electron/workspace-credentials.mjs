@@ -18,6 +18,7 @@ export const WORKSPACE_CREDENTIALS = [
   { section: "tts", field: "key", name: "ttsKey", env: "ODB_TTS_KEY" },
   { section: "tts", field: "fishKey", name: "fishAudioKey", env: "ODB_FISH_AUDIO_API_KEY" },
   { section: "tts", field: "geminiKey", name: "geminiTtsKey", env: "ODB_GEMINI_API_KEY" },
+  { section: "tts", field: "cartesiaKey", name: "cartesiaTtsKey", env: "ODB_CARTESIA_API_KEY" },
   { section: "decider", field: "key", name: "jevApiKey", env: "ODB_JEV_API_KEY" },
   { section: "decider", field: "openrouterKey", name: "openrouterDeciderKey", env: "ODB_OPENROUTER_DECIDER_KEY" },
   { section: "decider", field: "workersAiToken", name: "workersAiToken", env: "ODB_WORKERS_AI_TOKEN" },

@@ -50,7 +50,7 @@ RUN node /stage/prepare-cloudflared.mjs --current --root /stage \
 FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS build
 WORKDIR /src
 # pinned to package.json#packageManager; corepack is being removed from Node
-RUN npm install -g pnpm@10.33.0
+RUN npm install -g pnpm@10.33.0 --no-audit --no-fund
 # The image never runs Electron, so skip its ~100MB postinstall download.
 ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -112,7 +112,7 @@ ARG TARGETARCH
 # The global link must be the native binary for this platform (agent-browser's
 # postinstall points it there); the other platforms' binaries are never run.
 RUN echo "agent-browser ${AGENT_BROWSER_VERSION}, Chrome for Testing ${CHROME_CACHE_TAG:-Stable}, Debian Chromium ${CHROMIUM_CACHE_TAG:-latest}" \
-  && npm install -g --cache /tmp/npm-cache agent-browser@${AGENT_BROWSER_VERSION} \
+  && npm install -g --cache /tmp/npm-cache agent-browser@${AGENT_BROWSER_VERSION} --no-audit --no-fund \
   && if [ "$TARGETARCH" = arm64 ]; then \
        apt-get update && apt-get install -y --no-install-recommends chromium && rm -rf /var/lib/apt/lists/* \
        && mkdir -p /opt/opendeliobot-browser /etc/chromium/policies && ln -s /usr/lib/chromium/chromium /opt/opendeliobot-browser/chrome; \
@@ -156,7 +156,7 @@ ARG TARGETARCH
 RUN apt-get update \
   && apt-get install -y --no-install-recommends python3 poppler-utils unzip bubblewrap socat tigervnc-standalone-server \
   && rm -rf /var/lib/apt/lists/* \
-  && HOME=/tmp/odb-build-home npm install -g pnpm@10.33.0 \
+  && HOME=/tmp/odb-build-home npm install -g pnpm@10.33.0 --no-audit --no-fund \
   && uv_arch=x86_64 && if [ "$TARGETARCH" = arm64 ]; then uv_arch=aarch64; fi \
   && mkdir -p /tmp/uv-install \
   && curl -fsSL "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-${uv_arch}-unknown-linux-gnu.tar.gz" | tar -xz -C /tmp/uv-install --strip-components=1 \
@@ -208,8 +208,8 @@ RUN echo "engines: ${CLOUD_HOME_ENGINES:-none} ${ENGINES_CACHE_TAG}" \
        done; \
      } \
   && if [ -n "$CLOUD_HOME_ENGINES" ]; then \
-       HOME=/tmp/odb-build-home npm install -g $CLOUD_HOME_ENGINES \
-       && { engines_start || { HOME=/tmp/odb-build-home npm install -g $CLOUD_HOME_ENGINES && engines_start; }; }; \
+       HOME=/tmp/odb-build-home npm install -g --no-audit --no-fund $CLOUD_HOME_ENGINES \
+       && { engines_start || { HOME=/tmp/odb-build-home npm install -g --no-audit --no-fund $CLOUD_HOME_ENGINES && engines_start; }; }; \
      fi \
   && rm -rf /tmp/odb-build-home /tmp/node-compile-cache
 COPY deploy/fly/Caddyfile deploy/fly/Caddyfile.tls deploy/fly/Caddyfile.tunnel deploy/fly/edge-routes.caddy /app/cloud/
@@ -239,7 +239,7 @@ ENV HOME=/data
 VOLUME ["/data"]
 EXPOSE 8080
 # Fly uses the checks in fly.toml; this one serves a plain `docker run`.
-HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=5 \
   CMD curl -sf http://127.0.0.1:8080/api/health | grep -q opendeliobot || exit 1
 # Starts as root: hands a fresh volume to `delio`, runs the server and the edge
 # as `delio`, and hands the server its secrets over a pipe, never an
@@ -260,7 +260,7 @@ FROM runtime AS server
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip python3-venv && rm -rf /var/lib/apt/lists/* && python3 --version
 # Optional engine CLIs baked into the image (space-separated npm packages).
 ARG ENGINES=""
-RUN if [ -n "$ENGINES" ]; then HOME=/tmp/odb-build-home npm install -g $ENGINES && rm -rf /tmp/odb-build-home /tmp/node-compile-cache; fi
+RUN if [ -n "$ENGINES" ]; then HOME=/tmp/odb-build-home npm install -g --no-audit --no-fund $ENGINES && rm -rf /tmp/odb-build-home /tmp/node-compile-cache; fi
 COPY --from=build --chown=delio:delio /src/dist-native/duckdb/target ./duckdb
 COPY --from=build --chown=delio:delio /src/dist-server ./dist-server
 COPY --from=build --chown=delio:delio /src/dist ./dist

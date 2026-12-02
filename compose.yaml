@@ -30,13 +30,11 @@ services:
       # "1": phones pair by QR through Delio Relay (docs/phone-relay-server.md). Sign the
       # container in once first: docker compose exec odb opendeliobot login --relay
       ODB_PHONE_RELAY: ${ODB_PHONE_RELAY:-}
+      # The licence; a license.key in the data folder (/data/.opendeliobot) is read too, and the newer one wins.
+      ODB_LICENSE_KEY: ${ODB_LICENSE_KEY:-}
     healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - "fetch('http://127.0.0.1:8799/api/health', { signal: AbortSignal.timeout(4000) }).then(async r => { if (!r.ok || !(await r.text()).includes('opendeliobot')) process.exit(1); }).catch(() => process.exit(1))"
-      interval: 15s
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q opendeliobot"]
+      interval: 30s
       timeout: 5s
       start_period: 30s
       retries: 5

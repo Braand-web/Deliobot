@@ -140,6 +140,9 @@ mac:
     NSMicrophoneUsageDescription: OpenDeliobot uses the microphone for voice dictation into the composer.
     NSSpeechRecognitionUsageDescription: OpenDeliobot transcribes your voice on-device to type messages for you.
     NSAccessibilityUsageDescription: OpenDeliobot uses Accessibility when you let a bot control this Mac.
+    NSRemindersFullAccessUsageDescription: OpenDeliobot lets your bots read and create Reminders on this Mac with your approval.
+    # macOS 13 and older still read the legacy Reminders key.
+    NSRemindersUsageDescription: OpenDeliobot lets your bots read and create Reminders on this Mac with your approval.
     NSLocalNetworkUsageDescription: OpenDeliobot connects to your phones and your other computers on this network and on Tailscale.
     NSBonjourServices:
       - _opendeliobot._tcp

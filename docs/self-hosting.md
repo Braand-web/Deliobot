@@ -135,6 +135,28 @@ Add `--check` to only check the server. Running it again repairs;
 writes and what it contacts are in
 [Deploy on a VPS](deploy-vps.md#quick-start-one-command-on-your-own-domain).
 
+A licence goes in with the install, as `ODB_LICENSE_KEY` after `sudo` (it is
+kept in `/opt/opendeliobot/.env`). Save the licence in a file first, so it does
+not end up in your shell history; the installer says whether it was accepted:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Braand-web/Deliobot/main/deploy/install.sh | sudo ODB_LICENSE_KEY="$(cat licence.txt)" sh -s -- --domain delio.example.com
+```
+
+Or put it in later, with no restart: the server also reads `license.key` in
+its data folder, checks it once a minute and takes a newer licence at once:
+
+```sh
+cd /opt/opendeliobot && sudo docker compose exec -T odb sh -c 'umask 077; cat > "$ODB_DATA_DIR/license.key"' < licence.txt
+```
+
+When several licences are on offer (`license.key`, `ODB_LICENSE_KEY`, and the
+copy the server keeps of the last one it accepted, `license.last-good`), the
+one issued last wins. A file that is broken, missing or older never takes away
+the licence in force, not even across a restart: it is logged once, and the
+licence stays until its 14-day grace ends. To remove a licence, delete
+`license.key` and `license.last-good`, unset `ODB_LICENSE_KEY`, and restart.
+
 By hand, on any system with Docker:
 
 ```sh
@@ -1355,7 +1377,10 @@ grant desktop control.
 
 Managed VPS desktops stop after 480 idle minutes by default. Set
 `vpsIdle.timeoutMinutes` in `config.json` to a whole number from 5 to 1440.
-Private desktops have their own `localVm.idleTimeoutMinutes` setting.
+Private desktops have their own `localVm.idleTimeoutMinutes` setting. With
+`localVm.mode: "per-bot"`, a bot's own `localVm.keepDesktopRunning: true`
+keeps its desktop up through idle; it still counts toward `localVm.maxInstances`
+and the setting is cleared when the bot is deleted.
 
 An open Local VM viewer keeps that VM's idle timer active. Remote VPS viewers
 share a tunnel; it closes 30 seconds after the last viewer leaves, allowing
@@ -1456,8 +1481,9 @@ chosen backup that can carry on, the bot waits for the reset and the
 notification says so ("…no backup you chose can take over"); no other AI is
 picked for it. Nobody is asked.
 
-- **Which AI.** For one model's own limit, the same AI's default model first;
-  then the backups chosen for the bot or in Automatic recovery, in that order.
+- **Which AI.** The backups chosen for the bot or in Automatic recovery, in
+  that order; for one model's own limit or its credits, the same AI's default
+  model after them.
   Only an AI that can run a turn now (installed, signed in,
   allowed by your organisation, not limited itself) with the tools and the
   working folder the current one has, and one the conversation's approval level

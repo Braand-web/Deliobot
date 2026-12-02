@@ -108,6 +108,7 @@ case "$*" in
   "image inspect -f {{index .Config.Labels "*) echo "\${FAKE_IMAGE_VERSION-v0.1.151}" ;;
   "compose exec -T odb node dist-server/bot-box/box-check.js --public=none") echo "$FAKE_BOX_CHECK"; case "$FAKE_BOX_CHECK" in *'"failed":[]'*) ;; *) exit 1 ;; esac ;;
   "inspect --format {{.State.Health.Status}} c1") echo "$FAKE_HEALTH" ;;
+  "compose exec -T odb curl -sf http://127.0.0.1:8799/api/edition") printf '%s' "\${FAKE_EDITION:-}" ;;
 esac`,
 };
 
@@ -426,6 +427,49 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     expect(existsSync(join(missing.install, "data"))).toBe(true);
   });
 
+  it("passes a licence given as ODB_LICENSE_KEY to the server through .env, never prints it, and keeps it on a re-run", () => {
+    const licence = "odb1.eyJ2IjoxfQ.c2lnbmF0dXJlLW9ubHktZm9yLXRlc3Rz";
+    const first = run(["--domain", "delio.example.com"], { env: { ODB_LICENSE_KEY: licence } });
+    expect(first.status).toBe(0);
+    const env = join(first.install, ".env");
+    expect(readFileSync(env, "utf8")).toContain(`\nODB_LICENSE_KEY=${licence}\n`);
+    expect(statSync(env).mode & 0o777).toBe(0o600);
+    expect(readFileSync(join(first.install, "compose.yaml"), "utf8")).toMatch(/^ {6}ODB_LICENSE_KEY:$/m);
+    expect(first.all).not.toContain(licence);
+    const second = run([], { env: { FAKE_RELEASE: "v0.1.152" } }, { dir: first.dir });
+    expect(second.status).toBe(0);
+    expect(readFileSync(env, "utf8").split("\n").filter((line) => line.startsWith("ODB_LICENSE_KEY="))).toEqual([`ODB_LICENSE_KEY=${licence}`]);
+    // The paste fallback the installer's header names: license.key in the server's data folder, written as the server's
+    // user, readable by it alone, from a file rather than the command line.
+    expect(script).toContain(`sudo docker compose exec -T odb sh -c 'umask 077; cat > "$ODB_DATA_DIR/license.key"' < licence.txt`);
+  });
+
+  it("says in one line whether the server took the licence, from its own notice, never echoing the licence", () => {
+    const licence = "odb1.eyJ2IjoxfQ.c2lnbmF0dXJlLW9ubHktZm9yLXRlc3Rz";
+    const refused = run(["--domain", "delio.example.com"], { env: { ODB_LICENSE_KEY: licence,
+      FAKE_EDITION: '{"edition":"oss","features":[],"notice":"enterprise layer disabled: ODB_LICENSE_KEY signature does not match any OpenDeliobot signing key"}' } });
+    expect(refused.status).toBe(0);
+    expect(refused.stdout).toContain("  note  The licence was not accepted: enterprise layer disabled: ODB_LICENSE_KEY signature does not match any OpenDeliobot signing key\n");
+    expect(refused.all).not.toContain(licence);
+    const accepted = run(["--domain", "delio.example.com"], { env: { ODB_LICENSE_KEY: licence, FAKE_EDITION: '{"edition":"enterprise","customer":"Acme","features":["admin"]}' } });
+    expect(accepted.stdout).toContain("  ok    The licence was accepted.\n");
+    const leaky = run(["--domain", "delio.example.com"], { env: { ODB_LICENSE_KEY: licence, FAKE_EDITION: `{"edition":"oss","features":[],"notice":"bad key ${licence}"}` } });
+    expect(leaky.all).not.toContain(licence);
+    expect(leaky.stdout).toContain("The licence was not accepted: see: cd ");
+    const none = run(["--domain", "delio.example.com"], { env: { FAKE_EDITION: '{"edition":"oss","features":[],"notice":"x"}' } });
+    expect(none.docker.some((call) => call.includes("/api/edition"))).toBe(false);
+  });
+
+  it("refuses an ODB_LICENSE_KEY that is not a licence before changing anything, without echoing it", () => {
+    for (const bad of ["not-a-licence", "odb1.only-one-part", "odb1.a.b; rm -rf /", "odb1.a.b\nODB_IMAGE=evil"]) {
+      const result = run(["--domain", "delio.example.com"], { env: { ODB_LICENSE_KEY: bad } });
+      expect(result.status, bad).toBe(1);
+      expect(result.stderr).toContain("ODB_LICENSE_KEY doesn't look like a Delio licence.");
+      expect(result.all).not.toContain(bad);
+      expect(existsSync(result.install), bad).toBe(false);
+    }
+  });
+
   it("run again, it repairs its own files and keeps the person's settings and data", () => {
     const first = run(["--domain", "delio.example.com"]);
     expect(first.status).toBe(0);
@@ -676,7 +720,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     const settings = (text: string) => [...text.matchAll(/^ {6}(ODB_[A-Z_]+:.*)$/gm)].map((match) => match[1]);
     expect(settings(written)).toEqual(settings(manual));
     // The sign-in lists and mail server are passed only when .env sets them: an empty one would still be set.
-    for (const name of ["ODB_SIGNIN_EMAILS", "ODB_SIGNIN_MEMBER_EMAILS", "ODB_SIGNIN_SMTP_URL", "ODB_SIGNIN_SMTP_FROM", "ODB_PHONE_RELAY"]) expect(settings(written)).toContain(`${name}:`);
+    for (const name of ["ODB_SIGNIN_EMAILS", "ODB_SIGNIN_MEMBER_EMAILS", "ODB_SIGNIN_SMTP_URL", "ODB_SIGNIN_SMTP_FROM", "ODB_PHONE_RELAY", "ODB_LICENSE_KEY"]) expect(settings(written)).toContain(`${name}:`);
     for (const line of ['test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q opendeliobot"]', "init: true", "shm_size: 512m", '- "80:80"', '- "443:443"',
       "- edge:/run/opendeliobot", "type: tmpfs"]) {
       expect(written).toContain(line);

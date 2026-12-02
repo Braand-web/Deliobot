@@ -16,7 +16,7 @@ export const IMAGE_TOOL_DEFINITIONS = [
   {
     name: "edit_image",
     description:
-      "Change an existing image from a text instruction, optionally guided by a markup PNG: marks (circles, arrows, scribbles) drawn on a transparent background at the image's exact size, which point at where to change. Both files are paths in your working folder. The result is attached to your reply when the turn ends. With Deliobot media it edits with Nano Banana Pro unless the person names GPT Image 2, Nano Banana 2 or FLUX.2 [pro] in model.",
+      "Change an existing image from a text instruction, optionally guided by a markup PNG: marks (circles, arrows, scribbles) drawn on a transparent background at the image's exact size, which point at where to change. Both files are paths in your working folder. The result is attached to your reply. Deliobot media use Nano Banana Pro unless model names GPT Image 2, Nano Banana 2 or FLUX.2 [pro].",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -32,7 +32,7 @@ export const IMAGE_TOOL_DEFINITIONS = [
   {
     name: "generate_image",
     description:
-      "Create one image yourself from a text description (ads, visuals, product shots, posters, logos, illustrations); leave model out and the best model for the request is chosen for you. It is attached to your reply when the turn ends, so do not describe or link it again. Write the prompt in English, concrete and visual. Name a provider only when the person asked for that one.",
+      "Create one image yourself from a text description (ads, product shots, posters, logos, illustrations); leave model out to get the best one for the request. It is attached to your reply; do not describe or link it again. Write the prompt in English, concrete and visual. Name a provider only when the person asked for that one.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -43,7 +43,7 @@ export const IMAGE_TOOL_DEFINITIONS = [
         frames: { type: "integer", minimum: 2, maximum: 16, description: "GIF frame count; 9 when omitted." },
         frameDurationMs: { type: "integer", minimum: 20, maximum: 2000, description: "GIF milliseconds per frame; 200 when omitted." },
         provider: { type: "string", enum: ["openai", "xai", "gemini", "openrouter", "higgsfield", "fal", "custom"], description: "Only when the person named one; it must be their base or backup." },
-        model: { type: "string", maxLength: 200, description: "Only a model the person named, by its name: Deliobot media include GPT Image 2, Nano Banana Pro and FLUX.2 [pro], no OpenAI key needed." },
+        model: { type: "string", maxLength: 200, description: "Only a model the person named (Deliobot media: GPT Image 2, Nano Banana Pro, FLUX.2 [pro])." },
       },
       required: ["prompt"],
     },

@@ -449,6 +449,8 @@ services:
       ODB_SIGNIN_SMTP_FROM:
       # "1": phones pair by QR through Delio Relay. Sign in once: docker compose exec odb opendeliobot login --relay
       ODB_PHONE_RELAY:
+      # The licence, when .env sets it. A license.key in the data folder is read first, and again while the server runs.
+      ODB_LICENSE_KEY:
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q opendeliobot"]
       interval: 30s

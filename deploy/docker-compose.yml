@@ -54,6 +54,9 @@ services:
       # "1": phones pair by QR through Delio Relay (docs/phone-relay-server.md). Sign the
       # container in once first: docker compose exec odb opendeliobot login --relay
       ODB_PHONE_RELAY:
+      # The licence, when .env sets it. A license.key in the data folder (/data/.opendeliobot)
+      # is read first, and both are read again while the server runs.
+      ODB_LICENSE_KEY:
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q opendeliobot"]
       interval: 30s
