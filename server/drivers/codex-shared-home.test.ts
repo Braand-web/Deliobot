@@ -194,9 +194,9 @@ describe("linkSharedCodexHome", () => {
 
     expect(linkSharedCodexHome(shared, plan)).toBe(true);
 
-    // Junctions work without Developer Mode, so the folders a plan turn uses are shared; files are left alone.
+    // Junctions work without Developer Mode, so the folders a plan turn uses are shared; config.toml is copied.
     expect(linksTo(join(plan, "skills"), join(shared, "skills"))).toBe(true);
-    expect(existsSync(join(plan, "config.toml"))).toBe(false);
+    expect(readFileSync(join(plan, "config.toml"), "utf8")).toBe("person config");
     expect(readFileSync(join(shared, "config.toml"), "utf8")).toBe("person config");
   });
 
@@ -359,7 +359,7 @@ describe("keepChatsOutOfCodexHistory", () => {
     const home = delioHome("codex");
     expect(linksTo(join(home, "skills"), join(shared, "skills"))).toBe(true);
     expect(existsSync(join(home, "auth.json"))).toBe(false);
-    expect(existsSync(join(home, "config.toml"))).toBe(false);
+    expect(readFileSync(join(home, "config.toml"), "utf8")).toBe('model = "gpt-5"\n');
     expect(vi.mocked(console.error).mock.calls.map((call) => String(call[0])).join(" ")).toContain('could not link "auth.json"');
   });
 
