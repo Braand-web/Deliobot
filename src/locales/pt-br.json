@@ -12672,5 +12672,15 @@
   "boatSignIn.notSaved": "Não foi possível salvar o login da conta do Boat neste computador. Tente de novo.",
   "boatSignIn.openFailed": "Não foi possível abrir a página de login no seu navegador. Tente de novo.",
   "boatSignIn.usesSignIn": "Os desktops na nuvem usam este login: ele foi definido depois da chave de API do Boat abaixo.",
-  "boatSignIn.usesKey": "Os desktops na nuvem usam a chave de API do Boat abaixo: ela foi salva depois deste login."
+  "boatSignIn.usesKey": "Os desktops na nuvem usam a chave de API do Boat abaixo: ela foi salva depois deste login.",
+  "whatsNew.cloudNews.title": "Novidades do Delio Cloud",
+  "whatsNew.publish.body": "Compartilhe um bot como modelo que outras pessoas podem adicionar ao próprio Delio. Escolha “{item}” no menu ⋯ do bot e depois “{publish}”.",
+  "settings.licence.source.connected": "Conectado ao Delio, que a renova automaticamente",
+  "settings.licence.source.env": "De ODB_LICENSE_KEY no arquivo .env do servidor",
+  "settings.licence.seatsOver": "Novos convites aguardam até que vagas sejam adicionadas pela sua conta Delio. Ninguém é desconectado.",
+  "settings.licence.renewsLine": "O Delio envia a próxima licença a este servidor antes disso.",
+  "settings.licence.lapsed": "Os recursos licenciados estão desativados. Bots, dados e login continuam funcionando. Renove pela sua conta Delio.",
+  "settings.licence.pasteLine": "Sem conexão com o Delio, baixe a licença na sua conta Delio e execute isto no servidor. Ela entra em vigor em até um minuto.",
+  "settings.licence.banner": "Este servidor conta {used} pessoas, mais do que as {seats} vagas do plano. Novos convites aguardam até que vagas sejam adicionadas pela sua conta Delio. Ninguém é desconectado.",
+  "serverError.seats.full": "O plano deste servidor tem {seats} vagas, e {used} pessoas já podem entrar. Adicione vagas pela sua conta Delio e convide novamente."
 }
