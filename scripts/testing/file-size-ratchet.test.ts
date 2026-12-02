@@ -46,6 +46,7 @@ const LINES: Record<string, number> = {
   "src/components/AttachmentPreview.tsx": 1025,
   "server/drivers/pi.ts": 1033,
   "server/drivers/agents-call.ts": 1004,
+  "server/checkpoints.ts": 1003,
   "server/drivers/agents-catalog.ts": 1006,
   "server/meetings/meetbot.ts": 1047,
   "electron/data-dir-lease.node-test.mjs": 846, // the data-folder lease's own tests: many platform cases (Windows probes in data-dir-lease-windows.node-test.mjs)

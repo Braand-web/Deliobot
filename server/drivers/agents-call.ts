@@ -249,10 +249,8 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
   if (RESEARCH_TOOL_NAMES.has(name)) return callResearchTool(name, args, context);
   if (HELPER_TOOL_NAMES.has(name)) return callHelperTool(name, args, context);
   if (name === WHAT_CHANGED_TOOL) return callWhatChangedTool(args, context);
-  if (IMAGE_TOOL_NAMES.has(name)) return callImageTool(name, args, context);
-  if (MEDIA_HUB_TOOL_NAMES.has(name)) return callMediaHubTool(name, args, context);
-  if (VIDEO_TOOL_NAMES.has(name)) return callVideoTool(name, args, context);
-  if (MUSIC_TOOL_NAMES.has(name)) return callMusicTool(name, args, context);
+  if (IMAGE_TOOL_NAMES.has(name)) return callImageTool(name, args, context); if (MEDIA_HUB_TOOL_NAMES.has(name)) return callMediaHubTool(name, args, context);
+  if (VIDEO_TOOL_NAMES.has(name)) return callVideoTool(name, args, context); if (MUSIC_TOOL_NAMES.has(name)) return callMusicTool(name, args, context);
   if (HOSTING_TOOL_NAMES.has(name)) return callHostingTool(name, args, context);
   if (MEETING_TOOL_NAMES.has(name)) return callMeetingTool(name, args, context);
   if (DELIO_TOOL_NAMES.has(name)) return callDelioTool(name, args, context);
@@ -910,8 +908,7 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
     return { text: `Imported skills:\n${live}\n\nStaged (waiting for the user's decision):\n${pending}` };
   }
   if (name === "skill_manage") {
-    if (args.action === "teammates") return completedProposalResult(await api("/api/internal/skills/stage", { method: "POST", body: JSON.stringify({ fromBotId: BOT_ID, fromThreadId: THREAD_ID, action: "teammates", changes: args.changes }) }), "the change to your teammates' skills")
-      ?? { text: "A confirmation card is now visible to the user listing every teammate skill to turn on or off. Nothing changes until they approve it. End this turn and wait for the decision." };
+    if (args.action === "teammates") return completedProposalResult(await api("/api/internal/skills/stage", { method: "POST", body: JSON.stringify({ fromBotId: BOT_ID, fromThreadId: THREAD_ID, action: "teammates", changes: args.changes }) }), "the change to your teammates' skills") ?? { text: "A confirmation card is now visible to the user listing every teammate skill to turn on or off. Nothing changes until they approve it. End this turn and wait for the decision." };
     if (isSkillSwitchAction(args.action)) {
       const skillName = typeof args.skill_name === "string" ? args.skill_name.trim() : "";
       const verb = skillSwitchVerb(args.action);
