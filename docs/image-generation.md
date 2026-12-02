@@ -152,3 +152,9 @@ an image. Then bots are shown `generate_video { prompt, seconds?, aspect? }`.
 
 The clip is downloaded within the inline preview limit (25 MB), saved as a file
 attachment and played in the chat. It waits up to six minutes for fal.ai.
+
+## Included media
+
+With a Delio account and no fal.ai key of your own, Auto chooses between fal.ai
+and Higgsfield, and bots can run any of their models: see
+[media-hub.md](media-hub.md).

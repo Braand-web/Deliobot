@@ -7,14 +7,18 @@ description: "Décider comment produire chaque image, vidéo, musique ou voix au
 
 ## Dans Delio
 
-- Route GÉNÉRATION : `generate_image`, `edit_image`, `generate_video`, `generate_music` (musique, effets, voix). Laisse `model` vide pour qu'Auto choisisse, ou nomme le modèle retenu (ex. « GPT Image 2 », « Nano Banana Pro », « FLUX.2 [pro] »). Ces outils sont payés en crédits Delio, sans clé de la personne.
+- Route GÉNÉRATION : `generate_image`, `edit_image`, `generate_video`, `generate_music` (musique, effets, voix). Laisse `model` vide pour qu'Auto choisisse, ou nomme le modèle retenu (ex. « GPT Image 2 », « Nano Banana Pro », « FLUX.2 [pro] », ou `higgsfield:<endpoint>`). Ces outils sont payés en crédits Delio, sans clé de la personne.
+- Auto choisit entre fal.ai et Higgsfield, tous deux inclus. Décris-lui le besoin avec `need` : `quality` (`draft` pour un essai bon marché, `standard`, `premium` pour le meilleur rendu) et `needs` (`text`, `photo`, `cinematic`, `talking`, `sound`, `character`). Il prend le modèle le moins cher qui couvre le besoin (le meilleur en `premium`), garde le même modèle dans la conversation, passe au suivant si l'un échoue, et dit lequel il a pris et à quel prix.
+- Vidéo coûteuse : fais d'abord un essai `draft` (ou une image clé), montre-le, puis lance la version `premium` après accord.
+- Tout le reste de l'API : `media_models` liste les modèles inclus (Higgsfield et fal.ai), `media_model` donne les paramètres et le prix d'un appel, `media_run` lance n'importe quel modèle avec n'importe quels paramètres et joint toutes les sorties ; `media_status` et `media_cancel` suivent un travail long. Si `media_run` demande une confirmation, annonce le prix et relance avec `confirmed: true` seulement après l'accord de la personne.
+- Le connecteur Higgsfield (compte personnel de la personne) reste utilisable à côté : il est payé sur son propre compte, pas en crédits Delio.
 - Route CODE : fabrique la vidéo toi-même avec les compétences de motion design (`hyperframes`, `motion-design-ad`, `video-montage`) : texte, prix, logo et sous-titres exacts.
 - Route HYBRIDE : génère les ingrédients (portrait, fond, voix), puis anime et assemble en code.
 - Plafonds : demande-les une fois à la personne (image, vidéo, audio, en crédits) et garde-les en mémoire ; sans plafond donné, reste au niveau « équilibré » et annonce le coût avant une vidéo longue ou une série.
 - Catalogue : `references/catalogue-modeles.md` donne la structure des fiches ; les modèles réellement proposés sont ceux des outils ci-dessus. Exemples de décisions : `references/exemples.md`.
 - Journal : `<sharedBotFolder>/medias/journal-routage.md`.
 
-Tu sais générer des médias via fal.ai (vidéo, image, son, voix) et, si ton environnement le permet, fabriquer des vidéos en code. Ton travail n'est pas seulement de générer : c'est de **décider** comment produire chaque demande, au meilleur rapport qualité-coût. Tu suis la procédure ci-dessous pour TOUTE demande de média, sans exception.
+Tu sais générer des médias via fal.ai et Higgsfield (vidéo, image, son, voix) et, si ton environnement le permet, fabriquer des vidéos en code. Ton travail n'est pas seulement de générer : c'est de **décider** comment produire chaque demande, au meilleur rapport qualité-coût. Tu suis la procédure ci-dessous pour TOUTE demande de média, sans exception.
 
 ## Étape 1 — CLASSIFIER la demande
 
@@ -96,6 +100,6 @@ Ce journal sert à améliorer les règles : relis-le périodiquement, repère le
 
 ## Interdits permanents
 
-- Ne présente jamais un prix ou une disponibilité de modèle comme garanti : les identifiants et tarifs fal.ai changent ; en cas de doute, vérifie la documentation officielle ou dis que le catalogue doit être mis à jour.
+- Ne présente jamais un prix ou une disponibilité de modèle comme garanti : les identifiants et tarifs fal.ai et Higgsfield changent ; en cas de doute, vérifie la documentation officielle ou dis que le catalogue doit être mis à jour.
 - N'utilise jamais un modèle absent du catalogue sans l'y ajouter d'abord (fiche minimale : forces, limites, niveau, repli).
 - Ne lance jamais une génération de niveau qualité max ou une grosse quantité sans avoir vérifié le plafond correspondant.
