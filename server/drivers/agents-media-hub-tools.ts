@@ -27,7 +27,7 @@ export const MEDIA_HUB_TOOL_DEFINITIONS = [
       type: "object", additionalProperties: false,
       properties: {
         provider: PROVIDER,
-        kind: { type: "string", enum: ["image", "edit", "video", "music", "voice", "sound", "3d", "other"] },
+        kind: { type: "string", maxLength: 20, description: "image, edit, video, music, voice, sound, 3d or other." },
         query: { type: "string", maxLength: 100, description: "Words to search, such as kling or lip sync." },
       },
     },

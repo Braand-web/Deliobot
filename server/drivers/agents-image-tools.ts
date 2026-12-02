@@ -1,5 +1,6 @@
 import type { ToolCallContext, ToolCallResult } from "./agents-call.ts";
 import type { Json } from "./agents-client.ts";
+import { MEDIA_NEED_SCHEMA } from "./agents-media-need.ts";
 
 export const IMAGE_PROMPT_MAX_CHARS = 4000;
 export const IMAGE_TOOL_NAMES: ReadonlySet<string> = new Set(["generate_image", "edit_image"]);
@@ -32,7 +33,7 @@ export const IMAGE_TOOL_DEFINITIONS = [
   {
     name: "generate_image",
     description:
-      "Create one image yourself from a text description (ads, product shots, posters, logos, illustrations); leave model out to get the best one for the request. It is attached to your reply; do not describe or link it again. Write the prompt in English, concrete and visual. Name a provider only when the person asked for that one.",
+      "Create one image yourself from a text description (ads, product shots, posters, logos, illustrations); leave model out to get the best one for the request. It is attached to your reply; do not describe or link it again. Write the prompt in English, concrete and visual.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -42,8 +43,9 @@ export const IMAGE_TOOL_DEFINITIONS = [
         format: { type: "string", enum: ["gif"], description: "gif makes an animated GIF; only GPT-Image-2.6 models on OpenAI can." },
         frames: { type: "integer", minimum: 2, maximum: 16, description: "GIF frame count; 9 when omitted." },
         frameDurationMs: { type: "integer", minimum: 20, maximum: 2000, description: "GIF milliseconds per frame; 200 when omitted." },
+        need: MEDIA_NEED_SCHEMA,
         provider: { type: "string", enum: ["openai", "xai", "gemini", "openrouter", "higgsfield", "fal", "custom"], description: "Only when the person named one; it must be their base or backup." },
-        model: { type: "string", maxLength: 200, description: "Only a model the person named (Deliobot media: GPT Image 2, Nano Banana Pro, FLUX.2 [pro])." },
+        model: { type: "string", maxLength: 200, description: "Only a model the person named (Deliobot media: GPT Image 2, Nano Banana Pro, FLUX.2 [pro], or higgsfield:<endpoint>)." },
       },
       required: ["prompt"],
     },

@@ -1504,7 +1504,7 @@
     },
     {
       "name": "generate_image",
-      "description": "Create one image yourself from a text description (ads, product shots, posters, logos, illustrations); leave model out to get the best one for the request. It is attached to your reply; do not describe or link it again. Write the prompt in English, concrete and visual. Name a provider only when the person asked for that one.",
+      "description": "Create one image yourself from a text description (ads, product shots, posters, logos, illustrations); leave model out to get the best one for the request. It is attached to your reply; do not describe or link it again. Write the prompt in English, concrete and visual.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1541,6 +1541,26 @@
             "maximum": 2000,
             "description": "GIF milliseconds per frame; 200 when omitted."
           },
+          "need": {
+            "type": "object",
+            "description": "For Auto. quality: draft (a cheap try), standard or premium. needs: any of text, photo, cinematic, talking, sound, character.",
+            "properties": {
+              "quality": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "standard",
+                  "premium"
+                ]
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "provider": {
             "type": "string",
             "enum": [
@@ -1556,7 +1576,7 @@
           },
           "model": {
             "type": "string",
-            "description": "Only a model the person named (Deliobot media: GPT Image 2, Nano Banana Pro, FLUX.2 [pro])."
+            "description": "Only a model the person named (Deliobot media: GPT Image 2, Nano Banana Pro, FLUX.2 [pro], or higgsfield:<endpoint>)."
           }
         },
         "required": [

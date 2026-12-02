@@ -6,7 +6,7 @@ import { z } from "zod";
 import { IMAGE_MAX_PER_TURN_DEFAULT, IMAGE_PROVIDERS } from "../../shared/image-generation.ts";
 import { IMAGE_PROMPT_MAX_CHARS } from "../drivers/agents-image-tools.ts";
 import {
-  generateImage, imageGenerationReady, imageProviderName, imageSlots, markupProblem,
+  generateImage, generateImageWith, imageGenerationReady, imageProviderName, imageSlots, markupProblem,
   type GeneratedImage, type ImageCredentials, type ImageInput,
 } from "../image-generation.ts";
 import { IMAGE_MAX_BYTES } from "../attachments.ts";
@@ -16,6 +16,8 @@ import { createImageDailyCap, type ImageDailyCap } from "../image-daily-cap.ts";
 import type { FalModelCatalog } from "../fal-models.ts";
 import { mediaModelLabel, withoutMediaHost } from "../media-label.ts";
 import { chooseMediaModel, type BotMedia } from "../media-choice.ts";
+import { MEDIA_AUTO } from "../media-auto.ts";
+import { makeRouted, needSchema, routedEndpoint, type RoutedMediaDeps } from "./routed-media.ts";
 import type { json } from "../harness/http.ts";
 import { PASS } from "./table.ts";
 
@@ -35,6 +37,7 @@ const requestSchema = z.object({
   format: z.literal("gif").optional(),
   frames: z.number().int().min(2).max(16).optional(),
   frameDurationMs: z.number().int().min(20).max(2000).optional(),
+  need: needSchema,
 });
 
 const editSchema = z.object({
@@ -86,6 +89,8 @@ export interface ImageToolDeps {
   botMedia?: BotMedia;
   catalog?: FalModelCatalog;
   keep?: (image: GeneratedImage) => string | undefined;
+  /** Auto across the included providers, when a Delio account pays for media. */
+  routed?: RoutedMediaDeps;
 }
 
 type Outcome = { status: number; body: { text: string } | { error: string } };
@@ -101,7 +106,9 @@ export async function generateImageForTurn(raw: unknown, deps: ImageToolDeps, ed
   if (!deps.personTurn) return { status: 403, body: { error: IMAGE_MESSAGES.notPerson } };
   const { turn } = deps;
   if (!turn) return { status: 409, body: { error: IMAGE_MESSAGES.noTurn } };
-  if (deps.catalog && cfg.fal?.key?.trim()) {
+  const higgsfieldModel = routedEndpoint(parsed.data.model);
+  if (higgsfieldModel !== null && (!deps.routed || edit || format)) return { status: 400, body: { error: "Higgsfield models run here only for new still images, with media included through a Delio account." } };
+  if (deps.catalog && cfg.fal?.key?.trim() && higgsfieldModel === null) {
     const choice = await chooseMediaModel("image", parsed.data.model, deps.botMedia, deps.catalog);
     if ("error" in choice) return { status: 400, body: { error: choice.error } };
     if (choice.model) {
@@ -115,6 +122,7 @@ export async function generateImageForTurn(raw: unknown, deps: ImageToolDeps, ed
   }
 
   const { primary, fallback } = imageSlots(cfg);
+  const routed = deps.routed && !edit && !format && !provider && (higgsfieldModel !== null || (primary.provider === "fal" && primary.model === MEDIA_AUTO)) ? deps.routed : null;
   let slot: "primary" | "fallback" | undefined;
   if (provider) {
     const base = primary.provider === provider;
@@ -132,6 +140,17 @@ export async function generateImageForTurn(raw: unknown, deps: ImageToolDeps, ed
   let made = false;
   deps.inFlight.set(turn.key, (deps.inFlight.get(turn.key) ?? 0) + 1);
   try {
+    if (routed) {
+      const { output, note } = await makeRouted("image", routed, { prompt, ...(aspect && { aspect }) }, parsed.data.need, {
+        endpoint: higgsfieldModel, signal: deps.signal,
+        fal: async (model) => ({ ...await generateImageWith(cfg, { provider: "fal", model }, { prompt, aspect }, deps.fetchImpl, undefined, deps.signal), model }),
+      });
+      const image = { bytes: output.bytes, mime: output.mime as GeneratedImage["mime"] };
+      made = true;
+      deps.made?.({ provider: output.model.startsWith("higgsfield:") ? "higgsfield" : "fal", model: output.model.replace(/^higgsfield:/, "") });
+      if (!turn.attach(image)) return { status: 409, body: { error: IMAGE_MESSAGES.noTurn } };
+      return { status: 201, body: { text: `Image made. ${note} It will be attached to this turn's reply when the turn ends.${keptCopyNote(deps.keep?.(image))}` } };
+    }
     const image = await generateImage(cfg, { prompt, aspect, ...(format && { gif: { frames, frameDurationMs } }), ...(edit && { edit }) }, { slot, fetchImpl: deps.fetchImpl, signal: deps.signal });
     made = true;
     deps.made?.({ provider: image.provider, model: image.model });
@@ -187,7 +206,8 @@ export function imageTurn(store: ImageTurnStore, threadId: string, requireActive
 }
 
 export function createImageToolRoutes(deps: ImageTurnStore & { config: () => ImageCredentials; dataDir: string; fetchImpl?: typeof fetch; made?: (image: { provider: string; model: string }, by: { botId: string; threadId: string }) => void;
-  botMedia?: (botId: string) => BotMedia | undefined; catalog?: FalModelCatalog; keep?: (botId: string, image: GeneratedImage) => string | undefined }) {
+  botMedia?: (botId: string) => BotMedia | undefined; catalog?: FalModelCatalog; keep?: (botId: string, image: GeneratedImage) => string | undefined;
+  routed?: Omit<RoutedMediaDeps, "conversation"> }) {
   const inFlight = new Map<string, number>();
   const daily = createImageDailyCap(deps.dataDir);
   return {
@@ -209,7 +229,7 @@ export function createImageToolRoutes(deps: ImageTurnStore & { config: () => Ima
         edit = { image: image as ImageInput, ...(markup && { markup: markup as ImageInput }) };
       }
       const outcome = await generateImageForTurn(editing ? { prompt: (body as { prompt: string }).prompt, ...((body as { model?: string }).model ? { model: (body as { model?: string }).model } : {}) } : body, { cfg: deps.config(), personTurn: ctx.personTurn, daily, fetchImpl: deps.fetchImpl, turn, inFlight, signal: call.signal,
-        botMedia: ctx.botId ? deps.botMedia?.(ctx.botId) : undefined, catalog: deps.catalog, keep: (image) => ctx.botId ? deps.keep?.(ctx.botId, image) : undefined,
+        botMedia: ctx.botId ? deps.botMedia?.(ctx.botId) : undefined, catalog: deps.catalog, ...(deps.routed?.router.ready() && { routed: { ...deps.routed, conversation: ctx.threadId } }), keep: (image) => ctx.botId ? deps.keep?.(ctx.botId, image) : undefined,
         made: (image) => { if (ctx.botId) deps.made?.(image, { botId: ctx.botId, threadId: ctx.threadId }); } }, edit);
       ctx.json(ctx.res, outcome.status, outcome.body);
     },

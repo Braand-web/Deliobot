@@ -82,6 +82,8 @@ import { createDelioAccountRoutes } from "./routes/delio-account.ts";
 import { createMemoryBackup } from "./delio-memory-backup.ts";
 import { createMediaHub } from "./media-hub.ts";
 import { createMediaHubRoutes } from "./routes/media-hub.ts";
+import { createMediaRouter } from "./media-router.ts";
+import { HIGGSFIELD_PREFIX } from "./routes/routed-media.ts";
 import { videoGenerationReady } from "./video-generation.ts";
 import { createMediaToolRoutes, type MediaKind } from "./routes/media-tools.ts";
 import { musicGenerationReady } from "./music-generation.ts";
@@ -2811,7 +2813,9 @@ startPythonRuntime({ dataDir: DATA_DIR, log: (line) => console.log(line) }); use
   } });
 const delioPlanTurns = delioPlanTurnsFor({ account: delioAccount, bot: (id, thread) => store.projectBotForTask(id, thread), useDelio: (id, selection) => registry.get(selection.instanceId) ? store.applyModelDefault(id, selection) : null });
 const mediaModels = createFalModelCatalog({ curated: { image: IMAGE_MODEL_CHOICES.fal, video: VIDEO_MODEL_CHOICES, music: MUSIC_MODEL_CHOICES } });
-const imageTools = createImageToolRoutes({ config: () => withDelioMedia(cfg), dataDir: DATA_DIR, liveTurn: (threadId) => liveTurnByThread.get(threadId), key: turnAttachmentKey, images: (key) => (turnAttachmentsByTurn.get(key) ?? []).filter((item) => item.kind === "image").length, park: (key, image) => { const saved = saveImage(image.bytes, image.mime); turnAttachmentsByTurn.set(key, [...turnAttachmentsByTurn.get(key) ?? [], { kind: "image", path: saved.path, mime: saved.mime }]); },
+const mediaHub = createMediaHub({ connection: () => delioConnection(cfg) });
+const mediaRouted = { hub: mediaHub, router: createMediaRouter({ hub: mediaHub, ready: () => !cfg.fal?.key?.trim() && Boolean(delioConnection(cfg)) }) };
+const imageTools = createImageToolRoutes({ routed: mediaRouted, config: () => withDelioMedia(cfg), dataDir: DATA_DIR, liveTurn: (threadId) => liveTurnByThread.get(threadId), key: turnAttachmentKey, images: (key) => (turnAttachmentsByTurn.get(key) ?? []).filter((item) => item.kind === "image").length, park: (key, image) => { const saved = saveImage(image.bytes, image.mime); turnAttachmentsByTurn.set(key, [...turnAttachmentsByTurn.get(key) ?? [], { kind: "image", path: saved.path, mime: saved.mime }]); },
   made: (image, by) => void bookMediaUsage(by, { ...image, kind: "image" }), botMedia: (botId) => store.bot(botId)?.media, catalog: mediaModels, keep: (botId, image) => keepMediaCopy(workspaceDir(botId), "image", image.bytes, image.mime) });
 const VIDEO_EXTENSIONS: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" };
 const parkedMedia = (kind: MediaKind, key: string) => (turnAttachmentsByTurn.get(key) ?? []).filter((item) => kind === "music" ? item.kind === "audio" : item.kind === "file" && item.mime.startsWith("video/")).length;
@@ -2829,8 +2833,8 @@ const mediaTools = createMediaToolRoutes({ config: () => withDelioMedia(cfg), da
     const saved = await saveFile((async function* () { yield media.bytes; })(), `video-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-")}.${VIDEO_EXTENSIONS[media.mime] ?? "mp4"}`, media.mime, { expectedBytes: media.bytes.byteLength });
     turnAttachmentsByTurn.set(key, [...turnAttachmentsByTurn.get(key) ?? [], { kind: "file", path: saved.path, mime: saved.mime, name: saved.name }]);
   },
-  made: (kind, media, by) => void bookMediaUsage(by, { provider: "fal", model: media.model, kind: kind === "music" ? "audio" : "video", seconds: media.seconds }) });
-const mediaHub = createMediaHub({ connection: () => delioConnection(cfg) });
+  routed: mediaRouted,
+  made: (kind, media, by) => void bookMediaUsage(by, { provider: media.model.startsWith(HIGGSFIELD_PREFIX) ? "higgsfield" : "fal", model: media.model.replace(HIGGSFIELD_PREFIX, ""), kind: kind === "music" ? "audio" : "video", seconds: media.seconds }) });
 const mediaHubRoutes = createMediaHubRoutes({ hub: mediaHub, ready: () => Boolean(delioConnection(cfg)), botFolder: (botId) => workspaceDir(botId),
   attach: async (threadId, kind, file) => {
     const turnId = liveTurnByThread.get(threadId);

@@ -4,7 +4,7 @@ import type { ServerResponse } from "node:http";
 import { z } from "zod";
 
 import { MUSIC_DAILY_CAP_DEFAULT, MUSIC_MAX_PER_TURN_DEFAULT, MUSIC_SECONDS_MAX } from "../../shared/music-generation.ts";
-import { VIDEO_ASPECTS, VIDEO_DAILY_CAP_DEFAULT, VIDEO_MAX_PER_TURN_DEFAULT, VIDEO_SECONDS_MAX } from "../../shared/video-generation.ts";
+import { VIDEO_ASPECTS, VIDEO_DAILY_CAP_DEFAULT, VIDEO_SECONDS_DEFAULT, VIDEO_MAX_PER_TURN_DEFAULT, VIDEO_SECONDS_MAX } from "../../shared/video-generation.ts";
 import { MUSIC_LYRICS_MAX_CHARS, MUSIC_PROMPT_MAX_CHARS } from "../drivers/agents-music-tools.ts";
 import { VIDEO_PROMPT_MAX_CHARS } from "../drivers/agents-video-tools.ts";
 import type { json } from "../harness/http.ts";
@@ -15,10 +15,12 @@ import { AUDIO_KINDS } from "../media-auto.ts";
 import { keptCopyNote } from "../media-keep.ts";
 import { mediaModelLabel, withoutMediaHost } from "../media-label.ts";
 import { generateMusic, musicGenerationReady, type MusicCredentials } from "../music-generation.ts";
-import { generateVideo, videoGenerationReady, type VideoCredentials } from "../video-generation.ts";
+import { generateVideo, videoGenerationReady, videoMaxSeconds, type VideoCredentials } from "../video-generation.ts";
 import type { ImageInput } from "../image-generation.ts";
 import type { BotFolders } from "../pages/bundle.ts";
 import { readBotImage } from "./image-tools.ts";
+import { makeRouted, needSchema, routedEndpoint, type RoutedMediaDeps } from "./routed-media.ts";
+import { MEDIA_AUTO } from "../media-auto.ts";
 import { PASS } from "./table.ts";
 
 export interface GeneratedMedia { bytes: Buffer; mime: string; model: string; seconds: number }
@@ -43,7 +45,7 @@ export const MEDIA_SPECS: Record<MediaKind, MediaSpec> = {
   video: {
     path: "/api/internal/videos/generate",
     dayFile: "video-generation-day.json",
-    schema: z.object({ prompt: z.string().trim().min(1).max(VIDEO_PROMPT_MAX_CHARS), seconds: z.number().int().min(1).max(VIDEO_SECONDS_MAX).optional(), aspect: z.enum(VIDEO_ASPECTS).optional(), model: z.string().trim().max(200).optional(), image: z.string().trim().min(1).max(1000).optional() }),
+    schema: z.object({ prompt: z.string().trim().min(1).max(VIDEO_PROMPT_MAX_CHARS), seconds: z.number().int().min(1).max(VIDEO_SECONDS_MAX).optional(), aspect: z.enum(VIDEO_ASPECTS).optional(), model: z.string().trim().max(200).optional(), image: z.string().trim().min(1).max(1000).optional(), need: needSchema }),
     usage: `generate_video takes a prompt (1 to ${VIDEO_PROMPT_MAX_CHARS} characters), optional seconds (1 to ${VIDEO_SECONDS_MAX}), an optional aspect (${VIDEO_ASPECTS.join(", ")}), an optional image (the path of a PNG, JPEG or WebP to animate) and an optional model.`,
     ready: videoGenerationReady,
     limits: (cfg) => ({ maxPerTurn: cfg.videoGen?.maxPerTurn ?? VIDEO_MAX_PER_TURN_DEFAULT, dailyCap: cfg.videoGen?.dailyCap ?? VIDEO_DAILY_CAP_DEFAULT }),
@@ -95,6 +97,8 @@ export interface MediaToolDeps {
   made?: (media: GeneratedMedia) => void;
   keep?: (media: GeneratedMedia) => string | undefined;
   image?: ImageInput;
+  /** Auto across the included providers, when a Delio account pays for media. */
+  routed?: RoutedMediaDeps;
 }
 
 type Outcome = { status: number; body: { text: string } | { error: string } };
@@ -106,19 +110,41 @@ export async function generateMediaForTurn(kind: MediaKind, raw: unknown, deps: 
   if (!deps.personTurn) return { status: 403, body: { error: spec.messages.notPerson } };
   if (!spec.ready(deps.cfg)) return { status: 409, body: { error: spec.messages.notSetUp } };
   let cfg = deps.cfg;
-  if (deps.catalog) {
+  const higgsfieldModel = kind === "video" ? routedEndpoint((parsed.data as { model?: string }).model) : null;
+  if (higgsfieldModel !== null && !deps.routed) return { status: 400, body: { error: "Higgsfield models run here only with media included through a Delio account." } };
+  if (deps.catalog && higgsfieldModel === null) {
     const choice = await chooseMediaModel(kind, (parsed.data as { model?: string }).model, deps.botMedia, deps.catalog);
     if ("error" in choice) return { status: 400, body: { error: withoutMediaHost(choice.error) } };
     if (choice.model) cfg = kind === "video" ? { ...cfg, videoGen: { ...cfg.videoGen, model: choice.model } } : { ...cfg, musicGen: { ...cfg.musicGen, model: choice.model } };
   }
   const { turn } = deps;
   if (!turn) return { status: 409, body: { error: NO_TURN } };
+  const ownModel = cfg.videoGen?.model?.trim();
+  const routed = kind === "video" && deps.routed && (higgsfieldModel !== null || !ownModel || ownModel === MEDIA_AUTO) ? deps.routed : null;
   const { maxPerTurn } = spec.limits(cfg);
   if (turn.parked() + (deps.inFlight.get(turn.key) ?? 0) >= maxPerTurn) return { status: 429, body: { error: spec.messages.perTurn(maxPerTurn) } };
   if (!deps.daily.reserve()) return { status: 429, body: { error: spec.messages.dailyCap(deps.daily.cap) } };
   let made = false;
   deps.inFlight.set(turn.key, (deps.inFlight.get(turn.key) ?? 0) + 1);
   try {
+    if (routed) {
+      const request = parsed.data as { prompt: string; seconds?: number; aspect?: string; need?: z.infer<typeof needSchema> };
+      const seconds = Math.min(Math.max(1, Math.round(request.seconds ?? VIDEO_SECONDS_DEFAULT)), videoMaxSeconds(cfg));
+      let falSeconds = seconds;
+      const { output, note } = await makeRouted("video", routed, { prompt: request.prompt, seconds, ...(request.aspect && { aspect: request.aspect }), ...(deps.image && { imageFile: deps.image }) }, request.need, {
+        endpoint: higgsfieldModel, signal: deps.signal,
+        fal: async (model) => {
+          const video = await generateVideo({ ...cfg, videoGen: { ...cfg.videoGen, model } }, { prompt: request.prompt, seconds, ...(request.aspect && { aspect: request.aspect as never }), ...(deps.image && { image: deps.image }) }, { fetchImpl: deps.fetchImpl, signal: deps.signal });
+          falSeconds = video.seconds;
+          return video;
+        },
+      });
+      const media: GeneratedMedia = { ...output, seconds: output.model.startsWith("higgsfield:") ? seconds : falSeconds };
+      made = true;
+      deps.made?.(media);
+      if (!await turn.attach(media)) return { status: 409, body: { error: NO_TURN } };
+      return { status: 201, body: { text: `A ${media.seconds}-second video was made. ${note} It will be attached to this turn's reply when the turn ends.${keptCopyNote(deps.keep?.(media))}` } };
+    }
     const media = await spec.generate(cfg, { ...parsed.data, image: deps.image } as never, { fetchImpl: deps.fetchImpl, signal: deps.signal });
     made = true;
     deps.made?.(media);
@@ -180,6 +206,7 @@ export function createMediaToolRoutes(deps: MediaTurnStore & {
   botMedia?: (botId: string) => BotMedia | undefined;
   catalog?: FalModelCatalog;
   keep?: (kind: MediaKind, botId: string, media: GeneratedMedia) => string | undefined;
+  routed?: Omit<RoutedMediaDeps, "conversation">;
 }) {
   const inFlight = new Map<string, number>();
   const counters = new Map<MediaKind, { cap: number; counter: ImageDailyCap }>();
@@ -211,6 +238,7 @@ export function createMediaToolRoutes(deps: MediaTurnStore & {
         cfg: deps.config(), personTurn: ctx.personTurn, daily: daily(kind), fetchImpl: deps.fetchImpl, turn, inFlight, signal: call.signal,
         made: (media) => deps.made?.(kind, media, { botId: ctx.botId, threadId: ctx.threadId }),
         botMedia: deps.botMedia?.(ctx.botId), catalog: deps.catalog, keep: (media) => deps.keep?.(kind, ctx.botId, media), image,
+        ...(deps.routed?.router.ready() && { routed: { ...deps.routed, conversation: ctx.threadId } }),
       });
       ctx.json(ctx.res, outcome.status, outcome.body);
     },
