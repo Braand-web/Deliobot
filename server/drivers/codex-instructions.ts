@@ -99,8 +99,8 @@ export async function syncCodexInstructions(
   }
   const injected = previous?.injected ?? 0;
   const hadVolatile = typeof previous?.volatile === "string" && previous.volatile !== digest("");
-  const replacement = "The following replaces the previous developer instruction block supplied by OpenDeliobot, including its native configured rules and bot-specific instructions. Other Codex instructions and permissions still apply.\n\n"
-    + (instructions || "No OpenDeliobot bot-specific instructions remain.");
+  const replacement = "The following replaces the previous developer instruction block supplied by Deliobot, including its native configured rules and bot-specific instructions. Other Codex instructions and permissions still apply.\n\n"
+    + (instructions || "No Deliobot bot-specific instructions remain.");
   if (canReset && resumed && previous?.instructions !== fingerprint && injected + replacement.length > CODEX_INJECTED_CHAR_LIMIT) {
     // Superseded blocks stay in the thread until codex compacts, so another injection would only push the
     // provider's system prompt past its cap; the driver's fresh-session recovery is the only cleanup. Only a changed

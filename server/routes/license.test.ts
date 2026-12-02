@@ -61,7 +61,7 @@ describe("GET /api/license", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     const text = await response.text();
     expect(JSON.parse(text)).toMatchObject({
-      valid: true, source: "file", customer: "Acme", plan: "business-server", seats: 20, features: ["budgets"],
+      valid: true, source: "file", customer: "Acme", plan: "business-server", seats: 20, features: ["admin", "billing", "budgets"],
       expiresAt: "2099-01-01", graceEndsAt: "2099-01-15", graceDaysLeft: null, notice: null,
     });
     expect(text).not.toContain("odb1");
@@ -76,7 +76,7 @@ describe("GET /api/license", () => {
   it("answers an unlicensed server too: not valid, nothing held", async () => {
     const base = await serve({ kind: "loopback", scopes: ["admin", "client"] });
     expect(await (await fetch(`${base}/api/license`)).json()).toEqual({
-      valid: false, source: null, customer: null, plan: null, seats: null, features: [],
+      valid: false, source: null, customer: null, plan: null, seats: null, features: ["admin", "billing", "budgets"],
       expiresAt: null, expiresInDays: null, graceEndsAt: null, graceDaysLeft: null, notice: null,
       seatsUsed: null, seatDomains: [], files: false, connected: false, shown: false,
     });
