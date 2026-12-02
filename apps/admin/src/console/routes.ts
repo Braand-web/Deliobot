@@ -17,6 +17,7 @@ import { Metrics, period } from "./metrics.ts";
 import type { Ambassador, Ambassadors } from "../ambassadors.ts";
 import { linkFor, SITE_URL } from "../ambassador-pages.ts";
 import { ambassadorPage, ambassadorsPage } from "./ambassador-pages.ts";
+import { mediaPage, type KeyField, type KeyStatus } from "./media-pages.ts";
 import { AUDIENCES, commsPage, pricingPage, promoBatchPage, promosPage, securityPage, systemPage } from "./settings-pages.ts";
 import { CLIENT_FILTERS, clientPage, clientsPage, consolePage, dashboardPage, journalPage, n, ORDER_FILTERS, ordersPage, reportPage, reportsPage, sitesPage, trafficPage, type ClientRow, type ConsoleSection, type Flash } from "./pages.ts";
 
@@ -34,6 +35,10 @@ export interface ConsoleContext {
   xofRate: () => number;
   /** Each provider or feature the portal can use, and whether its key or binding is set. */
   services: Record<string, boolean>;
+  /** The providers' keys the operator can set here; null where they come from the server's environment. */
+  keys?: { fields: KeyField[]; status(): Record<string, KeyStatus>; save(values: Record<string, string>): Promise<void> } | null;
+  /** Whether a media provider runs now: its key set and its switch on. */
+  mediaReady?: (provider: "fal" | "higgsfield") => boolean;
   /** The environment's franc rate, when set. */
   xofPerUsd?: number;
   /** The customers' portal, where promo codes are typed. */
@@ -50,7 +55,7 @@ const ORDER_ID = "(?:ord|man)_[A-Za-z0-9_-]{8,40}";
 const CLIENT_ACTION = new RegExp(`^/clients/(${SLUG})/(credits|forfait|suspendre|bloquer|appareil|jeton|supprimer)$`);
 const CLIENT = new RegExp(`^/clients/(${SLUG})$`);
 const ORDER_ACTION = new RegExp(`^/commandes/(${ORDER_ID})/(verifier|payee|rembourser)$`);
-const PAGES = new Set(["/ambassadeurs", "/", "/trafic", "/clients", "/commandes", "/signalements", "/journal", "/sites", "/promos", "/communication", "/forfaits", "/systeme", "/securite"]);
+const PAGES = new Set(["/ambassadeurs", "/", "/trafic", "/clients", "/commandes", "/signalements", "/journal", "/sites", "/promos", "/communication", "/forfaits", "/systeme", "/medias", "/securite"]);
 const PROMO_BATCH = /^\/promos\/lot(?:\/(lot_[a-z0-9]{10})(\.csv|\/activer|\/desactiver)?)?$/;
 const SETTINGS_ACTION = /^\/(?:promos(?:\/([A-Z0-9_-]{3,32})\/(activer|desactiver|supprimer))?|communication\/(annonce|annonce\/retirer|envoyer)|forfaits\/(taux|offrir|trial|starter|pro|max|byok)(\/retablir)?|systeme\/(signups|payments|trial)|securite\/(sessions|debloquer))$/;
 /** Audit actions the security page lists. */
@@ -69,7 +74,7 @@ const WORKSPACE_TABLES = ["wallets", "gateway_tokens", "holds", "subscriptions",
 
 /** Whether a path belongs to the console's own pages and actions. */
 export function consoleServes(path: string): boolean {
-  return PAGES.has(path) || AMBASSADOR.test(path) || AMBASSADOR_ACTION.test(path) || SETTINGS_ACTION.test(path) || PROMO_BATCH.test(path) || SITE_ACTION.test(path) || REPORT.test(path) || CLIENT.test(path) || CLIENT_ACTION.test(path) || ORDER_ACTION.test(path);
+  return PAGES.has(path) || path === "/cles" || AMBASSADOR.test(path) || AMBASSADOR_ACTION.test(path) || SETTINGS_ACTION.test(path) || PROMO_BATCH.test(path) || SITE_ACTION.test(path) || REPORT.test(path) || CLIENT.test(path) || CLIENT_ACTION.test(path) || ORDER_ACTION.test(path);
 }
 
 const FLASH: Record<string, (count: string) => Flash> = {
@@ -98,7 +103,9 @@ const FLASH: Record<string, (count: string) => Flash> = {
   queued: (count) => ({ kind: "ok", text: `${n(Number(count))} e-mails en cours d'envoi` }), "no-recipients": () => ({ kind: "bad", text: "Aucun destinataire, ou objet et message vides" }),
   "plan-saved": () => ({ kind: "ok", text: "Forfait enregistré : appliqué aux prochains paiements" }), "plan-reset": () => ({ kind: "ok", text: "Valeurs d'origine rétablies" }),
   "bad-gift": () => ({ kind: "bad", text: "Vérifiez l'e-mail, le forfait, le nombre de jours (1 à 400) et les crédits" }),
-  "bad-plan": () => ({ kind: "bad", text: "Valeurs invalides : des nombres positifs" }), "rate-saved": () => ({ kind: "ok", text: "Taux enregistré" }),
+  "bad-plan": () => ({ kind: "bad", text: "Valeurs invalides : des nombres positifs" }), "keys-saved": () => ({ kind: "ok", text: "Clés enregistrées : le portail les utilise déjà" }),
+  "keys-invalid": () => ({ kind: "bad", text: "Clé refusée : vérifiez son format (Higgsfield : id:secret, webhook : whsec_…)" }), "keys-env": () => ({ kind: "bad", text: "Ici, les clés se règlent dans l'environnement du serveur" }),
+  "media-saved": () => ({ kind: "ok", text: "Réglages des médias enregistrés" }), "rate-saved": () => ({ kind: "ok", text: "Taux enregistré" }),
   switched: () => ({ kind: "ok", text: "Réglage appliqué" }), "sessions-closed": (count) => ({ kind: "ok", text: `${n(Number(count))} session${Number(count) > 1 ? "s" : ""} fermée${Number(count) > 1 ? "s" : ""}` }),
   "amb-created": () => ({ kind: "ok", text: "Ambassadeur créé : il a reçu son accès par e-mail" }), "amb-exists": () => ({ kind: "bad", text: "Cette adresse a déjà un compte ambassadeur" }),
   "amb-approved": () => ({ kind: "ok", text: "Ambassadeur validé : il a reçu son accès par e-mail" }), "amb-suspended": () => ({ kind: "ok", text: "Ambassadeur suspendu" }),
@@ -446,6 +453,16 @@ Merci de faire grandir Deliobot avec nous !`);
           xof: { value: settings.xofPerUsd() ?? fromEnv, fromEnv, overridden: settings.xofPerUsd() !== null } }) });
         return true;
       }
+      case "/medias": {
+        const from = (() => { const d = new Date(now()); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); })();
+        const usage = (store.db.prepare(`SELECT provider, model, COUNT(*) AS count, SUM(-delta) AS micro FROM credit_ledger
+          WHERE kind = 'usage' AND provider IN ('fal', 'higgsfield') AND at >= ? GROUP BY provider, model ORDER BY micro DESC LIMIT 30`).all(from) as Array<{ provider: string; model: string; count: number; micro: number }>)
+          .map((row) => ({ provider: row.provider === "fal" ? "fal.ai" : "Higgsfield", model: row.model, count: Number(row.count), credits: Number(row.micro) / MICRO }));
+        render(res, user, url, { title: "Médias & clés", subtitle: "Clés des fournisseurs, fal.ai et Higgsfield", section: "media", body: () => mediaPage({
+          fields: ctx.keys?.fields ?? null, status: ctx.keys?.status() ?? {}, media: ctx.settings.media(), usage,
+          ready: { fal: ctx.mediaReady?.("fal") ?? false, higgsfield: ctx.mediaReady?.("higgsfield") ?? false } }) });
+        return true;
+      }
       case "/systeme":
         render(res, user, url, { title: "Système", subtitle: "Ouvertures, services et données", section: "system", body: () => systemPage({
           services: ctx.services, queued,
@@ -501,6 +518,34 @@ Merci de faire grandir Deliobot avec nous !`);
     if (!made) return ctx.redirect(res, "/promos?erreur=batch-invalid");
     store.audit(null, user.email, "promo.batch_created", `${made.id}:${plan}:${made.codes.length}`);
     ctx.redirect(res, `/promos/lot/${made.id}?ok=batch-created&n=${made.codes.length}`);
+  }
+
+  async function mediaAction(req: IncomingMessage, res: ServerResponse, user: Account, path: string): Promise<void> {
+    const body = await ctx.readForm(req);
+    if (path === "/cles") {
+      if (!ctx.keys) return ctx.redirect(res, "/medias?erreur=keys-env");
+      const values: Record<string, string> = {};
+      for (const field of ctx.keys.fields) {
+        const value = typeof body[field.name] === "string" ? (body[field.name] as string).trim() : "";
+        if (value) values[field.name] = value === "-" ? "" : value.slice(0, 500);
+      }
+      if (!Object.keys(values).length) return ctx.redirect(res, "/medias");
+      try {
+        await ctx.keys.save(values);
+      } catch (error) {
+        store.audit(null, user.email, "settings.keys_refused", error instanceof Error ? error.message.slice(0, 200) : "invalid");
+        return ctx.redirect(res, "/medias?erreur=keys-invalid");
+      }
+      store.audit(null, user.email, "settings.keys", Object.keys(values).join(","));
+      return ctx.redirect(res, "/medias?ok=keys-saved");
+    }
+    const number = (name: string, fallback: number) => { const value = Number(field(body, name, 12)); return Number.isFinite(value) ? value : fallback; };
+    const current = ctx.settings.media();
+    ctx.settings.setMedia({ providers: { fal: field(body, "fal", 1) === "1", higgsfield: field(body, "higgsfield", 1) === "1" },
+      marginPct: number("margin", current.marginPct), confirmUsd: number("confirm", current.confirmUsd), concurrency: number("concurrency", current.concurrency),
+      blocked: field(body, "blocked", 8000).split(/\r?\n/) });
+    store.audit(null, user.email, "settings.media", JSON.stringify(ctx.settings.media()).slice(0, 400));
+    return ctx.redirect(res, "/medias?ok=media-saved");
   }
 
   async function settingsAction(req: IncomingMessage, res: ServerResponse, user: Account, match: RegExpExecArray): Promise<void> {
@@ -637,6 +682,7 @@ Merci de faire grandir Deliobot avec nous !`);
       ctx.redirect(res, `/promos?ok=${active ? "batch-on" : "batch-off"}&n=${changed}`);
       return true;
     }
+    if (path === "/cles" || path === "/medias") { await mediaAction(req, res, user, path); return true; }
     const settingsMatch = SETTINGS_ACTION.exec(path);
     if (settingsMatch) { await settingsAction(req, res, user, settingsMatch); return true; }
     const siteAct = SITE_ACTION.exec(path);

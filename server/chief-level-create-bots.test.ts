@@ -4,8 +4,8 @@ import { letEveryBotCreateBots, mayCreateBots, roleToolEnv } from "./chief-level
 import { availableTools } from "./drivers/agents-catalog.ts";
 import { catalogProfileFromEnv } from "./drivers/agents-catalog-profile.ts";
 
-const helper = { name: "Momo" };
-const chief = { name: "Chief", chiefOfStaff: true };
+const helper = { chiefOfStaff: false };
+const chief = { chiefOfStaff: true };
 
 afterEach(() => letEveryBotCreateBots(false));
 

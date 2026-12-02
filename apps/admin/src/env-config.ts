@@ -27,7 +27,7 @@ export interface PortalSettings {
   secret: string | undefined;
   mailer: Mailer;
   operators: Set<string>;
-  gateway: { openrouterKey?: string; falKey?: string; boatKey?: string; boatUsdPerHour?: number; creditUsd?: number; elevenlabsKey?: string; fishKey?: string };
+  gateway: { openrouterKey?: string; falKey?: string; higgsfieldKey?: string; higgsfieldWebhookSecret?: string; boatKey?: string; boatUsdPerHour?: number; creditUsd?: number; elevenlabsKey?: string; fishKey?: string };
   payments: { saspayKey?: string; webhookSecret?: string; currency: string; xofPerUsd?: number };
   hosting?: { domain: string; models: string[]; fleetSocket?: string };
   signup?: { downloadUrl: string };
@@ -68,7 +68,10 @@ export function portalSettings(env: PortalEnv): PortalSettings {
   if (boatUsdPerHour !== undefined && !(boatUsdPerHour > 0)) fail("DELIO_ADMIN_BOAT_USD_PER_HOUR must be a positive number of dollars");
   const gateway = { openrouterKey: env.DELIO_ADMIN_OPENROUTER_KEY?.trim() || undefined, falKey: env.DELIO_ADMIN_FAL_KEY?.trim() || undefined,
     boatKey: env.DELIO_ADMIN_BOAT_KEY?.trim() || undefined, boatUsdPerHour, creditUsd, elevenlabsKey: env.DELIO_ADMIN_ELEVENLABS_KEY?.trim() || undefined,
-    fishKey: env.DELIO_ADMIN_FISH_KEY?.trim() || undefined };
+    fishKey: env.DELIO_ADMIN_FISH_KEY?.trim() || undefined, higgsfieldKey: env.DELIO_ADMIN_HIGGSFIELD_KEY?.trim() || undefined,
+    higgsfieldWebhookSecret: env.DELIO_ADMIN_HIGGSFIELD_WEBHOOK_SECRET?.trim() || undefined };
+  if (gateway.higgsfieldKey && !/^[^:\s]+:[^:\s]+$/.test(gateway.higgsfieldKey)) fail("DELIO_ADMIN_HIGGSFIELD_KEY must be the key id and secret joined by a colon, id:secret");
+  if (gateway.higgsfieldWebhookSecret && !gateway.higgsfieldWebhookSecret.startsWith("whsec_")) fail("DELIO_ADMIN_HIGGSFIELD_WEBHOOK_SECRET must be the whsec_… secret Higgsfield shows under Settings");
   if (!gateway.openrouterKey && !gateway.falKey) warnings.push("no DELIO_ADMIN_OPENROUTER_KEY or DELIO_ADMIN_FAL_KEY, so the AI gateway refuses every request");
 
   const currency = (env.DELIO_ADMIN_CURRENCY ?? "XOF").trim().toUpperCase();

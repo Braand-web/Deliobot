@@ -9,6 +9,8 @@ export const SETUP_FIELDS = [
   { name: "DELIO_ADMIN_MAIL_FROM", label: "Expéditeur des e-mails", secret: false, placeholder: "Deliobot <signin@deliobot.fun>" },
   { name: "DELIO_ADMIN_OPENROUTER_KEY", label: "Clé API OpenRouter (texte)", secret: true },
   { name: "DELIO_ADMIN_FAL_KEY", label: "Clé API fal.ai (images, vidéo, musique, voix)", secret: true },
+  { name: "DELIO_ADMIN_HIGGSFIELD_KEY", label: "Clé API Higgsfield (id:secret)", secret: true },
+  { name: "DELIO_ADMIN_HIGGSFIELD_WEBHOOK_SECRET", label: "Secret de webhook Higgsfield (whsec_…)", secret: true },
   { name: "DELIO_ADMIN_BOAT_KEY", label: "Clé API Boat (ordinateurs cloud)", secret: true },
   { name: "DELIO_ADMIN_ELEVENLABS_KEY", label: "Clé API ElevenLabs (voix incluse : lecture à voix haute et transcription)", secret: true },
   { name: "DELIO_ADMIN_FISH_KEY", label: "Clé API Fish Audio (appels Live 3, voix et transcription)", secret: true },

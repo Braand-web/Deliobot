@@ -21,7 +21,7 @@ import { createSasPay, verifySasPayWebhook } from "./saspay.ts";
 import { Reports } from "./reports.ts";
 import { MemoryBackups } from "./memory-backups.ts";
 import { MICRO, Wallet } from "./wallet.ts";
-import { consoleServes, createConsole } from "./console/routes.ts";
+import { consoleServes, createConsole, type ConsoleContext } from "./console/routes.ts";
 import { Traffic, type VisitInput } from "./traffic.ts";
 import { billingPage, codePage, devicesPage, OPEN_APP_SCRIPT, openAppPage, paymentReturnPage, visitorDevice, type ChosenOffer, promoPage, subscriptionPage, devicePage, homePage, invitePage, loginPage, messagePage, page, peoplePage, otherAccountPage, signupPage, slackPage, ssoPage, SUPPORT_EMAIL, type Html } from "./pages.ts";
 import { domainHoldsToken } from "./sso-verify.ts";
@@ -35,6 +35,8 @@ export interface AdminAppOptions {
   operators: ReadonlySet<string>;
   /** The operators' console: every workspace, credits and tokens, for the team only. Customers' portal otherwise, where nobody is an operator. */
   console?: boolean;
+  /** The providers' keys the operators' console can set; absent where they come from the server's environment. */
+  keys?: NonNullable<ConsoleContext["keys"]>;
   mailer: Mailer;
   fetchImpl?: typeof fetch;
   now?: () => number;
@@ -293,7 +295,9 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
     } finally { clearTimeout(timer); }
   }
   const sites = options.sites ? createAppHosting({ db: store.db, bucket: options.sites.bucket, sitesSuffix: options.sites.suffix, now, ...(options.sites.domains ? { domains: options.sites.domains } : {}), access: (slug) => hostingAccess(plans, slug) }) : undefined;
-  const gateway = createGateway({ ...options.gateway, store, wallet, publicUrl, fetchImpl, now,
+  const gateway = createGateway({ ...options.gateway, store, wallet, publicUrl, fetchImpl, now, mediaSettings: () => settings.media(),
+    providerOutOfFunds: (provider) => { for (const operator of operators) outbox.notify(operator, `${provider === "fal" ? "fal.ai" : "Higgsfield"} : solde du compte opérateur épuisé`,
+      `${provider === "fal" ? "fal.ai" : "Higgsfield"} refuse les générations faute de fonds sur le compte de l'opérateur. Rechargez ce compte : les clients ne sont pas débités pour ces refus, et Auto passe par l'autre fournisseur en attendant.`); },
     deviceAccount: (value, requested) => {
       const owner = devices.identity(value);
       if (!owner) return null;
@@ -546,6 +550,7 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
     }
     if (path === "/api/health") return json(res, 200, { ok: true, service: "delio-admin", ...HOSTED_CONTRACT_METADATA });
     if (operatorConsole && !CONSOLE_PATHS.has(path) && !path.startsWith("/people/") && !consoleServes(path)) throw new HttpError(404, "Not found.");
+    if (await gateway.webhook(req, res, url)) return;
     if (await gateway.handle(req, res, url)) return;
     if (path === "/api/public/plans") {
       if (method !== "GET") return json(res, 405, { error: "method not allowed" });
@@ -1100,12 +1105,13 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
   }
 
   const services = {
-    "OpenRouter (texte)": Boolean(options.gateway?.openrouterKey), "fal.ai (images, vidéo, musique)": Boolean(options.gateway?.falKey),
+    "OpenRouter (texte)": Boolean(options.gateway?.openrouterKey), "fal.ai (images, vidéo, musique)": Boolean(options.gateway?.falKey), "Higgsfield (images, vidéo)": Boolean(options.gateway?.higgsfieldKey),
     "ElevenLabs (voix)": Boolean(options.gateway?.elevenlabsKey), "Fish Audio (voix, appels Live)": Boolean(options.gateway?.fishKey),
     "Ordinateurs cloud (Boat)": Boolean(options.gateway?.boatKey), "Paiements SasPay": Boolean(saspay), "E-mails (codes, rappels, annonces)": mailer !== consoleMailer,
     "Hébergement des sites": Boolean(sites),
   };
   const operatorPages = createConsole({ store, wallet, devices, reports, billing: plans, hosting, saspay, currency, operators, now, ...(sites ? { sites } : {}), readForm: readBody,
+    keys: options.keys ?? null, mediaReady: (provider) => gateway.mediaReady(provider),
     settings, promos, outbox, ambassadors, xofRate, services, gift: (gift, actor) => giveGift(gift, actor, false), prepareAccount: (email) => personal.ensure(store.ensureAccount(email)).slug, xofPerUsd: options.payments?.xofPerUsd, customerUrl: publicUrl.origin.replace("//admin.", "//compte."), cookie: (req) => parseCookies(req.headers.cookie).get(cookieName),
     redirect: (res, location) => redirect(res, location), send });
 

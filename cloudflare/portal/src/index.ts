@@ -11,7 +11,7 @@ import { portalSettings } from "../../../apps/admin/src/env-config.ts";
 import { serveFetch } from "../../../apps/admin/src/fetch-adapter.ts";
 import { catalog } from "../../../apps/admin/src/plans.ts";
 import { diagnose, diagnosticsAllowed } from "./diagnostics.ts";
-import { handleSetup, SETTINGS_KEY, SETUP_DONE_KEY, SETUP_OPENED_KEY, tokenDigest } from "./setup.ts";
+import { handleSetup, SETTINGS_KEY, SETUP_DONE_KEY, SETUP_FIELDS, SETUP_OPENED_KEY, tokenDigest } from "./setup.ts";
 import { durableObjectDatabase } from "../../../apps/admin/src/sql.ts";
 import type { VisitInput } from "../../../apps/admin/src/traffic.ts";
 import { AdminStore } from "../../../apps/admin/src/store.ts";
@@ -82,6 +82,28 @@ export class Portal extends DurableObject<Env> {
     return Object.fromEntries(Object.entries(this.env).filter(([name, value]) => typeof value === "string" && name !== "SETUP_TOKEN")) as Record<string, string>;
   }
 
+  /** The keys the operators' console sets: shown only as set or not and their last four characters, saved over the setup page's. */
+  private keyStore() {
+    return {
+      fields: SETUP_FIELDS.filter((field) => field.name !== "DELIO_ADMIN_OPERATORS").map((field) => ({ name: field.name, label: field.label, secret: field.secret })),
+      status: () => {
+        const merged = { ...this.baseEnv(), ...this.stored };
+        return Object.fromEntries(SETUP_FIELDS.map((field) => [field.name, { set: Boolean(merged[field.name]), tail: field.secret ? (merged[field.name] ?? "").slice(-4) : "" }]));
+      },
+      save: async (values: Record<string, string>) => {
+        const next = { ...this.stored };
+        for (const [name, value] of Object.entries(values)) {
+          if (!SETUP_FIELDS.some((field) => field.name === name) || name === "DELIO_ADMIN_OPERATORS") continue;
+          if (value) next[name] = value; else delete next[name];
+        }
+        portalSettings({ ...this.baseEnv(), ...next });
+        await this.ctx.storage.put(SETTINGS_KEY, next);
+        this.stored = next;
+        this.start();
+      },
+    };
+  }
+
   /** Builds the portal from the Worker's settings, with those saved by the setup page on top. */
   private start(): void {
     try {
@@ -93,7 +115,7 @@ export class Portal extends DurableObject<Env> {
         payments: settings.payments, assets: ASSETS, waitUntil: work => this.ctx.waitUntil(work), ...(settings.signup ? { signup: settings.signup } : {}),
         ...(this.env.SITES && typeof base.DELIO_SITES_SUFFIX === "string" ? { sites: { bucket: r2Sites(this.env.SITES), suffix: base.DELIO_SITES_SUFFIX, ...domainSettings(base) } } : {}) });
       const consoleUrl = base.DELIO_ADMIN_CONSOLE_URL ? new URL(base.DELIO_ADMIN_CONSOLE_URL) : null;
-      this.operatorsConsole = consoleUrl && settings.operators.size > 0 ? { host: consoleUrl.host, app: createAdminApp({ store, publicUrl: consoleUrl,
+      this.operatorsConsole = consoleUrl && settings.operators.size > 0 ? { host: consoleUrl.host, app: createAdminApp({ store, publicUrl: consoleUrl, keys: this.keyStore(),
         operators: settings.operators, mailer: settings.mailer, gateway: settings.gateway, payments: settings.payments, assets: ASSETS, console: true, waitUntil: work => this.ctx.waitUntil(work),
         ...(this.env.SITES && typeof base.DELIO_SITES_SUFFIX === "string" ? { sites: { bucket: r2Sites(this.env.SITES), suffix: base.DELIO_SITES_SUFFIX, ...domainSettings(base) } } : {}) }) } : null;
     } catch (error) {

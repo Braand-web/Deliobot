@@ -15,6 +15,7 @@ const ICONS: Record<string, string> = {
   comms: "M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z M16 8a5 5 0 0 1 0 8 M19 5a9 9 0 0 1 0 14",
   pricing: "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z M7.5 7.5h.01",
   system: "M3 4h18v6H3z M3 14h18v6H3z M7 7h.01 M7 17h.01",
+  media: "M4 5h16v14H4z M4 15l4-4 4 4 3-3 5 5 M15 9h.01",
   security: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4",
   journal: "M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01",
   reports: "M4 22V4a1 1 0 0 1 1-1h11l-2 4 2 4H5",
@@ -25,13 +26,13 @@ const ICONS: Record<string, string> = {
   out: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9",
 };
 
-export type ConsoleSection = "dash" | "traffic" | "clients" | "orders" | "reports" | "sites" | "promos" | "comms" | "pricing" | "system" | "security" | "journal" | "ambassadors";
+export type ConsoleSection = "dash" | "traffic" | "clients" | "orders" | "reports" | "sites" | "promos" | "comms" | "pricing" | "system" | "media" | "security" | "journal" | "ambassadors";
 
 const NAV: ReadonlyArray<[ConsoleSection, string, string]> = [
   ["dash", "Tableau de bord", "/"], ["traffic", "Trafic", "/trafic"], ["clients", "Clients", "/clients"], ["orders", "Commandes", "/commandes"],
   ["reports", "Signalements", "/signalements"],
   ["sites", "Sites publiés", "/sites"],
-  ["ambassadors", "Ambassadeurs", "/ambassadeurs"], ["promos", "Codes promo", "/promos"], ["comms", "Communication", "/communication"], ["pricing", "Forfaits & prix", "/forfaits"], ["system", "Système", "/systeme"],
+  ["ambassadors", "Ambassadeurs", "/ambassadeurs"], ["promos", "Codes promo", "/promos"], ["comms", "Communication", "/communication"], ["pricing", "Forfaits & prix", "/forfaits"], ["system", "Système", "/systeme"], ["media", "Médias & clés", "/medias"],
   ["security", "Sécurité", "/securite"], ["journal", "Journal", "/journal"],
 ];
 

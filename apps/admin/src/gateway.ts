@@ -2,6 +2,8 @@
 // that workspace's token, is held against its credits, runs with the operator's provider key, and is charged its real cost.
 // Security: provider keys never leave this process, and a workspace only ever reaches its own fal.ai jobs.
 import { MAX_MEMORY_BACKUP_BYTES, type MemoryBackups } from "./memory-backups.ts";
+import { createMediaRelay } from "./media-relay.ts";
+import { MEDIA_DEFAULTS, type MediaProvider, type MediaSettings } from "./operator-settings.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import type { AppHosting } from "./app-hosting.ts";
@@ -31,6 +33,16 @@ export interface GatewayOptions {
   publicUrl: URL;
   openrouterKey?: string;
   falKey?: string;
+  /** Higgsfield's API key, `id:secret`. */
+  higgsfieldKey?: string;
+  /** Higgsfield's webhook signing secret (`whsec_…`): with it, a finished job is settled even when its app is closed. */
+  higgsfieldWebhookSecret?: string;
+  higgsfieldUrl?: string;
+  higgsfieldDocsUrl?: string;
+  /** The operator's media settings, read at each request. */
+  mediaSettings?: () => MediaSettings;
+  /** The operator's own provider account answered that it is out of funds. */
+  providerOutOfFunds?: (provider: MediaProvider) => void;
   fetchImpl?: typeof fetch;
   openrouterUrl?: string;
   falQueueUrl?: string;
@@ -80,7 +92,7 @@ const PRICE_TTL_MS = 24 * 60 * 60_000;
 const FAL_MODEL = /^[A-Za-z0-9][A-Za-z0-9._-]*(\/[A-Za-z0-9][A-Za-z0-9._-]*){1,5}$/;
 const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 /** Providers every plan in force may pay for in credits, those on their own AI for text included. */
-const MEDIA_PROVIDERS: ReadonlySet<string> = new Set(["fal", "elevenlabs/v1", "fish", "boat/v1"]);
+const MEDIA_PROVIDERS: ReadonlySet<string> = new Set(["fal", "media", "elevenlabs/v1", "fish", "boat/v1"]);
 const OUT_OF_CREDITS = "This workspace is out of Deliobot credits. Open Plans and credits in Deliobot to top up.";
 const NOT_CONFIGURED = "This provider is not available on this Deliobot deployment.";
 
@@ -159,6 +171,11 @@ export function createGateway(options: GatewayOptions) {
   const fishVoice = createFishRelay({ db: store.db, wallet, key: options.fishKey, apiUrl: options.fishUrl, fetchImpl, now, allow: (bucket, limit, windowMs) => store.allow(bucket, limit, windowMs) });
   const running = new Map<string, number>();
   const prices = new Map<string, { at: number; price: { unitPrice: number; unit: string } | null }>();
+  const mediaSettings = options.mediaSettings ?? (() => MEDIA_DEFAULTS);
+  const media = createMediaRelay({ db: store.db, wallet, publicUrl: options.publicUrl, settings: mediaSettings, higgsfieldKey: options.higgsfieldKey,
+    higgsfieldWebhookSecret: options.higgsfieldWebhookSecret, falKey: options.falKey, fetchImpl, now, higgsfieldUrl: options.higgsfieldUrl,
+    higgsfieldDocsUrl: options.higgsfieldDocsUrl, falApiUrl, ...(options.providerOutOfFunds ? { providerOutOfFunds: options.providerOutOfFunds } : {}) });
+  let sweeps = 0;
 
   async function falPrice(model: string): Promise<{ unitPrice: number; unit: string } | null> {
     const hit = prices.get(model);
@@ -369,6 +386,9 @@ export function createGateway(options: GatewayOptions) {
     if (req.method !== "POST") return failure(res, 405, "Method not allowed.");
     const model = parts.join("/");
     if (!FAL_MODEL.test(model) || parts.includes("..")) return failure(res, 400, "Not a fal.ai model ID.");
+    const offered = mediaSettings();
+    if (!offered.providers.fal) return failure(res, 503, "fal.ai is not offered here right now.", "provider_off");
+    if (offered.blocked.some((item) => model === item || model.startsWith(`${item}/`))) return failure(res, 403, "This model is not offered here.", "model_blocked");
     let input: Record<string, unknown>;
     try {
       const parsed: unknown = JSON.parse((await readRaw(req, FAL_MAX_BODY)).toString("utf8"));
@@ -378,7 +398,7 @@ export function createGateway(options: GatewayOptions) {
       return failure(res, (error as { status?: number }).status ?? 400, "The request was not valid JSON.");
     }
     const price = await falPrice(model);
-    const estimateUsd = price ? price.unitPrice * falUnits(input, price.unit) : FAL_UNKNOWN_HOLD_USD;
+    const estimateUsd = (price ? price.unitPrice * falUnits(input, price.unit) : FAL_UNKNOWN_HOLD_USD) * (1 + offered.marginPct / 100);
     const hold = wallet.hold(workspace, wallet.microFor(estimateUsd), true);
     if (!hold) return failure(res, 402, OUT_OF_CREDITS, OUT_OF_CREDITS_CODE);
     try {
@@ -391,6 +411,7 @@ export function createGateway(options: GatewayOptions) {
       const [owner, app] = statusPath;
       if (!response.ok || !owner || !app || !SEGMENT.test(requestId) || !SEGMENT.test(owner) || !SEGMENT.test(app)) {
         wallet.release(hold.id);
+        if (response.status === 402 || response.status === 403 && /balance|credit|locked/i.test(JSON.stringify(submitted ?? {}))) options.providerOutOfFunds?.("fal");
         return failure(res, response.ok ? 502 : response.status, `fal.ai refused the request (HTTP ${response.status}).`);
       }
       wallet.recordFalJob({ requestId, workspace, owner, app, model, hold: hold.id, costMicro: hold.amount });
@@ -403,10 +424,18 @@ export function createGateway(options: GatewayOptions) {
 
   return {
     /** Charges cloud computers' awake minutes; run once a minute. */
-    sweep: () => { fishVoice.sweep(); return boat.sweep(); },
+    sweep: async () => {
+      fishVoice.sweep();
+      if (++sweeps % 10 === 0) await media.sweep().catch(() => undefined);
+      return boat.sweep();
+    },
+    /** Higgsfield's signed completion webhook, before any workspace token is asked for; true when the path was this one. */
+    webhook: (req: IncomingMessage, res: ServerResponse, url: URL) => media.webhook(req, res, url),
+    /** Whether a media provider can run here now. */
+    mediaReady: (provider: MediaProvider) => media.configured(provider),
     /** Handles /api/gateway/<workspace>/<provider>/… and /api/workspace/<workspace>/{account,report,promo,memory}; false for any other path. */
     async handle(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
-      const gateway = /^\/api\/gateway\/([a-z][a-z0-9-]{1,30})\/(openrouter\/v1|fal|boat\/v1|elevenlabs\/v1|fish|hosting\/v1|anthropic|openai\/v1)\/(.+)$/.exec(url.pathname);
+      const gateway = /^\/api\/gateway\/([a-z][a-z0-9-]{1,30})\/(openrouter\/v1|fal|media|boat\/v1|elevenlabs\/v1|fish|hosting\/v1|anthropic|openai\/v1)\/(.+)$/.exec(url.pathname);
       const account = /^\/api\/workspace\/([a-z][a-z0-9-]{1,30})\/account$/.exec(url.pathname);
       const report = /^\/api\/workspace\/([a-z][a-z0-9-]{1,30})\/report$/.exec(url.pathname);
       const promo = /^\/api\/workspace\/([a-z][a-z0-9-]{1,30})\/promo$/.exec(url.pathname);
@@ -488,6 +517,7 @@ export function createGateway(options: GatewayOptions) {
       try {
         if (provider === "openrouter/v1") await openrouter(req, res, workspace, rest, CONCURRENT_BY_PLAN[allowed.plan ?? ""] ?? CONCURRENT_DEFAULT);
         else if (provider === "fal") await fal(req, res, workspace, rest);
+        else if (provider === "media") await media.handle(req, res, workspace, rest.split("?")[0]!, url);
         else if (provider === "boat/v1") await boat.handle(req, res, workspace, rest);
         else if (provider === "elevenlabs/v1") await voice.handle(req, res, workspace, rest);
         else if (provider === "fish") await fishVoice.handle(req, res, workspace, rest);

@@ -15,6 +15,18 @@ export const SWITCHES: ReadonlyArray<[Switch, string, string]> = [
   ["trial", "Essai 3 jours", "Fermé : l'essai n'est plus vendu, les forfaits restent en vente."],
 ];
 
+export type MediaProvider = "fal" | "higgsfield";
+/** How the included media providers are sold: which run, the margin on their price, the models refused, the price above
+ * which a person confirms first, and how many generations one workspace runs at once. */
+export interface MediaSettings {
+  providers: Record<MediaProvider, boolean>;
+  marginPct: number;
+  blocked: string[];
+  confirmUsd: number;
+  concurrency: number;
+}
+export const MEDIA_DEFAULTS: MediaSettings = { providers: { fal: true, higgsfield: true }, marginPct: 0, blocked: [], confirmUsd: 1, concurrency: 4 };
+
 export type AnnouncementLevel = "info" | "promo" | "warning";
 export interface Announcement { text: string; link: string | null; level: AnnouncementLevel; until: number | null; at: number }
 
@@ -44,6 +56,28 @@ export class OperatorSettings {
 
   setOpen(name: Switch, open: boolean): void {
     this.write(`open:${name}`, open ? null : "0");
+  }
+
+  media(): MediaSettings {
+    const raw = this.read("media");
+    if (!raw) return structuredClone(MEDIA_DEFAULTS);
+    try {
+      const saved = JSON.parse(raw) as Partial<MediaSettings>;
+      return { ...MEDIA_DEFAULTS, ...saved, providers: { ...MEDIA_DEFAULTS.providers, ...saved.providers }, blocked: Array.isArray(saved.blocked) ? saved.blocked : [] };
+    } catch {
+      return structuredClone(MEDIA_DEFAULTS);
+    }
+  }
+
+  setMedia(next: MediaSettings): void {
+    const clean: MediaSettings = {
+      providers: { fal: next.providers.fal !== false, higgsfield: next.providers.higgsfield !== false },
+      marginPct: Math.min(500, Math.max(0, Math.round(next.marginPct))),
+      blocked: [...new Set(next.blocked.map((item) => item.trim()).filter((item) => /^[A-Za-z0-9][A-Za-z0-9._/-]{1,200}$/.test(item)))].slice(0, 200),
+      confirmUsd: Math.min(1000, Math.max(0, Math.round(next.confirmUsd * 100) / 100)),
+      concurrency: Math.min(32, Math.max(1, Math.round(next.concurrency))),
+    };
+    this.write("media", JSON.stringify(clean));
   }
 
   /** The plan as sold now: the code's values with the operator's changes. */
