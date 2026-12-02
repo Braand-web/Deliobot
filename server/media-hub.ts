@@ -41,7 +41,7 @@ export function mediaOutputs(value: unknown): MediaOutput[] {
   const seen = new Set<string>();
   const visit = (node: unknown, key: string) => {
     if (typeof node === "string") {
-      if (!/^https:\/\//.test(node) || seen.has(node)) return;
+      if (!node.startsWith("https://") || seen.has(node)) return;
       let path = "";
       try { path = new URL(node).pathname; } catch { return; }
       if (!/[^/]\.[a-z0-9]{2,5}$/i.test(path) && !/^(url|image|video|audio|file|zip|mov)/i.test(key)) return;

@@ -42,7 +42,7 @@ function higgsfield(options: { usd?: string | null; statuses?: string[] } = {}) 
       const state = statuses.shift() ?? "completed";
       return Response.json({ status: state, request_id: status[1], ...(state === "completed" ? { video: { url: "https://cdn.hf.test/out.mp4" }, audio: { url: "https://cdn.hf.test/out.wav" } } : {}) });
     }
-    if (/\/cancel$/.test(url.pathname)) return new Response(null, { status: 202 });
+    if (url.pathname.endsWith("/cancel")) return new Response(null, { status: 202 });
     return Response.json({ status: "queued", request_id: `req-${calls.length}x`, status_url: `${API}/requests/x/status`, cancel_url: `${API}/requests/x/cancel` });
   }) as typeof fetch;
   return { calls, fetchImpl };
