@@ -458,8 +458,11 @@ Merci de faire grandir Deliobot avec nous !`);
         const usage = (store.db.prepare(`SELECT provider, model, COUNT(*) AS count, SUM(-delta) AS micro FROM credit_ledger
           WHERE kind = 'usage' AND provider IN ('fal', 'higgsfield') AND at >= ? GROUP BY provider, model ORDER BY micro DESC LIMIT 30`).all(from) as Array<{ provider: string; model: string; count: number; micro: number }>)
           .map((row) => ({ provider: row.provider === "fal" ? "fal.ai" : "Higgsfield", model: row.model, count: Number(row.count), credits: Number(row.micro) / MICRO }));
+        const votes = (store.db.prepare(`SELECT provider, endpoint, SUM(up) AS up, SUM(down) AS down FROM media_feedback GROUP BY provider, endpoint
+          HAVING SUM(up) + SUM(down) > 0 ORDER BY SUM(up) + SUM(down) DESC LIMIT 30`).all() as Array<{ provider: string; endpoint: string; up: number; down: number }>)
+          .map((row) => ({ provider: row.provider === "fal" ? "fal.ai" : "Higgsfield", model: row.endpoint, up: Number(row.up), down: Number(row.down) }));
         render(res, user, url, { title: "Médias & clés", subtitle: "Clés des fournisseurs, fal.ai et Higgsfield", section: "media", body: () => mediaPage({
-          fields: ctx.keys?.fields ?? null, status: ctx.keys?.status() ?? {}, media: ctx.settings.media(), usage,
+          fields: ctx.keys?.fields ?? null, status: ctx.keys?.status() ?? {}, media: ctx.settings.media(), usage, votes,
           ready: { fal: ctx.mediaReady?.("fal") ?? false, higgsfield: ctx.mediaReady?.("higgsfield") ?? false } }) });
         return true;
       }

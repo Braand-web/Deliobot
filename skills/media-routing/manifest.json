@@ -1,7 +1,7 @@
 {
   "id": "media-routing",
   "name": "Media routing",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Pick how to make each image, video, music or voice: code, a model or both, the model, a cost cap and a fallback.",
   "defaultEnabled": true,
   "triggerTerms": [

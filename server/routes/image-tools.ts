@@ -17,7 +17,7 @@ import type { FalModelCatalog } from "../fal-models.ts";
 import { mediaModelLabel, withoutMediaHost } from "../media-label.ts";
 import { chooseMediaModel, type BotMedia } from "../media-choice.ts";
 import { MEDIA_AUTO } from "../media-auto.ts";
-import { makeRouted, needSchema, routedEndpoint, type RoutedMediaDeps } from "./routed-media.ts";
+import { makeRouted, needSchema, OWN_HIGGSFIELD_REFUSAL, routedEndpoint, usesOwnHiggsfield, type RoutedMediaDeps } from "./routed-media.ts";
 import type { json } from "../harness/http.ts";
 import { PASS } from "./table.ts";
 
@@ -106,7 +106,8 @@ export async function generateImageForTurn(raw: unknown, deps: ImageToolDeps, ed
   if (!deps.personTurn) return { status: 403, body: { error: IMAGE_MESSAGES.notPerson } };
   const { turn } = deps;
   if (!turn) return { status: 409, body: { error: IMAGE_MESSAGES.noTurn } };
-  const higgsfieldModel = routedEndpoint(parsed.data.model);
+  const higgsfieldModel = parsed.data.model?.trim() ? routedEndpoint(parsed.data.model) : routedEndpoint(deps.botMedia?.image);
+  if (higgsfieldModel !== null && deps.routed?.ownHiggsfield) return { status: 400, body: { error: OWN_HIGGSFIELD_REFUSAL } };
   if (higgsfieldModel !== null && (!deps.routed || edit || format)) return { status: 400, body: { error: "Higgsfield models run here only for new still images, with media included through a Delio account." } };
   if (deps.catalog && cfg.fal?.key?.trim() && higgsfieldModel === null) {
     const choice = await chooseMediaModel("image", parsed.data.model, deps.botMedia, deps.catalog);
@@ -229,7 +230,7 @@ export function createImageToolRoutes(deps: ImageTurnStore & { config: () => Ima
         edit = { image: image as ImageInput, ...(markup && { markup: markup as ImageInput }) };
       }
       const outcome = await generateImageForTurn(editing ? { prompt: (body as { prompt: string }).prompt, ...((body as { model?: string }).model ? { model: (body as { model?: string }).model } : {}) } : body, { cfg: deps.config(), personTurn: ctx.personTurn, daily, fetchImpl: deps.fetchImpl, turn, inFlight, signal: call.signal,
-        botMedia: ctx.botId ? deps.botMedia?.(ctx.botId) : undefined, catalog: deps.catalog, ...(deps.routed?.router.ready() && { routed: { ...deps.routed, conversation: ctx.threadId } }), keep: (image) => ctx.botId ? deps.keep?.(ctx.botId, image) : undefined,
+        botMedia: ctx.botId ? deps.botMedia?.(ctx.botId) : undefined, catalog: deps.catalog, ...(deps.routed?.router.ready() && { routed: { ...deps.routed, conversation: ctx.threadId, ownHiggsfield: usesOwnHiggsfield(ctx.botId ? deps.botMedia?.(ctx.botId) : undefined) } }), keep: (image) => ctx.botId ? deps.keep?.(ctx.botId, image) : undefined,
         made: (image) => { if (ctx.botId) deps.made?.(image, { botId: ctx.botId, threadId: ctx.threadId }); } }, edit);
       ctx.json(ctx.res, outcome.status, outcome.body);
     },

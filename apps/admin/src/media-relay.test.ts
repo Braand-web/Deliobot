@@ -75,7 +75,7 @@ async function setup(options: { usd?: string | null; statuses?: string[]; settin
     return { status: response.status, body: await response.json() as Record<string, any> };
   };
   const post = (path: string, body: unknown, headers: Record<string, string> = {}) => call(path, { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json", ...headers } });
-  return { relay, wallet, upstream, call, post, outOfFunds, origin, tick: (ms: number) => { clock += ms; } };
+  return { relay, wallet, upstream, call, post, outOfFunds, origin, db: store.db, tick: (ms: number) => { clock += ms; } };
 }
 
 describe("the included media relay", () => {
@@ -157,5 +157,17 @@ describe("the included media relay", () => {
     const start = t.wallet.balance("acme");
     expect((await t.post(`/ws/acme/higgsfield/jobs/${run.body.request_id}/cancel`, {})).body.status).toBe("canceled");
     expect(t.wallet.balance("acme")).toBeGreaterThan(start);
+  });
+
+  it("counts each person's vote once per model, a changed vote moving it, and refuses anything but a model and a vote", async () => {
+    const t = await setup();
+    const vote = (body: Record<string, unknown>) => fetch(`${t.origin}/ws/acme/feedback`, { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } }).then((response) => response.status);
+    const base = { provider: "higgsfield", endpoint: "higgsfield-ai/soul/v2/standard", kind: "image" };
+    expect(await vote({ ...base, vote: 1, before: 0 })).toBe(204);
+    expect(await vote({ ...base, vote: -1, before: 1 })).toBe(204);
+    expect(await vote({ ...base, vote: 1, before: 0 })).toBe(204);
+    expect(t.db.prepare("SELECT up, down FROM media_feedback WHERE workspace = 'acme'").get()).toEqual({ up: 1, down: 1 });
+    expect(await vote({ ...base, endpoint: "../secret", vote: 1, before: 0 })).toBe(400);
+    expect(await vote({ ...base, vote: 2, before: 0 })).toBe(400);
   });
 });

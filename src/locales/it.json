@@ -12367,5 +12367,12 @@
   "native.dialog.settingsReload.unchanged": "Nel file delle impostazioni non è cambiato nulla.",
   "native.dialog.settingsReload.failed": "Impostazioni non ricaricate",
   "native.dialog.settingsReload.keptLast": "Restano in uso le ultime impostazioni funzionanti. Correggi il file, poi scegli di nuovo Ricarica impostazioni.",
-  "native.dialog.settingsReload.notRunning": "Il server di questo computer non risponde. Riprova tra poco."
+  "native.dialog.settingsReload.notRunning": "Il server di questo computer non risponde. Riprova tra poco.",
+  "media.bot.price": "circa {price}",
+  "media.bot.higgsfieldIncluded": "Higgsfield, incluso",
+  "media.bot.higgsfield": "Higgsfield",
+  "media.bot.higgsfieldAutoOwn": "Automatico: il mio account (il suo connettore è configurato)",
+  "media.bot.higgsfieldAutoIncluded": "Automatico: incluso con Delio",
+  "media.bot.higgsfieldIncludedChoice": "Incluso: pagato con i crediti Delio",
+  "media.bot.higgsfieldOwn": "Il mio account, tramite il suo connettore"
 }

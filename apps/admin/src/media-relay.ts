@@ -110,7 +110,9 @@ export function createMediaRelay(options: MediaRelayOptions) {
   db.exec(`CREATE TABLE IF NOT EXISTS media_jobs (id TEXT PRIMARY KEY, provider TEXT NOT NULL, workspace TEXT NOT NULL, endpoint TEXT NOT NULL,
   idem TEXT, hold TEXT, cost_micro INTEGER NOT NULL, status TEXT NOT NULL, settled INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS media_jobs_idem ON media_jobs (workspace, idem);
-CREATE INDEX IF NOT EXISTS media_jobs_open ON media_jobs (workspace, settled);`);
+CREATE INDEX IF NOT EXISTS media_jobs_open ON media_jobs (workspace, settled);
+CREATE TABLE IF NOT EXISTS media_feedback (workspace TEXT NOT NULL, provider TEXT NOT NULL, endpoint TEXT NOT NULL, kind TEXT NOT NULL,
+  up INTEGER NOT NULL DEFAULT 0, down INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (workspace, provider, endpoint));`);
 
   const hfHeaders = (): Record<string, string> => ({ authorization: `Key ${options.higgsfieldKey}`, accept: "application/json" });
   const configured = (provider: MediaProvider) => (provider === "higgsfield" ? Boolean(options.higgsfieldKey) : Boolean(options.falKey)) && options.settings().providers[provider];
@@ -267,6 +269,21 @@ CREATE INDEX IF NOT EXISTS media_jobs_open ON media_jobs (workspace, settled);`)
     return { status_url: base, cancel_url: `${base}/cancel` };
   };
 
+  /** A person's 👍 or 👎 on a model, counted per workspace: `before` is the vote it replaces, so a changed vote moves once. */
+  async function feedback(req: IncomingMessage, res: ServerResponse, workspace: string): Promise<void> {
+    let input: Json;
+    try { input = await readJson(req); } catch { return fail(res, 400, "The input must be a JSON object."); }
+    const vote = (value: unknown) => (value === 1 || value === -1 || value === 0 ? value : null);
+    const after = vote(input.vote), before = vote(input.before);
+    const provider = input.provider, endpoint = input.endpoint, kind = input.kind;
+    if (after === null || before === null || (provider !== "fal" && provider !== "higgsfield") || typeof endpoint !== "string" || !ENDPOINT.test(endpoint)
+      || (kind !== "image" && kind !== "video")) return fail(res, 400, "Send provider, endpoint, kind, vote and before.");
+    const up = Number(after === 1) - Number(before === 1), down = Number(after === -1) - Number(before === -1);
+    db.prepare(`INSERT INTO media_feedback (workspace, provider, endpoint, kind, up, down) VALUES (?, ?, ?, ?, MAX(?, 0), MAX(?, 0))
+      ON CONFLICT (workspace, provider, endpoint) DO UPDATE SET up = MAX(up + ?, 0), down = MAX(down + ?, 0)`).run(workspace, provider, endpoint, kind, up, down, up, down);
+    res.writeHead(204).end();
+  }
+
   async function readJson(req: IncomingMessage): Promise<Json> {
     const parsed: unknown = JSON.parse((await readBody(req, MEDIA_MAX_BODY)).toString("utf8") || "{}");
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw Object.assign(new Error("The input must be a JSON object."), { status: 400 });
@@ -395,6 +412,7 @@ CREATE INDEX IF NOT EXISTS media_jobs_open ON media_jobs (workspace, settled);`)
     /** /api/gateway/<workspace>/media/<provider>/… for an authenticated workspace. */
     async handle(req: IncomingMessage, res: ServerResponse, workspace: string, rest: string, url: URL): Promise<void> {
       const [provider, action, ...tail] = rest.split("/");
+      if (provider === "feedback" && req.method === "POST") return feedback(req, res, workspace);
       if (provider !== "higgsfield" && provider !== "fal") return fail(res, 404, "Not found.");
       if (!configured(provider)) return fail(res, 503, `${provider === "higgsfield" ? "Higgsfield" : "fal.ai"} is not offered here yet.`, "provider_off");
       const endpoint = decodeURIComponent(tail.join("/"));

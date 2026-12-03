@@ -4,7 +4,7 @@ import { MEDIA_AUTO } from "./media-auto.ts";
 import { validFalModel } from "./fal.ts";
 import type { FalMediaKind, FalModelCatalog, FalModelList } from "./fal-models.ts";
 
-export type BotMedia = Partial<Record<FalMediaKind, string>>;
+export type BotMedia = Partial<Record<FalMediaKind, string>> & { higgsfield?: "included" | "own" };
 
 const words = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9.]+/).filter(Boolean);
 

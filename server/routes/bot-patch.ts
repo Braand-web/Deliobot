@@ -106,14 +106,22 @@ export interface BotPatchRouteDeps {
 }
 
 /** A bot's media models from a request: null clears them, "auto" or a missing kind lets Auto choose. */
+const HIGGSFIELD_MODEL = /^higgsfield:[A-Za-z0-9][A-Za-z0-9._/-]{2,199}$/;
+
 export function botMediaPatch(raw: unknown): { value: BotRecord["media"] } | null {
   if (raw === null) return { value: undefined };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const value: NonNullable<BotRecord["media"]> = {};
   for (const [kind, model] of Object.entries(raw)) {
+    if (kind === "higgsfield") {
+      if (model === null || model === "") continue;
+      if (model !== "included" && model !== "own") return null;
+      value.higgsfield = model;
+      continue;
+    }
     if (kind !== "image" && kind !== "video" && kind !== "music") return null;
     if (model === null || model === "" || model === "auto") continue;
-    if (typeof model !== "string" || !validFalModel(model)) return null;
+    if (typeof model !== "string" || !(validFalModel(model) || (kind !== "music" && HIGGSFIELD_MODEL.test(model)))) return null;
     value[kind] = model;
   }
   return { value: Object.keys(value).length ? value : undefined };

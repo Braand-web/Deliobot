@@ -6912,5 +6912,12 @@
   "native.dialog.settingsReload.keptLast": "Siguen en uso los últimos ajustes que funcionaron. Corrige el archivo y vuelve a elegir Recargar ajustes.",
   "native.dialog.settingsReload.notRunning": "El servidor de este ordenador no responde. Inténtalo de nuevo en un momento.",
   "pair.backTo": "Volver a {place}",
-  "chat.notice.kimiSignInExpired": "El inicio de sesión de Kimi ha caducado. Vuelve a iniciar sesión en Ajustes → IA."
+  "chat.notice.kimiSignInExpired": "El inicio de sesión de Kimi ha caducado. Vuelve a iniciar sesión en Ajustes → IA.",
+  "media.bot.price": "unos {price}",
+  "media.bot.higgsfieldIncluded": "Higgsfield, incluido",
+  "media.bot.higgsfield": "Higgsfield",
+  "media.bot.higgsfieldAutoOwn": "Automático: mi propia cuenta (su conector está configurado)",
+  "media.bot.higgsfieldAutoIncluded": "Automático: incluido con Delio",
+  "media.bot.higgsfieldIncludedChoice": "Incluido: se paga con créditos de Delio",
+  "media.bot.higgsfieldOwn": "Mi propia cuenta, mediante su conector"
 }

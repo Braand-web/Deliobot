@@ -322,7 +322,9 @@ export interface WireBot extends DefaultBotFields, BotAccessFields {
   /** How replies are shaped. Absent = "default". */
   replyStyle?: ReplyStyle;
   /** This bot's own voice id, so a room of bots doesn't sound like one person. */ voice?: string; /** Playback speed; absent follows the installation's setting. */ voicePlaybackRate?: number;
-  /** This bot's media models (image, video, music), each a model ID; absent or "auto" lets Auto choose for each request. */ media?: { image?: string; video?: string; music?: string };
+  /** This bot's media models (image, video, music), each a model ID or higgsfield:<endpoint>; absent or "auto" lets Auto choose
+   * for each request. `higgsfield`: "own" makes Higgsfield the person's own connector account, "included" Delio's; absent picks
+   * "own" when that connector is set up. */ media?: { image?: string; video?: string; music?: string; higgsfield?: "included" | "own" };
   /** Coder mode: checks after a change that edited files, failures sent back, then a review by `review`'s engine. */ coder?: { enabled: boolean; verify?: string[]; maxRounds?: number; review?: { instanceId: string; model: string }; planFirst?: boolean; previewUrl?: string };
   /** This bot's own Live call voice, a GPT-Live or Gemini Live voice id; absent, or not the call provider's, uses the app's. */ liveVoice?: string;
   /** Absent uses the workspace's Live service. */ liveOverride?: BotLiveOverride;

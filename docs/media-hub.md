@@ -23,6 +23,19 @@ is left out and the bot has no media model of its own:
 
 `model: "higgsfield:<endpoint>"` runs that Higgsfield model directly.
 
+Auto also:
+
+- goes down one quality level, and says so, when the Delio balance is under 5
+  USD or the best model would take more than a quarter of it;
+- makes a cheap draft (up to 5 seconds) before a video that would cost more
+  than 1 USD, and says the final price; the bot makes the final video with
+  `confirmed: true` once the person agreed;
+- learns from 👍 and 👎 on the pictures and videos it made: among models of
+  close price (or equal quality for `premium`) the better liked goes first, a
+  model with a net score of −2 or less goes last, and a 👎 moves that model
+  behind the others for the rest of the conversation. The operator sees the
+  totals per model in the console, never the media.
+
 ## The whole API
 
 | Tool | What it does |
@@ -46,6 +59,11 @@ ready, and sets each provider on or off, the margin, blocked models, the
 confirmation threshold and the number of runs at once per workspace.
 
 ## Your own Higgsfield account
+
+Each bot's Media settings list the included Higgsfield models with an
+indicative price, and choose whose Higgsfield the bot uses: included (Delio
+credits) or the person's own account through its connector. Left on
+automatic, a bot uses the person's account when its connector is set up.
 
 The Higgsfield connector stays available: a person who connects their own
 Higgsfield account keeps its tools, paid on that account rather than in Delio

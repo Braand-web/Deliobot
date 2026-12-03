@@ -29,6 +29,7 @@ export const VIDEO_TOOL_DEFINITIONS = [
         aspect: { type: "string", enum: [...VIDEO_ASPECTS], description: "Shape; landscape 16:9 when omitted." },
         image: { type: "string", minLength: 1, maxLength: 1000, description: "Path of a PNG, JPEG or WebP to animate: it becomes the first frame (a product photo, a comic panel, a still you made). Then describe the motion and camera, not the picture." },
         need: MEDIA_NEED_SCHEMA,
+        confirmed: { type: "boolean", description: "true only after the person agreed to the final price a draft gave." },
       },
       required: ["prompt"],
     },

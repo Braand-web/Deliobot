@@ -4739,7 +4739,14 @@
       "chat.draftBlock.useInMessage": "c9360cd085fef4d85aade597e0d6956afa271f085295506ee5b1e759e9e6895a",
       "activity.tool.team.showDraft": "d047173f2e7734ba9e8fff40e334ac3019da4e8bf05016cc0d78858b6d642b28",
       "serverError.draftBlock.notHere": "82e7abb5d725eabea9817052fa6b855544a151444bb389ee9eb7389b6108fbea",
-      "chat.notice.kimiSignInExpired": "9b114ef4699e93d7a9561e4b278836d04072338d963f71759f3d159dfdb856d4"
+      "chat.notice.kimiSignInExpired": "9b114ef4699e93d7a9561e4b278836d04072338d963f71759f3d159dfdb856d4",
+      "media.bot.price": "e99da67b8197b912d25841c3f2db05beb034731816b87394a6ae7d79261b386d",
+      "media.bot.higgsfieldIncluded": "432d24dd22b4f38c46894d1bcdc90466f4e81d36f2eca4600df43794196653c1",
+      "media.bot.higgsfield": "5765ac355fcdf239243d505619361be935abb3bf0f2f989f970a64bf2f094e9e",
+      "media.bot.higgsfieldAutoOwn": "cc023ddd7e35a610df17e4e9084c667cc0002b9bbf6db791bab0322b095a8313",
+      "media.bot.higgsfieldAutoIncluded": "a1a914dfcb0a69bc0c14468d45140725107ce623f65dba52be2bfd4b6da882ed",
+      "media.bot.higgsfieldIncludedChoice": "6e8f2a564856485d18fcbd0b109b2dafdb568e0606915026c1b4f8415113efeb",
+      "media.bot.higgsfieldOwn": "549b9219a69db026b4fbf90a3ce2fd57fc59108a72cc17a454cdf7b3263d9d55"
     },
     "es": {
       "voice.gemini.keyPlaceholder": "8c87ba2043a4a89d63c90cae8a6dafd5cbd193652e923b97988e381a74773e10",
@@ -11655,7 +11662,14 @@
       "chat.draftBlock.useInMessage": "c9360cd085fef4d85aade597e0d6956afa271f085295506ee5b1e759e9e6895a",
       "activity.tool.team.showDraft": "d047173f2e7734ba9e8fff40e334ac3019da4e8bf05016cc0d78858b6d642b28",
       "serverError.draftBlock.notHere": "82e7abb5d725eabea9817052fa6b855544a151444bb389ee9eb7389b6108fbea",
-      "chat.notice.kimiSignInExpired": "9b114ef4699e93d7a9561e4b278836d04072338d963f71759f3d159dfdb856d4"
+      "chat.notice.kimiSignInExpired": "9b114ef4699e93d7a9561e4b278836d04072338d963f71759f3d159dfdb856d4",
+      "media.bot.price": "e99da67b8197b912d25841c3f2db05beb034731816b87394a6ae7d79261b386d",
+      "media.bot.higgsfieldIncluded": "432d24dd22b4f38c46894d1bcdc90466f4e81d36f2eca4600df43794196653c1",
+      "media.bot.higgsfield": "5765ac355fcdf239243d505619361be935abb3bf0f2f989f970a64bf2f094e9e",
+      "media.bot.higgsfieldAutoOwn": "cc023ddd7e35a610df17e4e9084c667cc0002b9bbf6db791bab0322b095a8313",
+      "media.bot.higgsfieldAutoIncluded": "a1a914dfcb0a69bc0c14468d45140725107ce623f65dba52be2bfd4b6da882ed",
+      "media.bot.higgsfieldIncludedChoice": "6e8f2a564856485d18fcbd0b109b2dafdb568e0606915026c1b4f8415113efeb",
+      "media.bot.higgsfieldOwn": "549b9219a69db026b4fbf90a3ce2fd57fc59108a72cc17a454cdf7b3263d9d55"
     },
     "fr": {
       "delioMenu.checking": "ee7fdea20d0b8d3d566f24f6e7b11b62f71cc8fc95748cd8d4c5431ab3947185",
@@ -16302,7 +16316,14 @@
       "chat.draftBlock.useInMessage": "c9360cd085fef4d85aade597e0d6956afa271f085295506ee5b1e759e9e6895a",
       "activity.tool.team.showDraft": "d047173f2e7734ba9e8fff40e334ac3019da4e8bf05016cc0d78858b6d642b28",
       "serverError.draftBlock.notHere": "82e7abb5d725eabea9817052fa6b855544a151444bb389ee9eb7389b6108fbea",
-      "chat.notice.kimiSignInExpired": "9b114ef4699e93d7a9561e4b278836d04072338d963f71759f3d159dfdb856d4"
+      "chat.notice.kimiSignInExpired": "9b114ef4699e93d7a9561e4b278836d04072338d963f71759f3d159dfdb856d4",
+      "media.bot.price": "e99da67b8197b912d25841c3f2db05beb034731816b87394a6ae7d79261b386d",
+      "media.bot.higgsfieldIncluded": "432d24dd22b4f38c46894d1bcdc90466f4e81d36f2eca4600df43794196653c1",
+      "media.bot.higgsfield": "5765ac355fcdf239243d505619361be935abb3bf0f2f989f970a64bf2f094e9e",
+      "media.bot.higgsfieldAutoOwn": "cc023ddd7e35a610df17e4e9084c667cc0002b9bbf6db791bab0322b095a8313",
+      "media.bot.higgsfieldAutoIncluded": "a1a914dfcb0a69bc0c14468d45140725107ce623f65dba52be2bfd4b6da882ed",
+      "media.bot.higgsfieldIncludedChoice": "6e8f2a564856485d18fcbd0b109b2dafdb568e0606915026c1b4f8415113efeb",
+      "media.bot.higgsfieldOwn": "549b9219a69db026b4fbf90a3ce2fd57fc59108a72cc17a454cdf7b3263d9d55"
     },
     "hi": {
       "voice.gemini.keyPlaceholder": "8c87ba2043a4a89d63c90cae8a6dafd5cbd193652e923b97988e381a74773e10",
@@ -41674,7 +41695,14 @@
       "team.coordination.syncCreate": "2e52161112b8a01ab00fe8d680a9bdee3b016385632d1f24caf24bab28761e0c",
       "team.coordination.openTeamHub": "d2386ff7c2a98843af1aa3dd1c856255d25da54a79f86ca943daa6fbc105d50d",
       "team.coordination.needTwoDepartments": "75c75901aee005691a7b5018eff78263f7b46d5277397c6dd428d7054b918ccd",
-      "team.coordination.saved": "d9d639d44e57ddc3d5063e3ff4f9ace6d27385dc4c299ff3f947153cbc56eb47"
+      "team.coordination.saved": "d9d639d44e57ddc3d5063e3ff4f9ace6d27385dc4c299ff3f947153cbc56eb47",
+      "media.bot.price": "e99da67b8197b912d25841c3f2db05beb034731816b87394a6ae7d79261b386d",
+      "media.bot.higgsfieldIncluded": "432d24dd22b4f38c46894d1bcdc90466f4e81d36f2eca4600df43794196653c1",
+      "media.bot.higgsfield": "5765ac355fcdf239243d505619361be935abb3bf0f2f989f970a64bf2f094e9e",
+      "media.bot.higgsfieldAutoOwn": "cc023ddd7e35a610df17e4e9084c667cc0002b9bbf6db791bab0322b095a8313",
+      "media.bot.higgsfieldAutoIncluded": "a1a914dfcb0a69bc0c14468d45140725107ce623f65dba52be2bfd4b6da882ed",
+      "media.bot.higgsfieldIncludedChoice": "6e8f2a564856485d18fcbd0b109b2dafdb568e0606915026c1b4f8415113efeb",
+      "media.bot.higgsfieldOwn": "549b9219a69db026b4fbf90a3ce2fd57fc59108a72cc17a454cdf7b3263d9d55"
     },
     "zh": {
       "voice.gemini.keyPlaceholder": "8c87ba2043a4a89d63c90cae8a6dafd5cbd193652e923b97988e381a74773e10",
@@ -111528,7 +111556,14 @@
       "chat.notice.eventsRefused": "0481de51a416279a314cb7446fa7e97afed90f7557b1fa793222ddef287abbd6",
       "chat.notice.kimiSignInExpired": "9b114ef4699e93d7a9561e4b278836d04072338d963f71759f3d159dfdb856d4",
       "native.lendTray.whyShared": "ea20373dbdd293f716b0295b45316dbb5c1f8babb3c8cf11d6fbeb048565ae05",
-      "native.lendTray.whyNotOwner": "452112cae7473b3b32e11cd7c69a0783100f7bbb7c53d097925cbc0b74dbba54"
+      "native.lendTray.whyNotOwner": "452112cae7473b3b32e11cd7c69a0783100f7bbb7c53d097925cbc0b74dbba54",
+      "media.bot.price": "e99da67b8197b912d25841c3f2db05beb034731816b87394a6ae7d79261b386d",
+      "media.bot.higgsfieldIncluded": "432d24dd22b4f38c46894d1bcdc90466f4e81d36f2eca4600df43794196653c1",
+      "media.bot.higgsfield": "5765ac355fcdf239243d505619361be935abb3bf0f2f989f970a64bf2f094e9e",
+      "media.bot.higgsfieldAutoOwn": "cc023ddd7e35a610df17e4e9084c667cc0002b9bbf6db791bab0322b095a8313",
+      "media.bot.higgsfieldAutoIncluded": "a1a914dfcb0a69bc0c14468d45140725107ce623f65dba52be2bfd4b6da882ed",
+      "media.bot.higgsfieldIncludedChoice": "6e8f2a564856485d18fcbd0b109b2dafdb568e0606915026c1b4f8415113efeb",
+      "media.bot.higgsfieldOwn": "549b9219a69db026b4fbf90a3ce2fd57fc59108a72cc17a454cdf7b3263d9d55"
     },
     "ko": {
       "voice.gemini.keyPlaceholder": "8c87ba2043a4a89d63c90cae8a6dafd5cbd193652e923b97988e381a74773e10",

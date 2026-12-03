@@ -4736,5 +4736,12 @@
   "settings.continueAfterLimit.group": "Wenn ein Nutzungslimit erreicht ist",
   "settings.continueAfterLimit.title": "Nach dem Zurücksetzen des Limits automatisch weitermachen",
   "settings.continueAfterLimit.desc": "Wenn ein Durchlauf am Nutzungslimit stoppt und die KI sagt, wann es zurückgesetzt wird, macht er danach dort weiter, wo er aufgehört hat – ohne Knopfdruck. Er nutzt dein Kontingent wieder, sobald das Limit zurückgesetzt ist.",
-  "settings.continueAfterLimit.error": "Diese Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
+  "settings.continueAfterLimit.error": "Diese Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+  "media.bot.price": "etwa {price}",
+  "media.bot.higgsfieldIncluded": "Higgsfield, inklusive",
+  "media.bot.higgsfield": "Higgsfield",
+  "media.bot.higgsfieldAutoOwn": "Automatisch: mein eigenes Konto (sein Connector ist eingerichtet)",
+  "media.bot.higgsfieldAutoIncluded": "Automatisch: in Delio enthalten",
+  "media.bot.higgsfieldIncludedChoice": "Inklusive: mit Delio-Guthaben bezahlt",
+  "media.bot.higgsfieldOwn": "Mein eigenes Konto, über seinen Connector"
 }

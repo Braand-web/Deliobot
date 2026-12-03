@@ -1,6 +1,7 @@
 // Auto across the included providers: the bot says what the request needs, Auto keeps the models that cover it at the
 // asked quality, puts the cheapest first (the best first for premium), the one this conversation used last ahead of
 // both, models that keep failing last, and the caller falls through the list until one delivers.
+import type { MediaFeedback } from "./media-feedback.ts";
 import { MediaHubError, type MediaHub, type MediaProvider } from "./media-hub.ts";
 
 export const MEDIA_QUALITIES = ["draft", "standard", "premium"] as const;
@@ -54,21 +55,36 @@ const DRAFT_WORDS = /\b(draft|brouillon|rough|sketch|esquisse|quick|rapide|test)
 
 /** What the request needs: the bot's own reading when it gave one, else the words of the prompt. */
 export function readNeed(kind: RoutedKind, prompt: string, need: MediaNeed | undefined): { quality: MediaQuality; needs: MediaNeedFlag[] } {
-  const needs = need?.needs?.length ? [...new Set(need.needs)] : NEED_WORDS.filter(([, words]) => words.test(prompt)).map(([flag]) => flag);
+  const needs = need?.needs ? [...new Set(need.needs)] : NEED_WORDS.filter(([, words]) => words.test(prompt)).map(([flag]) => flag);
   const quality = need?.quality ?? (PREMIUM_WORDS.test(prompt) ? "premium" : DRAFT_WORDS.test(prompt) ? "draft" : "standard");
   return { quality, needs: kind === "image" ? needs.filter((flag) => flag !== "sound" && flag !== "talking" && flag !== "cinematic") : needs.filter((flag) => flag !== "text") };
 }
 
 export interface PricedRoute extends MediaRoute { price: number; live: boolean }
 
-export function rankRoutes(routes: readonly PricedRoute[], quality: MediaQuality, needs: readonly MediaNeedFlag[], options: { sticky?: string; failing?: (route: MediaRoute) => boolean } = {}): PricedRoute[] {
+export interface RankOptions {
+  sticky?: string;
+  failing?: (route: MediaRoute) => boolean;
+  /** People's votes for a model on these needs: among close candidates the better liked goes first; −2 or less goes last. */
+  preference?: (route: MediaRoute) => number;
+}
+
+export function rankRoutes(routes: readonly PricedRoute[], quality: MediaQuality, needs: readonly MediaNeedFlag[], options: RankOptions = {}): PricedRoute[] {
   const covers = (route: MediaRoute) => needs.filter((flag) => route.can.includes(flag)).length;
   const full = routes.filter((route) => covers(route) === needs.length);
   const best = full.length ? full : routes.filter((route) => covers(route) === Math.max(...routes.map(covers)));
   const atLevel = best.filter((route) => route.quality >= LEAST_QUALITY[quality]);
   const pool = atLevel.length ? atLevel : [...best].sort((a, b) => b.quality - a.quality).slice(0, 1);
   const order = (a: PricedRoute, b: PricedRoute) => quality === "premium" ? b.quality - a.quality || a.price - b.price : a.price - b.price || b.quality - a.quality;
-  const ranked = [...pool].sort((a, b) => Number(options.failing?.(a) ?? false) - Number(options.failing?.(b) ?? false) || order(a, b));
+  const liked = (route: MediaRoute) => options.preference?.(route) ?? 0;
+  const behind = (route: MediaRoute) => (options.failing?.(route) ? 2 : 0) + (liked(route) <= -2 ? 1 : 0);
+  const close = (a: PricedRoute, b: PricedRoute) => quality === "premium" ? a.quality === b.quality : Math.abs(a.price - b.price) <= 0.2 * Math.min(a.price, b.price);
+  const ranked = [...pool].sort(order).sort((a, b) => behind(a) - behind(b));
+  for (let i = 1; i < ranked.length; i++) {
+    for (let j = i; j > 0 && behind(ranked[j - 1]!) === behind(ranked[j]!) && close(ranked[j - 1]!, ranked[j]!) && liked(ranked[j]!) > liked(ranked[j - 1]!); j--) {
+      [ranked[j - 1], ranked[j]] = [ranked[j]!, ranked[j - 1]!];
+    }
+  }
   const sticky = ranked.findIndex((route) => `${route.provider}:${route.endpoint}` === options.sticky);
   if (sticky > 0 && !options.failing?.(ranked[sticky]!)) ranked.unshift(...ranked.splice(sticky, 1));
   return ranked;
@@ -92,10 +108,17 @@ export interface MediaRouterDeps {
   hub: Pick<MediaHub, "price">;
   /** Whether a Delio account is connected, so the included providers are reachable. */
   ready: () => boolean;
+  feedback?: Pick<MediaFeedback, "score" | "dislikedIn">;
+  /** The Delio account's balance in USD; null when it cannot be read. */
+  balanceUsd?: () => Promise<number | null>;
   now?: () => number;
 }
 
-export interface MediaPlan { quality: MediaQuality; needs: MediaNeedFlag[]; routes: PricedRoute[] }
+/** Under this balance, or when the best model would take more than a quarter of it, Auto goes down one quality level. */
+export const LOW_BALANCE_USD = 5;
+const LOWER: Record<MediaQuality, MediaQuality> = { premium: "standard", standard: "draft", draft: "draft" };
+
+export interface MediaPlan { quality: MediaQuality; needs: MediaNeedFlag[]; routes: PricedRoute[]; lowBalance?: boolean }
 
 export function createMediaRouter(deps: MediaRouterDeps) {
   const now = deps.now ?? Date.now;
@@ -123,15 +146,29 @@ export function createMediaRouter(deps: MediaRouterDeps) {
 
   return {
     ready: deps.ready,
-    async plan(kind: RoutedKind, request: MediaRequestShape, need: MediaNeed | undefined, conversation: string, fromImage = false): Promise<MediaPlan> {
-      const { quality, needs } = readNeed(kind, request.prompt, need);
-      const candidates = MEDIA_ROUTES[kind].filter((route) => !fromImage || route.provider === "fal" || route.fromImage);
+    /** Auto's models of this kind with a price for a plain request (a 1:1 image, five seconds of 16:9 video). */
+    async catalog(kind: RoutedKind): Promise<PricedRoute[]> {
+      const request = { prompt: "price", ...(kind === "video" ? { seconds: 5 } : {}) };
+      return (await Promise.all(MEDIA_ROUTES[kind].map(async (route) => {
+        const price = await priceOf(kind, route, request);
+        return price ? { ...route, price: price.usd, live: price.live } : null;
+      }))).filter((route): route is PricedRoute => route !== null);
+    },
+    async plan(kind: RoutedKind, request: MediaRequestShape, need: MediaNeed | undefined, conversation: string, fromImage = false, ownHiggsfield = false): Promise<MediaPlan> {
+      const { quality: asked, needs } = readNeed(kind, request.prompt, need);
+      const candidates = MEDIA_ROUTES[kind].filter((route) => (!fromImage || route.provider === "fal" || route.fromImage) && !(ownHiggsfield && route.provider === "higgsfield"));
       const priced = (await Promise.all(candidates.map(async (route) => {
         const price = await priceOf(kind, route, request);
         return price ? { ...route, price: price.usd, live: price.live } : null;
       }))).filter((route): route is PricedRoute => route !== null);
-      const failing = (route: MediaRoute) => (failures.get(id(route)) ?? []).filter((at) => now() - at < FAIL_WINDOW_MS).length >= 2;
-      return { quality, needs, routes: rankRoutes(priced, quality, needs, { sticky: last.get(`${conversation}|${kind}`), failing }) };
+      const disliked = deps.feedback?.dislikedIn(conversation, kind) ?? new Set<string>();
+      const failing = (route: MediaRoute) => disliked.has(id(route)) || (failures.get(id(route)) ?? []).filter((at) => now() - at < FAIL_WINDOW_MS).length >= 2;
+      const options: RankOptions = { sticky: last.get(`${conversation}|${kind}`), failing, ...(deps.feedback ? { preference: (route: MediaRoute) => deps.feedback!.score(route.provider, route.endpoint, needs) } : {}) };
+      let quality = asked, routes = rankRoutes(priced, quality, needs, options);
+      const balance = deps.balanceUsd ? await deps.balanceUsd().catch(() => null) : null;
+      const lowBalance = balance !== null && quality !== "draft" && (balance < LOW_BALANCE_USD || (routes[0]?.price ?? 0) > balance / 4);
+      if (lowBalance) { quality = LOWER[quality]; routes = rankRoutes(priced, quality, needs, options); }
+      return { quality, needs, routes, ...(lowBalance ? { lowBalance } : {}) };
     },
     succeeded(kind: RoutedKind, route: MediaRoute, conversation: string) {
       last.set(`${conversation}|${kind}`, id(route));
@@ -154,7 +191,7 @@ function falUsd(body: Record<string, unknown>, seconds: number): number | null {
 }
 
 /** Tries the plan's routes in order; after a credit or price refusal only cheaper ones. Throws the last failure. */
-export async function runPlan<T>(router: MediaRouter, kind: RoutedKind, plan: MediaPlan, conversation: string, attempt: (route: PricedRoute) => Promise<T>, signal?: AbortSignal): Promise<{ result: T; route: PricedRoute; skipped: string[] }> {
+export async function runPlan<T>(router: MediaRouter, kind: RoutedKind, plan: MediaPlan, conversation: string, attempt: (route: PricedRoute) => Promise<T>, signal?: AbortSignal, keep = true): Promise<{ result: T; route: PricedRoute; skipped: string[] }> {
   const skipped: string[] = [];
   let ceiling = Number.POSITIVE_INFINITY;
   let last: unknown = new MediaHubError("No included model can make this right now.", 503, "no_route");
@@ -162,7 +199,7 @@ export async function runPlan<T>(router: MediaRouter, kind: RoutedKind, plan: Me
     if (route.price >= ceiling) continue;
     try {
       const result = await attempt(route);
-      router.succeeded(kind, route, conversation);
+      if (keep) router.succeeded(kind, route, conversation);
       return { result, route, skipped };
     } catch (error) {
       last = error;
@@ -177,11 +214,11 @@ export async function runPlan<T>(router: MediaRouter, kind: RoutedKind, plan: Me
 }
 
 /** One line telling the person what Auto chose and why. */
-export function routeNote(plan: Pick<MediaPlan, "quality" | "needs">, route: PricedRoute, skipped: string[]): string {
+export function routeNote(plan: Pick<MediaPlan, "quality" | "needs" | "lowBalance">, route: PricedRoute, skipped: string[]): string {
   const why = plan.quality === "premium" ? "the best model" : "the cheapest model";
   const fit = plan.needs.length ? ` for ${plan.needs.join(", ")}` : "";
   const price = `${route.live ? "" : "about "}$${Math.round(route.price * 1000) / 1000}`;
-  return `Auto chose ${route.label} on ${route.provider === "fal" ? "fal.ai" : "Higgsfield"}, ${why}${fit} at ${plan.quality} quality (${price})${skipped.length ? `, after ${skipped.join("; ")}` : ""}. Name another model to change it.`;
+  return `Auto chose ${route.label} on ${route.provider === "fal" ? "fal.ai" : "Higgsfield"}, ${why}${fit} at ${plan.quality} quality (${price})${skipped.length ? `, after ${skipped.join("; ")}` : ""}.${plan.lowBalance ? " The Delio balance is low, so Auto went down one quality level." : ""} Name another model to change it.`;
 }
 
 /** Whether to try the next route after this failure: not when the person must act (credits, a price to agree to) or left. */

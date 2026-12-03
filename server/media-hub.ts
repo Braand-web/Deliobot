@@ -144,6 +144,10 @@ export function createMediaHub(deps: MediaHubDeps) {
     async price(provider: MediaProvider, endpoint: string, input: Record<string, unknown>) {
       return call(`/media/${provider}/price/${enc(endpoint)}`, { method: "POST", body: JSON.stringify(input) });
     },
+    /** A person's 👍 or 👎 on a model Auto chose, for the operator's totals: the model and the vote, never the media. */
+    async feedback(vote: { provider: string; endpoint: string; kind: string; vote: 1 | -1 | 0; before: 1 | -1 | 0 }) {
+      return call("/media/feedback", { method: "POST", body: JSON.stringify({ provider: vote.provider, endpoint: vote.endpoint, kind: vote.kind, vote: vote.vote, before: vote.before }) });
+    },
     /** Sends a local file where the provider can read it, and answers the URL to put in the input. */
     async upload(provider: MediaProvider, bytes: Buffer, mime: string, signal?: AbortSignal): Promise<string> {
       if (provider === "fal") return `data:${mime};base64,${bytes.toString("base64")}`;

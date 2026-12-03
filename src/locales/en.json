@@ -12803,5 +12803,12 @@
   "team.coordination.syncCreate": "Create sync group",
   "team.coordination.openTeamHub": "Open Everyone",
   "team.coordination.needTwoDepartments": "Create at least two departments to configure links or cross-department sync groups.",
-  "team.coordination.saved": "Coordination settings saved"
+  "team.coordination.saved": "Coordination settings saved",
+  "media.bot.price": "about {price}",
+  "media.bot.higgsfieldIncluded": "Higgsfield, included",
+  "media.bot.higgsfield": "Higgsfield",
+  "media.bot.higgsfieldAutoOwn": "Automatic: my own account (its connector is set up)",
+  "media.bot.higgsfieldAutoIncluded": "Automatic: included with Delio",
+  "media.bot.higgsfieldIncludedChoice": "Included: paid with Delio credits",
+  "media.bot.higgsfieldOwn": "My own account, through its connector"
 }
