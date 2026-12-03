@@ -122,13 +122,13 @@ const BUDGET_BASELINE: Record<string, number> = {
   "default+no-computer-pick": 62786,
   "default+room": 58179,
   "non-chief+room": 49631,
-  "skills+shared+voice+x+team+images": 74885,
+  "skills+shared+voice+x+team+images": 76557,
   "default+images": 66272,
   "skills+shared+voice+x+team+images+hosting": 78374,
   "default+hosting": 66398,
   "default+tools-off": 59375,
   "skills+shared+voice+x+team+board": 75728,
-  "default+room+board": 59189,
+  "default+room+board": 60540,
   "skills+teammates-off": 65722,
 };
 

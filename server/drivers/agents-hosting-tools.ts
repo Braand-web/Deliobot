@@ -18,7 +18,7 @@ export const HOSTING_TOOL_DEFINITIONS = [
   {
     name: "publish_app",
     description:
-      "Put a site or app you built online on the hosting the person's Cloud plan includes: static files, no account or token; a folder with a build script is built first. The link is public at once: publish only after the person saw or was told what it is and said yes; a page or report to share goes through publish_page instead. The same project again keeps its link as a new version; preview gives a separate link first, promote makes it live, rollback puts an earlier one back. protect asks a password (given to you once); unprotect opens it. domain sets the person's own domain (empty removes it). delete takes it down for good, only when asked. If the plan can't take it, offer their own Netlify (publish-to-netlify skill).",
+      "Put a site or app you built online on the hosting the person's plan includes (static files; a build script runs first). The link is public at once: publish only after the person agreed; a page or report goes through publish_page. Publishing again keeps the link; preview gives a separate link, promote makes it live, rollback restores one. protect/unprotect sets or removes a password (shown once); domain sets their domain (empty removes it); delete takes it down, only when asked. Otherwise offer their own Netlify (publish-to-netlify skill).",
     inputSchema: {
       type: "object",
       additionalProperties: false,
