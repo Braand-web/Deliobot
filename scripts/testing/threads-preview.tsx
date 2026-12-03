@@ -4,6 +4,7 @@ import { setAnalyticsEnabled, setEmailGateDone } from "../../src/lib/analytics";
 import { ADVANCED_MODE_KEY, setAdvancedMode } from "../../src/lib/interface-mode";
 import { languageChoice, setLanguageChoice } from "../../src/lib/language-preference";
 import { markSimpleModePromptSeen } from "../../src/lib/simple-mode-prompt";
+import { CLOUD_OFFER_NOTICE, STAR_NOTICE } from "../../src/lib/notices";
 import { applySkinChoice, readSkinChoice } from "../../src/lib/skins";
 import "../../src/styles.css";
 
@@ -22,6 +23,16 @@ if (localStorage.getItem(ADVANCED_MODE_KEY) == null) setAdvancedMode(false);
 if (!new URLSearchParams(location.search).has("onboarding")) setEmailGateDone("skipped");
 // Every launch is a new browser, so the once-per-browser Simple mode popup shows only with ?simpleModePrompt=1.
 if (!new URLSearchParams(location.search).has("simpleModePrompt")) markSimpleModePromptSeen();
+// The once-per-desktop Delio plans popup. ?cloudOffer=1 plays this computer's page in the desktop app for someone signed
+// out of Delio (the popup due); ?cloudOffer=seen the same page with it closed before. The offer stands in for the portal's.
+const cloudOffer = new URLSearchParams(location.search).get("cloudOffer");
+if (cloudOffer !== "1") localStorage.setItem(CLOUD_OFFER_NOTICE, "1");
+else localStorage.removeItem(CLOUD_OFFER_NOTICE);
+if (cloudOffer) {
+  sessionStorage.removeItem("odb.launch.notice");
+  localStorage.setItem(STAR_NOTICE, "1");
+  installDesktopStandIn(cloudOffer === "seen" ? [CLOUD_OFFER_NOTICE] : []);
+}
 applySkinChoice(readSkinChoice());
 createRoot(document.getElementById("root")!).render(<App />);
 
