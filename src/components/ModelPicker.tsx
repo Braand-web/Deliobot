@@ -1,4 +1,4 @@
-import { GlmServer, GLM_SETUP_ID } from "./OpenAiCompatServers";
+import { GlmServer, GLM_SETUP_ID } from "./GlmServer";
 import { modelLabel, modelProvider } from "@/lib/model-label";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -23,6 +23,7 @@ import { ChatGptPlanStatus } from "./ChatGptPlanStatus";
 import { approvalModeFor, modelSwitchNeedsAsk } from "../../shared/approval-mode";
 import { cn } from "@/lib/cn";
 import { useMenuMotion } from "./MenuMotion";
+import { returnMenuFocus, useMenuPress } from "./menu-press";
 import { SimpleModelMenu, type SimpleThinking } from "./SimpleModelMenu";
 import { apiKeysLabel, ClaudeAccountSelect, engineStatus, FollowBotModelRow, ModelEngineRail, ModelRow, ModelSearch } from "./ModelPickerFull";
 import { MENU_LABEL, MENU_LINE, MENU_ROW, MENU_SEPARATOR, MENU_TRAILING } from "./menu-recipe";
@@ -343,8 +344,10 @@ export function ModelPicker({
 
   const close = (refocus: boolean) => {
     setOpen(false);
-    if (refocus) triggerRef.current?.focus({ preventScroll: true });
+    if (refocus) returnMenuFocus(triggerRef.current, press.last.current, null, { preventScroll: true });
   };
+  // The mouse opens the picker on the press; a tap, Enter and Space on the click (menu-press.ts).
+  const press = useMenuPress(() => (open ? close(false) : openMenu()), { focusesMenu: true, open });
 
   const resetList = () => {
     setQuery("");
@@ -538,7 +541,10 @@ export function ModelPicker({
 
   const onMenuKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing || event.defaultPrevented || !(event.target instanceof HTMLElement)) return;
-    if (event.key !== "Escape") return modelMenuKey(event, { query, typed, close: () => close(true) });
+    if (event.key !== "Escape") {
+      press.last.current = "keyboard";
+      return modelMenuKey(event, { query, typed, close: () => close(true) });
+    }
     event.preventDefault();
     event.stopPropagation();
     if (query) {
@@ -569,14 +575,15 @@ export function ModelPicker({
     "data-tour": "model",
     type: "button" as const,
     disabled: locked,
-    onClick: () => (open ? close(false) : openMenu()),
+    ...press.triggerProps,
     onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => {
       if (event.key === "Escape" && open) {
         event.preventDefault();
         event.stopPropagation();
-        close(false);
+        close(true);
       } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !open) {
         event.preventDefault();
+        press.last.current = "keyboard";
         openMenu();
       }
     },

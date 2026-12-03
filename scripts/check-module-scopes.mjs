@@ -11,7 +11,12 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const TREES = ["server", "companion"];
-const resources = resolve(process.argv[2] ?? "");
+const resourcesArgument = process.argv[2];
+if (!resourcesArgument) {
+  console.error("usage: node scripts/check-module-scopes.mjs <Resources dir>");
+  process.exit(1);
+}
+const resources = resolve(resourcesArgument);
 const stage = mkdtempSync(join(tmpdir(), "odb-module-scope-"));
 let bad = 0;
 try {

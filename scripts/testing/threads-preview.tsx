@@ -24,3 +24,15 @@ if (!new URLSearchParams(location.search).has("onboarding")) setEmailGateDone("s
 if (!new URLSearchParams(location.search).has("simpleModePrompt")) markSimpleModePromptSeen();
 applySkinChoice(readSkinChoice());
 createRoot(document.getElementById("root")!).render(<App />);
+
+function installDesktopStandIn(seen: string[]) {
+  const credit = (usd: number) => ({ cpus: 1, memoryMb: 1024, diskGb: 10, maxDiskGb: 10, computers: 1, computerHours: 10, voiceCharacters: 1, claudeCreditUsdPerMonth: usd, claudeCreditFirstMonthOnly: true as const });
+  const offer = { plans: [{ tier: "starter", label: "Starter", amount: 1500, allowances: credit(3) }, { tier: "pro", label: "Pro", amount: 4900, allowances: credit(5) },
+    { tier: "max", label: "Max", amount: 9900, allowances: credit(10) }, { tier: "team", label: "Team", amount: 4000 }], recommended: "pro", refundDays: 14 };
+  const account = { status: "signed-out" as const };
+  Object.assign(window, { odb: {
+    remoteClient: { active: false, state: async () => ({ active: false }) },
+    cloudAccount: { state: async () => account, onState: () => () => {}, offer: async () => offer },
+    desktopNotices: { state: async () => ({ seen, cloud: true }), seen: async () => {} },
+  } });
+}

@@ -2,7 +2,7 @@
 import { DEFAULT_OPENAI_VOICE, OPENAI_VOICES } from "../../shared/openai-voice";
 import { DEFAULT_DEEPSEEK_VOICE, DEEPSEEK_VOICES } from "../../shared/deepseek-voice";
 import { FISH_TTS_MODELS, type FishTtsModel } from "../../shared/fish-voice";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Check, Loader2, Volume2 } from "lucide-react";
 
 import { api, useStore, type Bot, type ConfigStatus } from "@/state/store";
@@ -27,6 +27,7 @@ import { Select } from "./Select";
 import { Switch } from "./SettingsPrimitives";
 import { KeysLink } from "./keys/KeysLink";
 import { VOICE_PLAYBACK_RATES } from "../../shared/voice-playback";
+import { imeComposing } from "@/lib/send-key";
 
 export function VoiceSettings({
   bot,
@@ -229,6 +230,11 @@ export function VoiceSettings({
       .finally(() => setSwitching(false));
   };
 
+  const onEnter = (event: KeyboardEvent<HTMLInputElement>, go: () => void) => {
+    if (event.nativeEvent && imeComposing(event.nativeEvent)) return;
+    if (event.key === "Enter") go();
+  };
+
   const saveKey = () => {
     const nextKey = key.trim();
     if (!nextKey || !cloudProvider || keyDraft.provider !== cloudProvider.id) return Promise.resolve();
@@ -383,7 +389,7 @@ export function VoiceSettings({
             type="password"
             value={key}
             onChange={(e) => setKeyDraft({ provider: cloudProvider.id, value: e.target.value })}
-            onKeyDown={(e) => e.key === "Enter" && key.trim() && void saveKey()}
+            onKeyDown={(e) => onEnter(e, () => { if (key.trim()) void saveKey(); })}
             placeholder={configured && !included ? t("voice.keySavedPlaceholder") : cloudProvider.placeholder}
             aria-label={t("voice.keyLabel", { name: cloudProvider.name })}
             autoComplete="off"
@@ -462,7 +468,7 @@ export function VoiceSettings({
             type="url"
             value={serverUrl}
             onChange={(e) => setServerUrl(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && void saveServer()}
+            onKeyDown={(e) => onEnter(e, () => { void saveServer(); })}
             placeholder="http://127.0.0.1:4123"
             aria-label={t("voice.chatterboxAddress")}
             autoComplete="off"
@@ -481,7 +487,7 @@ export function VoiceSettings({
           type="text"
           value={model}
           onChange={(e) => setModel(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && void saveServer()}
+          onKeyDown={(e) => onEnter(e, () => { void saveServer(); })}
           placeholder={t("voice.chatterboxModelPlaceholder")}
           aria-label={t("voice.chatterboxModel")}
           autoComplete="off"

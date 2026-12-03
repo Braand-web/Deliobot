@@ -33,7 +33,7 @@ const LINES: Record<string, number> = {
   "packages/phone-protocol/src/wire.ts": 1002,
   "src/components/GroupView.tsx": 1215,
   "src/components/LocalComputerSection.tsx": 1437,
-  "src/components/CursorAvatar.tsx": 1064,
+  "src/components/CursorAvatar.tsx": 1047,
   "server/skills.ts": 1379,
   "server/vps-computer.ts": 1280,
   "scripts/mcp-server.ts": 1403,

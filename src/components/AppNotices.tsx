@@ -7,8 +7,10 @@ import { brandStatus } from "@/lib/brand";
 import { buyOfferAllowed, cloudNoticeKind, cloudPlanView, cloudTrialNotice, cloudTrialView, offerTrialDays } from "@/lib/cloud-plan";
 import { jobRoutine, useCloudIntent } from "@/lib/cloud-intent";
 import { CLOUD_INTENT_GIVEN, cloudSetupStage } from "@/lib/cloud-setup";
+import { CLOUD_OFFER_IDLE_MS, CLOUD_OFFER_SOURCE, cloudOfferFor, cloudOfferView, reportCloudOffer } from "@/lib/cloud-offer-popup";
+import { promotionsEnabled } from "@/lib/feature-flags";
 import { cornerPopupWaits, firstChatQuiet, firstReplyPending } from "@/lib/corner-popup";
-import { CLOUD_INTRO, CLOUD_NOTICE, CLOUD_TRIAL_NOTICE, dismissNotice, dismissNotices, introShown, introStage, launchNotice, markLaunchNotice, nextNotice, noticeSeen, PHONE_UPDATE_NOTICE, phoneUpdateHint, SIMPLE_MODE_NOTICE, STAR_NOTICE, TWO_PLACES_NOTICE, UPDATES_CONSENT_NOTICE, usedBefore, WHATS_NEW_NOTICE } from "@/lib/notices";
+import { CLOUD_INTRO, CLOUD_NOTICE, CLOUD_OFFER_NOTICE, CLOUD_TRIAL_NOTICE, dismissNotice, dismissNotices, introShown, introStage, launchNotice, markLaunchNotice, nextNotice, noticeSeen, PHONE_UPDATE_NOTICE, phoneUpdateHint, SIMPLE_MODE_NOTICE, STAR_NOTICE, TWO_PLACES_NOTICE, UPDATES_CONSENT_NOTICE, usedBefore, WHATS_NEW_NOTICE } from "@/lib/notices";
 import { useTwoPlaces } from "@/lib/two-places";
 import { SIMPLE_ONLY } from "@/lib/simple-only";
 import { useAdvancedBackDue, useNewLookDue } from "@/lib/new-look";
@@ -21,6 +23,7 @@ import { useUpdaterState } from "@/lib/updater";
 import { phonePairingSettingsAction } from "@/lib/phone-pairing";
 import { t } from "@/lib/i18n";
 import { engineReady } from "./EngineLibrary";
+import { CloudOfferPopup } from "./CloudOfferPopup";
 import { CLOUD_NOTICE_CARD, cloudNoticeStep, CloudNoticeCard } from "./CloudNotice";
 import { CloudTrialIntroCard } from "./CloudTrialIntro";
 import { hasBotsHere } from "@/lib/move-changes";
@@ -60,6 +63,9 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [simpleShown, setSimpleShown] = useState(false);
+  const [cloudOfferIdle, setCloudOfferIdle] = useState(false);
+  // On screen now: counted seen as it showed, it stays up until it is closed.
+  const [cloudOfferOpen, setCloudOfferOpen] = useState(false);
   const consentHere = (local || viewer?.cloudHome === true) && brandStatus().source !== "file";
   const consent = useUpdatesConsent(consentHere ? updatesConsentBridge() : undefined);
   const [consentDone, setConsentDone] = useState(false);
@@ -100,8 +106,13 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
   const whatsNewDue = !whatsNewHere || whatsNewSeen || organization === true ? false : !desktopState || organization === null ? null
     : desktopState.cloud && !desktopState.seen.includes(WHATS_NEW_NOTICE);
   const whatsNewFor = whatsNewDue === false ? null : whatsNewAudience(account);
+  const promotions = promotionsEnabled(state.config);
+  // The Delio plans popup: once per desktop, on this computer's page, to someone with no plan (cloud-offer-popup.ts).
+  const cloudOfferSeen = noticeSeen(record, CLOUD_OFFER_NOTICE) || Boolean(desktopState?.seen.includes(CLOUD_OFFER_NOTICE));
+  const cloudOfferHere = cloudOfferOpen ? true : cloudOfferSeen ? false : cloudOfferFor({ here: Boolean(bridge), sold: !desktop ? false : desktopState ? desktopState.cloud : null,
+    branded: brandStatus().source === "file", organization, team: Boolean(state.config?.team), promotions, account });
   const wantOffer = Boolean(bridge?.offer) && ((introAllowed && view !== null && buyOfferAllowed(view) && stage !== "done")
-    || whatsNewFor === "none" || whatsNewFor === "own");
+    || whatsNewFor === "none" || whatsNewFor === "own" || cloudOfferHere === true);
   const offerKey = wantOffer ? `${view?.kind}:${JSON.stringify(account?.offer ?? null)}` : null;
   useEffect(() => {
     if (!offerKey || !bridge?.offer) return;
@@ -154,15 +165,40 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
   const consentWaits = welcomeFinishedThisLaunch() || firstChat;
   const delioFirst = delio.due;
   const consentNow = consentWaits === true || consentFact === false ? false : consentWaits === null || delioFirst ? null : consentFact;
+  // A bot or a room waiting on the person: the plans popup never goes over that.
+  const awaitingYou = state.bots.some((bot) => bot.activity === "waiting-on-you" || bot.tasks?.some((task) => task.activity === "waiting-on-you"))
+    || state.groups.some((group) => group.tasks?.some((task) => task.activity === "waiting-on-you"));
+  const liveCall = Boolean(state.liveCall && state.liveCall.status !== "ended");
+  // Never in the launch a welcome or Delio's card took, before a first reply, over another dialog or a card asking the
+  // person something, while a bot waits on them, during a live call or a move; it waits for the offer's price to be read
+  // (or found unreadable), then for the window to be quiet a few seconds, counted again from the start after every wait.
+  const cloudOfferBlocked = useOtherDialogOpen(cloudOfferHere === true && !cloudOfferOpen, true, true) || liveCall || awaitingYou;
+  const cloudOfferReady = cloudOfferHere === false || moving === true || afterWelcome === true ? false
+    : cloudOfferHere === null || !state.config || !viewer || (desktop && !desktopState) || afterWelcome === null || delioFirst || moving === null || cloudOfferBlocked
+      || (Boolean(bridge?.offer) && offerFor !== offerKey) ? null : true;
+  const cloudOfferQuiet = cloudOfferReady === true && !waits;
+  useEffect(() => {
+    if (cloudOfferOpen) return;
+    if (!cloudOfferQuiet) { if (cloudOfferIdle) setCloudOfferIdle(false); return; }
+    if (cloudOfferIdle) return;
+    // Quiet means the person too: a key or a click starts the wait over, so nobody typing sends a key into the popup.
+    let timer = setTimeout(() => setCloudOfferIdle(true), CLOUD_OFFER_IDLE_MS);
+    const restart = () => { clearTimeout(timer); timer = setTimeout(() => setCloudOfferIdle(true), CLOUD_OFFER_IDLE_MS); };
+    window.addEventListener("keydown", restart, true);
+    window.addEventListener("pointerdown", restart, true);
+    return () => { clearTimeout(timer); window.removeEventListener("keydown", restart, true); window.removeEventListener("pointerdown", restart, true); };
+  }, [cloudOfferQuiet, cloudOfferIdle, cloudOfferOpen]);
+  const cloudOfferNow = cloudOfferOpen ? true : !cloudOfferQuiet ? (cloudOfferReady === false ? false : null) : cloudOfferIdle ? true : null;
   const retiredPhones = phonesToTell(linkPhones, record);
   const phoneNow = retiredPhones?.length === 0 ? false
     : retiredPhones === undefined || !viewer || delioFirst || (state.liveCall && state.liveCall.status !== "ended") ? null : true;
   const launch = launchNotice();
   // After a closed popup only the product-updates question may follow in this launch (nextNotice's FOLLOWERS).
-  const notice = waits ? null
+  const notice = waits && !cloudOfferOpen ? null
     : firstChatQuiet(state) ? null
-    : cards || whatsNewHere || consentHere || simpleDue || twoFact !== false || phoneNow !== false ? nextNotice({
+    : cards || cloudOfferNow !== false || whatsNewHere || consentHere || simpleDue || twoFact !== false || phoneNow !== false ? nextNotice({
     [PHONE_UPDATE_NOTICE]: phoneNow,
+    [CLOUD_OFFER_NOTICE]: cloudOfferNow,
     // As the What's new popup: never in the launch whose welcome just finished, nor over Delio's first-launch card.
     [SIMPLE_MODE_NOTICE]: !simpleDue || afterWelcome === true ? false : afterWelcome === null || delioFirst || simpleBlocked ? null : true,
     [WHATS_NEW_NOTICE]: whatsNewDue === false || whatsNewState === "none" || moving || afterWelcome === true ? false
@@ -174,7 +210,7 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
     [CLOUD_NOTICE]: !view ? false : view.kind === "unknown" ? null
       : Boolean(kind && !noticeSeen(record, CLOUD_NOTICE_CARD[kind].dismissed)),
     [STAR_NOTICE]: false,
-  }, id => id === CLOUD_INTRO ? stage === "done" && !introOpen
+  }, id => id === CLOUD_OFFER_NOTICE ? cloudOfferSeen && !cloudOfferOpen : id === CLOUD_INTRO ? stage === "done" && !introOpen
     : id === STAR_NOTICE ? noticeSeen(record, id) : false, launch, closed) : null;
 
   const shownKey = notice === CLOUD_TRIAL_NOTICE ? key : notice;
@@ -182,7 +218,7 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
     if (!shownKey || !notice) return;
     markLaunchNotice(notice);
     // The popups and the question own this launch: Delio's first-launch card waits for a later one.
-    if (shownKey === SIMPLE_MODE_NOTICE || shownKey === WHATS_NEW_NOTICE || shownKey === UPDATES_CONSENT_NOTICE) markLaunchDialog("notices");
+    if (shownKey === SIMPLE_MODE_NOTICE || shownKey === WHATS_NEW_NOTICE || shownKey === UPDATES_CONSENT_NOTICE || shownKey === CLOUD_OFFER_NOTICE) markLaunchDialog("notices");
     if (shownKey === CLOUD_INTRO) {
       setIntroOpen(true);
       track("cloud_card_shown", { variant: view?.kind === "signed-out" ? "signed_out" : "free" });
@@ -191,6 +227,12 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
     } else if (notice === CLOUD_TRIAL_NOTICE && trialOpen !== shownKey) {
       setTrialOpen(shownKey);
       void planBridge?.noticeSeen?.().catch(() => {});
+    } else if (shownKey === CLOUD_OFFER_NOTICE && !cloudOfferOpen) {
+      // Shown is seen: quitting with it open never brings it back.
+      setCloudOfferOpen(true);
+      reportCloudOffer("shown");
+      save(CLOUD_OFFER_NOTICE);
+      void desktop?.seen(CLOUD_OFFER_NOTICE).catch(() => {});
     } else if (shownKey === SIMPLE_MODE_NOTICE && !simpleShown) {
       setSimpleShown(true);
       if (SIMPLE_ONLY || advancedBack) reportNewLook("shown", advancedBack);
@@ -211,6 +253,13 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
     const done = () => { close(); const patch = dismissNotices(record, retiredPhones.map(phone => phoneUpdateHint(phone.id)));
       if (patch) void api("/api/config", { method: "PUT", body: JSON.stringify(patch) }).then(config => dispatch({ type: "configStatus", config })).catch(() => {}); };
     return <PhoneUpdateCard phones={retiredPhones} onOpen={() => { done(); dispatch(phonePairingSettingsAction()); }} onDismiss={done} />;
+  }
+
+  if (notice === CLOUD_OFFER_NOTICE && cloudOfferOpen) {
+    const end = () => { setCloudOfferOpen(false); close(); };
+    return <CloudOfferPopup view={cloudOfferView(offerFor === offerKey ? offer : null, account)}
+      onBuy={() => { reportCloudOffer("clicked"); end(); dispatch({ type: "openCloudAdd", source: CLOUD_OFFER_SOURCE }); }}
+      onDismiss={() => { reportCloudOffer("dismissed"); end(); }} />;
   }
 
   if (notice === SIMPLE_MODE_NOTICE) {

@@ -231,5 +231,6 @@ export function userBubbleStyle(color: DelioColor, { flat = false }: { flat?: bo
     "--color-success-ink": tone.successInk,
     "--bubble-selection": tone.selection,
     "--bubble-selection-ink": tone.selectionInk,
+    "--bubble-quote": quoteSurface(tone.inset, tone.background),
   } as CSSProperties;
 }

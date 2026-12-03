@@ -61,6 +61,7 @@ function parse(raw) {
     ...(isTalkKey(record.talkKey) ? { talkKey: record.talkKey } : {}),
     ...(typeof record.railHidden === "boolean" ? { railHidden: record.railHidden } : {}),
     ...(typeof record.windowFrame === "boolean" ? { windowFrame: record.windowFrame } : {}),
+    ...(typeof record.autoUpdates === "boolean" ? { autoUpdates: record.autoUpdates } : {}),
     ...(Object.keys(quickAsks).length ? { quickAsks } : {}) };
 }
 
@@ -168,6 +169,12 @@ export function createDesktopPrefs({ read, write }) {
     setWindowFrame(on) {
       const windowFrame = on !== false;
       if ((current().windowFrame !== false) !== windowFrame) save({ ...current(), windowFrame });
+    },
+    /** The app fetches and installs its updates by itself until the person turns it off (updater.mjs). */
+    autoUpdates: () => current().autoUpdates !== false,
+    setAutoUpdates(on) {
+      const autoUpdates = on !== false;
+      if ((current().autoUpdates !== false) !== autoUpdates) save({ ...current(), autoUpdates });
     },
   };
 }

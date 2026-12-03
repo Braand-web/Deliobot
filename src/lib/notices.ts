@@ -14,6 +14,10 @@ export const CLOUD_NOTICE = "cloud-notice";
 export const STAR_NOTICE = "github-star-dismissed";
 /** Bots on this computer and on another place of the person's (two-places.ts): dismissed per place, by main. */
 export const TWO_PLACES_NOTICE = "two-places";
+/** The Delio plans popup (src/lib/cloud-offer-popup.ts): once per desktop, to someone with no Delio plan, the first time
+ * the window is quiet after this update, ahead of What's new. See plans, Later, the X and Escape count it seen; a new id
+ * shows it once more. */
+export const CLOUD_OFFER_NOTICE = "delio-plans-2026-12";
 /** Update Delio on your phone: once per phone with an older app after this computer's secure link ended. */
 export const PHONE_UPDATE_NOTICE = "phone-app-update";
 
@@ -23,6 +27,7 @@ export const PHONE_UPDATE_NOTICE = "phone-app-update";
  */
 export const NOTICES = [
   PHONE_UPDATE_NOTICE,
+  CLOUD_OFFER_NOTICE,
   SIMPLE_MODE_NOTICE,
   WHATS_NEW_NOTICE,
   UPDATES_CONSENT_NOTICE,
