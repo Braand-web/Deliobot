@@ -6592,9 +6592,6 @@
   "composer.mention.apps": "Ứng dụng",
   "composer.mention.appUse": "Dùng ứng dụng này cho tin nhắn này",
   "bot.threads.follow": "Theo Cài đặt ({count})",
-  "attach.openInApp": "Mở bằng ứng dụng mặc định",
-  "attach.openBlocked": "Không thể mở loại tệp này từ đây. Hãy dùng Hiện trong thư mục.",
-  "attach.openFailed": "Không mở được tệp đó. Có thể tệp đã bị di chuyển hoặc xóa.",
   "task.mainThread": "Chính",
   "task.bulk.runsNote": "Bao gồm các lần chạy tự động hóa: {count}.",
   "onboarding.tour.panel-simple": "Nhấp vào tên bot ở phía trên để mở bảng của bot. Hoạt động hiển thị các luồng, lịch chạy và màn hình của bot. Hướng dẫn và ứng dụng nằm trong ⋯, ở Cài đặt bot.",
@@ -7455,5 +7452,6 @@
   "hindsightOffer.body": "Hindsight, đối tác của chúng tôi, ghi nhớ điều quan trọng từ mỗi cuộc trò chuyện để bot tiếp tục từ chỗ bạn dừng lại.",
   "hindsightOffer.setUp": "Thiết lập",
   "routines.event.botsOwnRuns": "Mỗi bot trong {count} bot này tự chạy riêng.",
-  "voice.microphone.lost": "Micrô bạn chọn đã bị ngắt kết nối nên cuộc gọi không nghe được bạn. Hãy cắm lại hoặc chọn micrô khác trong Cài đặt, rồi bắt đầu lại cuộc gọi."
+  "voice.microphone.lost": "Micrô bạn chọn đã bị ngắt kết nối nên cuộc gọi không nghe được bạn. Hãy cắm lại hoặc chọn micrô khác trong Cài đặt, rồi bắt đầu lại cuộc gọi.",
+  "native.update.restartDeferred": "Đã hoãn khởi động lại. Hãy đợi các cuộc trò chuyện kết thúc rồi khởi động lại ứng dụng để thử lại."
 }

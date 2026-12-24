@@ -5513,5 +5513,6 @@
   "limits.unavailable": "quota indisponible",
   "limits.chatGptPlanUnavailable": "OpenAI ne fournit pas l’utilisation restante aux apps connectées avec « Continue with ChatGPT ».",
   "limits.chatGptPlanUsageLink": "Ouvrir Utilisation dans ChatGPT",
-  "settings.import.grokTitle": "Passer de Grok Bot"
+  "settings.import.grokTitle": "Passer de Grok Bot",
+  "native.update.restartDeferred": "Redémarrage en pause. Attendez la fin des discussions avant de redémarrer l’application pour réessayer."
 }

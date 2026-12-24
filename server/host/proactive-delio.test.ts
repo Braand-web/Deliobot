@@ -119,7 +119,7 @@ describe("Delio keeps an eye on the day", () => {
     expect(moved).toMatchObject({ id: watch.id, botId: delio.id, enabled: false, prompt: "Watch for Ada.", checks: ["calendar", "mail", "runs"], access: "read-and-draft",
       deliver: "brief", schedule: before.schedule, nextRunAt: null, createdAt: before.createdAt });
     expect(readFileSync(join(DATA_DIR, CHECKS_FILE), "utf8")).toBe(checksState);
-    expect(checkRunsLeft(after.routines.listRuns(), watch.id, Date.now())).toBe(CHECK_RUNS_PER_DAY - 2);
+    expect(checkRunsLeft(after.routines.listRuns(), watch, Date.now())).toBe(CHECK_RUNS_PER_DAY - 2);
     expect(json(BRIEF_FILE).home).toEqual({ botId: delio.id, threadId: delio.threadId });
     expect(json(BRIEF_FILE).introducedOn).toBeUndefined();
     expect(briefCards(after.store, after.store.bot(clive.id)!), "past cards stay where they were").toHaveLength(1);

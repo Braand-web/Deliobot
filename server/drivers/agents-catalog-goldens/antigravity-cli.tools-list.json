@@ -1530,6 +1530,9 @@
           "timeout_minutes": {
             "type": "integer"
           },
+          "max_ai_runs_per_day": {
+            "type": "integer"
+          },
           "clear_timeout": {
             "type": "boolean"
           },

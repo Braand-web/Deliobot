@@ -12430,9 +12430,6 @@
   "chat.plan.state.stopped": "未完成",
   "chat.plan.state.pending": "待辦",
   "bot.threads.follow": "與設定相同（{count}）",
-  "attach.openInApp": "以預設應用程式開啟",
-  "attach.openBlocked": "無法從這裡開啟此類檔案。請改用「在資料夾中顯示」。",
-  "attach.openFailed": "無法開啟該檔案。它可能已被移動或刪除。",
   "task.mainThread": "主執行緒",
   "task.bulk.archive": "封存 {count} 個",
   "task.bulk.archiveResult": "已封存：{count}。",
@@ -14559,5 +14556,7 @@
   "routines.misfireSkipHelp": "在电脑休眠或 Deliobot 未运行时到点的运行不会补跑，下一次按计划时间执行。",
   "routines.misfireCatchUpHelp": "在电脑休眠或 Deliobot 未运行时到点的运行，恢复后会补跑最近的一次，前提是它还没过太久。",
   "routines.misfireMaxDelayLabel": "仅当错过不超过",
-  "voice.microphone.lost": "你選的麥克風已中斷連接，所以通話聽不到你。請重新接上，或在設定中選擇其他麥克風，然後重新開始通話。"
+  "voice.microphone.lost": "你選的麥克風已中斷連接，所以通話聽不到你。請重新接上，或在設定中選擇其他麥克風，然後重新開始通話。",
+  "native.update.restartDeferred": "已暫緩重新啟動。請等聊天結束後再重新啟動應用程式並重試。",
+  "settings.licence.source.renewed": "來自自動續期，已儲存在此伺服器（license.last-good）"
 }

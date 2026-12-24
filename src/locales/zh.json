@@ -12293,9 +12293,6 @@
   "composer.mention.apps": "应用",
   "composer.mention.appUse": "本条消息使用此应用",
   "bot.threads.follow": "与设置一致（{count}）",
-  "attach.openInApp": "用默认应用打开",
-  "attach.openBlocked": "无法从这里打开此类文件。请改用“在文件夹中显示”。",
-  "attach.openFailed": "无法打开该文件。它可能已被移动或删除。",
   "model.favorites": "收藏",
   "task.mainThread": "主线程",
   "task.bulk.runsNote": "包含自动化运行：{count} 次。",
@@ -13309,5 +13306,6 @@
   "hindsightOffer.title": "让你的机器人拥有长期记忆",
   "hindsightOffer.body": "我们的合作伙伴 Hindsight 会记住每次聊天中的要点，让你的机器人从上次停下的地方继续。",
   "hindsightOffer.setUp": "设置",
-  "voice.microphone.lost": "你选的麦克风已断开连接，所以通话听不到你。请重新接上，或在设置中选择其他麦克风，然后重新开始通话。"
+  "voice.microphone.lost": "你选的麦克风已断开连接，所以通话听不到你。请重新接上，或在设置中选择其他麦克风，然后重新开始通话。",
+  "native.update.restartDeferred": "已暂缓重启。请等聊天结束后再重启应用并重试。"
 }

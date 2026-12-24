@@ -32,6 +32,7 @@ export const HEADLESS_USAGE = `Drive a running workspace (scripts, CI, other age
   opendeliobot engine set claude --key-env ANTHROPIC_API_KEY   give it an engine without a screen
   opendeliobot connect URL --code CODE --out FILE              get a token for a workspace elsewhere
   opendeliobot token create NAME --out FILE [--expires 90d]    a token for CI that ends on its date (token list, token revoke ID)
+  opendeliobot platform provision BOT --tenant T --name N --out FILE   install a bot for an embedded-platform tenant (on the server)
   opendeliobot new-bot | new-channel | set-model | edit | mcp
 
   Server: --url URL (or OPENDELIOBOT_URL), --port N (or ODB_PORT), else the one you signed in to, else this computer's.

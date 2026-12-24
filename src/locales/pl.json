@@ -7653,9 +7653,6 @@
   "composer.mention.apps": "Aplikacje",
   "composer.mention.appUse": "Użyj tej aplikacji w tej wiadomości",
   "bot.threads.follow": "Jak w ustawieniach ({count})",
-  "attach.openInApp": "Otwórz w domyślnej aplikacji",
-  "attach.openBlocked": "Tego rodzaju pliku nie można otworzyć stąd. Użyj Pokaż w folderze.",
-  "attach.openFailed": "Nie udało się otworzyć pliku. Mógł zostać przeniesiony lub usunięty.",
   "task.mainThread": "Główny",
   "task.bulk.runsNote": "W tym uruchomienia automatyzacji: {count}.",
   "onboarding.import.conflictStale": "Pominięto: {names}; nadal jest tu starsza kopia o tej nazwie, ale umiejętności nie ma już tam, skąd pochodziła. Usuń tę kopię w ustawieniach Umiejętności bota, a potem zaimportuj umiejętność ponownie.",
@@ -8467,5 +8464,6 @@
   "hindsightOffer.body": "Hindsight, nasz partner, zapamiętuje to, co ważne z każdego czatu, więc Twoje boty zaczynają tam, gdzie skończyłeś.",
   "hindsightOffer.setUp": "Skonfiguruj",
   "routines.event.botsOwnRuns": "Każdy z tych botów ({count}) uruchamia ją osobno.",
-  "voice.microphone.lost": "Wybrany mikrofon został odłączony, więc rozmowa cię nie słyszy. Podłącz go ponownie albo wybierz inny mikrofon w Ustawieniach i rozpocznij rozmowę od nowa."
+  "voice.microphone.lost": "Wybrany mikrofon został odłączony, więc rozmowa cię nie słyszy. Podłącz go ponownie albo wybierz inny mikrofon w Ustawieniach i rozpocznij rozmowę od nowa.",
+  "native.update.restartDeferred": "Wstrzymano ponowne uruchomienie. Poczekaj na zakończenie czatów, a potem uruchom aplikację ponownie i spróbuj jeszcze raz."
 }

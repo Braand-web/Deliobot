@@ -6977,9 +6977,6 @@
   "composer.mention.appUse": "Usar esta app en este mensaje",
   "composer.placeholder.ask": "Pregúntale lo que quieras a {name}",
   "bot.threads.follow": "Igual que en Ajustes ({count})",
-  "attach.openInApp": "Abrir en la app predeterminada",
-  "attach.openBlocked": "Este tipo de archivo no se puede abrir desde aquí. Usa Mostrar en carpeta.",
-  "attach.openFailed": "No se pudo abrir ese archivo. Puede que se haya movido o eliminado.",
   "task.mainThread": "Principal",
   "task.bulk.runsNote": "Incluye ejecuciones de automatizaciones: {count}.",
   "onboarding.import.conflictStale": "Se omitió {names}: aquí sigue una copia anterior con ese nombre, pero la habilidad ya no está donde estaba. Quita esa copia en los ajustes de Habilidades de un bot y vuelve a traer la habilidad.",
@@ -7817,5 +7814,6 @@
   "hindsightOffer.body": "Hindsight, nuestro socio, recuerda lo importante de cada chat para que tus bots sigan donde lo dejaste.",
   "hindsightOffer.setUp": "Configurar",
   "routines.event.botsOwnRuns": "Cada uno de estos {count} bots la ejecuta por su cuenta.",
-  "voice.microphone.lost": "El micrófono que elegiste se desconectó, así que la llamada no te oye. Vuelve a conectarlo o elige otro micrófono en Ajustes y empieza la llamada de nuevo."
+  "voice.microphone.lost": "El micrófono que elegiste se desconectó, así que la llamada no te oye. Vuelve a conectarlo o elige otro micrófono en Ajustes y empieza la llamada de nuevo.",
+  "native.update.restartDeferred": "Reinicio en pausa. Espera a que terminen los chats antes de reiniciar la aplicación para volver a intentarlo."
 }

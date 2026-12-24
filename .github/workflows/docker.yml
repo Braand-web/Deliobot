@@ -13,6 +13,8 @@ on:
       - deploy/**
       - server/**
       - src/**
+      - shared/escape-attribute.ts
+      - enterprise/**
       - scripts/bundle-server.mjs
       - package.json
       - pnpm-lock.yaml
