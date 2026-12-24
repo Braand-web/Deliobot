@@ -176,6 +176,7 @@ const AI_PROVIDER_KEYS = [
   ["anthropic", "anthropicApiKey", "ODB_ANTHROPIC_API_KEY"],
   ["openrouter", "openrouterApiKey", "ODB_OPENROUTER_API_KEY"],
   ["mistral", "mistralApiKey", "MISTRAL_API_KEY"],
+  ["minimax", "minimaxApiKey", "OMB_MINIMAX_API_KEY"],
   ["cerebras", "cerebrasApiKey", "CEREBRAS_API_KEY"],
   ["groq", "groqApiKey", "ODB_GROQ_API_KEY"],
   ["greenference", "greenferenceApiKey", "ODB_GREENFERENCE_API_KEY"],

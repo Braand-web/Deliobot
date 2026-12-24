@@ -22,7 +22,7 @@ export function slotColors(color: Bot["color"] | undefined, room: boolean): { fi
   return { fill: tone.fill, ink: tone.ink, button: { className: BOT_BUTTON, style: botButtonStyle(own) } };
 }
 
-export function composerPlaceholder({ simple, approval, attaching, listening, replying, busy, canSteer, queued, busyName, sendLabel, group, members, jevOn, goal, botName, setupHint, startsThread = false }: {
+export function composerPlaceholder({ simple, approval, attaching, listening, replying, busy, canSteer, queued, busyName, sendLabel, group, members, jevOn, goal, botName, setupHint, startsThread = false, welcome = false }: {
   simple: boolean;
   approval: boolean;
   attaching: boolean;
@@ -41,6 +41,8 @@ export function composerPlaceholder({ simple, approval, attaching, listening, re
   setupHint: string | null | undefined;
   /** The room feed's composer: every line starts a thread. */
   startsThread?: boolean;
+  /** An empty chat's welcome, where the box invites any request. */
+  welcome?: boolean;
 }): string {
   if (approval) return t("composer.placeholder.approval");
   if (attaching) return t("composer.placeholder.attaching");

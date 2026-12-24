@@ -32,6 +32,8 @@ services:
       ODB_PHONE_RELAY: ${ODB_PHONE_RELAY:-}
       # The licence; a license.key in the data folder (/data/.opendeliobot) is read too, and the newer one wins.
       ODB_LICENSE_KEY: ${ODB_LICENSE_KEY:-}
+      # Raises the most bots one workspace holds from 100, up to 10000 (docs/self-hosting.md, "How many bots").
+      ODB_MAX_WORKSPACE_BOTS: ${ODB_MAX_WORKSPACE_BOTS:-}
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q opendeliobot"]
       interval: 30s

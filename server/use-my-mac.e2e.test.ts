@@ -193,12 +193,14 @@ async function boot() {
     'dns.lookup = missing; dns.Resolver = class { resolve4(host) { return missing(host); } resolve6(host) { return missing(host); } }; syncBuiltinESMExports();',
     'const real = globalThis.fetch; globalThis.fetch = async (url, init) => String(url).startsWith("http://127.0.0.1:") ? real(url, init) : new Response("offline fixture", { status: 503 });',
   ].join("\n"))}`;
-  child = spawn(process.execPath, ["--import", offlinePrelude, join(SERVER_DIR, "index.ts")], {
+  // The lent clock: a poll is held 2 s and a Mac that stops polling is offline after 8 s, not 40.
+  child = spawn(process.execPath, ["--import", offlinePrelude, "--import", pathToFileURL(join(SERVER_DIR, "testing", "lent-online-clock-hooks.mjs")).href, join(SERVER_DIR, "index.ts")], {
     cwd: join(SERVER_DIR, ".."),
     env: {
+      ...(process.env.NODE_COMPILE_CACHE ? { NODE_COMPILE_CACHE: process.env.NODE_COMPILE_CACHE } : {}),
       PATH: process.env.PATH, ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
       HOME: home, USERPROFILE: home, ODB_DATA_DIR: dataDir, ODB_PORT: String(port), ODB_WEBHOOK_PORT: String(port + 1),
-      ODB_CLOUD_ROLE: "home", ODB_CLOUD_MACHINE_ID: "3f9c2a4e-8b1d-4c6e-9a7f-2d5e8c1b0a93", ODB_CLOUD_ADMIN_URL: "https://cloud.example.test",
+      ODB_TEST_LENT_CLOCK: "1", ODB_CLOUD_ROLE: "home", ODB_CLOUD_MACHINE_ID: "3f9c2a4e-8b1d-4c6e-9a7f-2d5e8c1b0a93", ODB_CLOUD_ADMIN_URL: "https://cloud.example.test",
       ODB_CLOUD_BOOTSTRAP_SECRET: secret, ODB_PUBLIC_URL: `https://${HOST}`,
       ODB_AGENT_BROWSER_PATH: join(home, "agent-browser"),
     },

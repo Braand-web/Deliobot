@@ -54,7 +54,7 @@ async function server(env: NodeJS.ProcessEnv = {}) {
   const runs = async () => (await api("GET", "/api/routines")).runs as any[];
   const run = async (id: string) => (await runs()).find((candidate) => candidate.id === id);
   const routine = async (name: string) => (await api("POST", "/api/routines", {
-    name, prompt: `Do the ${name} check.`, botId: bot.id, enabled: false,
+    name, prompt: `Do the ${name} check.`, botId: bot.id, enabled: false, sameConversation: false,
     schedule: { type: "interval", everyMinutes: 60, anchorAt: Date.now() + 3_600_000 },
   }, 201)).routine.id as string;
   const runNow = async (routineId: string) => (await api("POST", `/api/routines/${routineId}/run`, undefined, 201)).run.id as string;
@@ -83,7 +83,7 @@ async function brokerOf(s: Awaited<ReturnType<typeof server>>, threadId: string)
   await expect.poll(() => {
     try { return JSON.parse(readFileSync(dump, "utf8")).mcpConfig?.mcpServers?.agents?.env?.ODB_THREAD_ID === threadId; } catch { return false; }
   }, { timeout: 20_000 }).toBe(true);
-  const socketPath = JSON.parse(readFileSync(dump, "utf8")).mcpConfig.mcpServers.odb.args.at(-1);
+  const socketPath = JSON.parse(readFileSync(dump, "utf8")).askSocket;
   const socket = broker = connect(socketPath);
   socket.on("error", () => {});
   await new Promise<void>((resolve, reject) => { socket.once("connect", resolve); socket.once("error", reject); });
@@ -140,14 +140,14 @@ it("reports each run into the main chat as the bot's own line, writes nothing fo
 it("marks the notice of a run its schedule started as a scheduled report", async () => {
   const s = await server();
   s.script([{ key: "due", match: ["Do the Morning digest check."], reply: "Two new orders overnight." }]);
-  const { routine } = await s.api("POST", "/api/routines", { name: "Morning digest", prompt: "Do the Morning digest check.", botId: s.bot.id, schedule: { type: "once", at: Date.now() + 1_000 } }, 201);
+  const { routine } = await s.api("POST", "/api/routines", { name: "Morning digest", prompt: "Do the Morning digest check.", botId: s.bot.id, pushLine: "Morning digest is ready", schedule: { type: "once", at: Date.now() + 1_000 } }, 201);
   await expect.poll(async () => (await s.runs()).find((candidate) => candidate.routineId === routine.id)?.id, { timeout: 30_000 }).toEqual(expect.any(String));
   const id = (await s.runs()).find((candidate) => candidate.routineId === routine.id).id as string;
   await s.settled(id);
   await s.reported(id, "posted");
   expect(await s.run(id)).toMatchObject({ triggerSource: "schedule" });
   await expect.poll(() => s.notified().some((notification) => notification.kind === "done"), { timeout: 10_000 }).toBe(true);
-  expect(s.notified().filter((notification) => notification.kind === "done")).toEqual([expect.objectContaining({ threadId: s.main, body: "Morning digest: Two new orders overnight.", routine: true })]);
+  expect(s.notified().filter((notification) => notification.kind === "done")).toEqual([expect.objectContaining({ threadId: s.main, body: "Morning digest: Two new orders overnight.", routine: true, pushLine: "Morning digest is ready" })]);
 }, 120_000);
 
 it("opens a file a run linked in its report from the chat it reported to", async () => {
@@ -221,7 +221,7 @@ it("copies a question a run waits on into the main chat, and the answer given th
   expect(s.notified().some((notification) => notification.kind === "question" && notification.threadId === s.main)).toBe(true);
 
   await s.api("POST", `/api/threads/${s.main}/respond`, { requestId: copy.card.requestId, behavior: "answer", message: "Work" });
-  await expect.poll(() => answers.find((answer) => answer.id === "which-account"), { timeout: 20_000 }).toMatchObject({ t: "answer", behavior: "answer", message: "Work", source: "user" });
+  await expect.poll(() => answers.find((answer) => answer.id === "which-account"), { timeout: 20_000 }).toMatchObject({ t: "answer", ok: true, content: [{ type: "text", text: expect.stringContaining("Work") }] });
   await s.settled(id, "running");
   await expect.poll(async () => {
     const settledCopy = (await s.messages(s.main)).find((message) => message.id === copy.id);
@@ -296,7 +296,7 @@ it("answers the run itself when the person gives a 👍 to the copy of the quest
   await expect.poll(async () => (await s.lines()).find((message) => message.kind === "options")?.card?.requestId, { timeout: 20_000 }).toBeTruthy();
   const copy = (await s.lines()).find((message) => message.kind === "options");
   expect(await s.api("POST", `/api/threads/${s.main}/messages/${copy.id}/reactions`, { emoji: "👍", on: true })).toMatchObject({ delivery: "answered" });
-  await expect.poll(() => answers.find((answer) => answer.id === "work-account"), { timeout: 20_000 }).toMatchObject({ t: "answer", behavior: "answer", source: "user" });
+  await expect.poll(() => answers.find((answer) => answer.id === "work-account"), { timeout: 20_000 }).toMatchObject({ t: "answer", ok: true });
   await s.settled(id, "running");
   writeFileSync(gate, "done");
   await s.reported(id, "posted");
@@ -390,7 +390,8 @@ it("does not take a person's failed turn in a run's conversation for the run's o
   await s.settled(id, "waiting");
   const { threadId } = await s.run(id);
   await s.cli("send", "--bot", s.bot.id, "--task", threadId, "--text", "Any news?");
-  await s.cli("wait", "--bot", s.bot.id, "--task", threadId, "--timeout", "20");
+  // The person's turn, not the job: the job waits on Sam until the gate opens below.
+  expect((await s.cli("wait", "--bot", s.bot.id, "--task", threadId, "--for", "turn", "--timeout", "20")).status).not.toBe("timed-out");
   await expect.poll(async () => (await s.messages(threadId)).some((message) => message.kind === "activity" && message.tool?.ok === false), { timeout: 20_000 }).toBe(true);
   expect(await s.run(id)).toMatchObject({ status: "waiting" });
   expect((await s.run(id)).error).toBeUndefined();
@@ -402,7 +403,8 @@ it("does not take a person's failed turn in a run's conversation for the run's o
 }, 120_000);
 
 it("says in the main chat, once per run of failures, that an automation could not finish", async () => {
-  const s = await server();
+  // A run's automatic second start a second away, not 15 (server/testing/retry-clock-hooks.mjs).
+  const s = await server({ ODB_TEST_RETRY_CLOCK: "1" });
   // The automatic second start does not repeat the routine's header; it fails the same way, so both runs end on one error.
   s.script([
     { key: "run", match: [s.header("Inbox watch")], reply: "never", fail: true, repeat: true },

@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // scripts/mcp-server.ts snapshots process.env at import time: scrub ambient ODB_* / OPENDELIOBOT_* values first.
@@ -14,6 +17,7 @@ import {
   validateBaseUrl,
   validateToolArguments,
 } from "../scripts/mcp-server.ts";
+import { listenUrlPath } from "./listen-url.ts";
 
 const ORIGINAL_FETCH = globalThis.fetch;
 
@@ -637,7 +641,7 @@ describe("waiting on a conversation's job", () => {
   it("reads a failed turn that left a quota-switch offer as failed: nothing waits on the offer", async () => {
     const failure = [
       { id: "u1", at: 1, role: "user", kind: "text", text: "Summarise the quarter" },
-      { id: "e1", at: 2, role: "bot", kind: "activity", tool: { name: "error: This Claude account has reached its usage limit.", ok: false } },
+      { id: "e1", at: 2, role: "bot", kind: "activity", tool: { name: "error: Your Claude usage limit is used up.", ok: false } },
     ];
     const wait = (card: Record<string, unknown>) => handleToolCall("wait_for_conversation", { target_type: "bot", target_id: "bot-1", timeout_seconds: 1 },
       server({ fleet: bot(), tail: [...failure, { id: "c1", at: 3, role: "bot", kind: "options", card }], jobs: [{ state: "completed", version: "v1" }] }).fetcher);
@@ -684,12 +688,12 @@ describe("waiting on a conversation's job", () => {
       sent.push(JSON.parse(String(init?.body)));
       return path.startsWith("/api/bots/")
         ? { ok: true, threadId: "task-1", message: { id: "msg-1", at: 1234, text: "Go" } }
-        : { ok: true, queued: true, queueId: "q-1", threadId: "room-1" };
+        : { ok: true, queued: true, queueId: "q-1", threadId: "room-1", at: 1235 };
     });
     expect(await handleToolCall("send_bot_message", { bot_id: "bot-1", text: "Go", send_id: "run-0123456789abcdef" }, fetcher))
       .toEqual({ success: true, botId: "bot-1", taskId: "task-1", messageId: "msg-1", at: 1234 });
     expect(await handleToolCall("send_channel_message", { channel_id: "channel-1", text: "Go", send_id: "run-0123456789abcdef" }, fetcher))
-      .toEqual({ success: true, channelId: "channel-1", taskId: "room-1", queued: true, queueId: "q-1" });
+      .toEqual({ success: true, channelId: "channel-1", taskId: "room-1", queued: true, queueId: "q-1", at: 1235 });
     expect(sent).toEqual([{ text: "Go", threadId: "task-1", sendId: "run-0123456789abcdef" }, { text: "Go", threadId: "room-1", sendId: "run-0123456789abcdef" }]);
     await expect(handleToolCall("send_bot_message", { bot_id: "bot-1", text: "Go", send_id: "short" }, fetcher)).rejects.toThrow("send_id must be");
     expect(sent).toHaveLength(2);

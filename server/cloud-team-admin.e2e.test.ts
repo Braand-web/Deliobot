@@ -45,7 +45,8 @@ await import(${JSON.stringify(pathToFileURL(join(SERVER_DIR, "testing", "fake-cl
   writeFileSync(join(dataDir, "config.json"), JSON.stringify({
     instances: {
       ...Object.fromEntries(["codex", "cursor", "githubCopilot", "openaiCompat", "qwen", "hermes", "pi"].map((id) => [id, { driver: "not-a-real-driver" }])),
-      claude: { driver: "claudeAgent", displayName: "Claude", config: { cli } },
+      // A team shares Claude through an API key: a subscription sign-in is each person's own.
+      claude: { driver: "claudeAgent", displayName: "Claude", config: { cli }, environment: { ANTHROPIC_API_KEY: "sk-ant-fixture-team" } },
     },
     treg: { key: "treg-key-never-shown" },
     mcpServers: { linear: { type: "http", url: "https://mcp.linear.app/sse?token=query-never-shown", headers: { Authorization: "Bearer header-never-shown" } } },
@@ -58,6 +59,7 @@ await import(${JSON.stringify(pathToFileURL(join(SERVER_DIR, "testing", "fake-cl
   child = spawn(process.execPath, ["--import", prelude, join(SERVER_DIR, "index.ts")], {
     cwd: join(SERVER_DIR, ".."),
     env: {
+      ...(process.env.NODE_COMPILE_CACHE ? { NODE_COMPILE_CACHE: process.env.NODE_COMPILE_CACHE } : {}),
       PATH: process.env.PATH, ...(process.env.PATHEXT ? { PATHEXT: process.env.PATHEXT } : {}), ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
       HOME: home, USERPROFILE: home, ODB_DATA_DIR: dataDir, ODB_PORT: String(port), ODB_WEBHOOK_PORT: String(port + 1), ODB_STATIC_DIR: join(home, "web"),
       ODB_CLOUD_ROLE: "team", ODB_CLOUD_TEAM_ID: TEAM.id, ODB_CLOUD_TEAM_NAME: TEAM.name, ODB_CLOUD_TEAM_LANGUAGE: "de",

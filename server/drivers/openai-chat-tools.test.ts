@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { createServer, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -324,23 +325,42 @@ describe("bounded action announcement recovery", () => {
     expect(f.effects()).toEqual([]);
   });
 
-  it("marks a turn whose final reply came back after a failed step as partly done, and no other stop", async () => {
-    const run = async (reply: (response: Parameters<typeof answer>[0]) => void) => {
-      const f = await fixture((_body, response, round) => round === 1
-        ? sse(response, [chunk({ tool_calls: [toolCall("audit_fail")] }, "tool_calls")])
-        : reply(response));
+  it("keeps the reply from the failed step's own message, not a preamble or one that followed it", async () => {
+    const run = async (first: (response: Parameters<typeof sse>[0]) => void, reply: (response: Parameters<typeof sse>[0]) => void) => {
+      const f = await fixture((_body, response, round) => round === 1 ? first(response) : reply(response));
       await f.start({ approvalMode: "full" });
       const completed = await f.completed();
       return { completed, errors: f.recorder.events.filter((event) => event.type === "runtime.error") };
     };
-    const done = await run((response) => answer(response, "Here is the summary; one file could not be read."));
+    const failCall = (response: Parameters<typeof sse>[0]) => sse(response, [chunk({ tool_calls: [toolCall("audit_fail")] }, "tool_calls")]);
+    const done = await run(
+      (response) => sse(response, [chunk({ content: "Here is the summary." }), chunk({ tool_calls: [toolCall("audit_fail")] }, "tool_calls")]),
+      (response) => answer(response, "One file could not be read."),
+    );
     expect(done.completed).toMatchObject({ ok: false, stopReason: "tool_error" });
     expect(done.errors).toEqual([expect.objectContaining({ partial: true, terminal: true, message: expect.stringContaining("Stopped because the tool call") })]);
+    expect(done.errors[0]).not.toHaveProperty("refusedAfterReply");
+    // A reply that only reports the failure came after it: the turn stops the same way, and nothing stands as its result.
+    const late = await run(failCall, (response) => answer(response, "One file could not be read."));
+    expect(late.completed).toMatchObject({ ok: false, stopReason: "tool_error" });
+    expect(late.errors[0]).toMatchObject({ partial: true });
+    expect(late.errors[0]).not.toHaveProperty("refusedAfterReply");
     // A reply the provider cut off is not a finished one, even after a failed step.
-    const cut = await run((response) => sse(response, [chunk({ content: "Here is the sum" }, "length")]));
+    const cut = await run(failCall, (response) => sse(response, [chunk({ content: "Here is the sum" }, "length")]));
     expect(cut.completed).toMatchObject({ ok: false, stopReason: "error" });
     expect(cut.errors).toHaveLength(1);
     expect(cut.errors[0]).not.toHaveProperty("partial");
+    // A preamble from an earlier round is not the reply beside the failed step.
+    const preamble = await fixture((_body, response, round) => round === 1
+      ? sse(response, [chunk({ content: "I'll inspect the terminal." }), chunk({ tool_calls: [toolCall("audit_write", '{"name":"receipt","value":"done"}', "call-write")] }, "tool_calls")])
+      : round === 2 ? sse(response, [chunk({ tool_calls: [toolCall("audit_fail", '{"name":"receipt","value":"done"}', "call-fail")] }, "tool_calls")])
+      : answer(response, "One file could not be read."));
+    await preamble.start({ approvalMode: "full" });
+    expect(await preamble.completed()).toMatchObject({ ok: false, stopReason: "tool_error" });
+    const preambleErrors = preamble.recorder.events.filter((event) => event.type === "runtime.error");
+    expect(preambleErrors[0]).toMatchObject({ partial: true });
+    expect(preambleErrors[0]).not.toHaveProperty("refusedAfterReply");
+    expect(preambleErrors[0]).toMatchObject({ message: expect.stringContaining("isn't proof") });
   });
 
   // Whether to run an operation again is the model's call under the engine's own permissions: the nudge only asks it not to.
@@ -923,6 +943,56 @@ describe.each<Provider>(["openai-compat", "grok", "minimax"])("%s structured too
 });
 
 describe("structured tool execution boundaries", () => {
+  it.each([
+    {
+      name: "summary chunks followed by an encrypted block at the same index",
+      deltas: [
+        { type: "reasoning.summary", format: "openai-responses-v1", index: 0, summary: "Read " },
+        { type: "reasoning.summary", format: "openai-responses-v1", index: 0, summary: "the report." },
+        { type: "reasoning.encrypted", format: "openai-responses-v1", index: 0, id: "trace", data: "synthetic-opaque-data" },
+      ],
+      expected: [
+        { type: "reasoning.summary", format: "openai-responses-v1", index: 0, summary: "Read the report." },
+        { type: "reasoning.encrypted", format: "openai-responses-v1", index: 0, id: "trace", data: "synthetic-opaque-data" },
+      ],
+    },
+    {
+      name: "distinct signed thinking blocks with a late signature delta",
+      deltas: [
+        { type: "reasoning.text", format: "anthropic-claude-v1", index: 0, text: "", signature: "synthetic-signature-0" },
+        { type: "reasoning.text", format: "anthropic-claude-v1", index: 1, text: "Check " },
+        { type: "reasoning.text", format: "anthropic-claude-v1", index: 1, text: "the report." },
+        { type: "reasoning.text", format: "anthropic-claude-v1", index: 1, signature: "synthetic-signature-1" },
+      ],
+      expected: [
+        { type: "reasoning.text", format: "anthropic-claude-v1", index: 0, text: "", signature: "synthetic-signature-0" },
+        { type: "reasoning.text", format: "anthropic-claude-v1", index: 1, text: "Check the report.", signature: "synthetic-signature-1" },
+      ],
+    },
+  ])("round-trips $name through a strict tool continuation", async ({ deltas, expected }) => {
+    const f = await fixture((request, response, round) => {
+      if (round === 1) {
+        return sse(response, [
+          ...deltas.map((detail) => chunk({ reasoning_details: [detail] })),
+          chunk({ content: null, tool_calls: [toolCall()] }, "tool_calls"),
+        ]);
+      }
+      const details = request.messages.find((message) => message.role === "assistant")?.reasoning_details;
+      if (!isDeepStrictEqual(details, expected)) {
+        response.writeHead(400, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: { message: "Reasoning blocks or signatures do not match the previous response." } }));
+        return;
+      }
+      answer(response);
+    });
+    await f.start();
+    await f.decide();
+    expect(await f.completed()).toMatchObject({ ok: true });
+    expect(f.requests).toHaveLength(2);
+    expect(f.requests[1].messages.find((message) => message.role === "assistant")?.reasoning_details).toEqual(expected);
+    expect(f.effects()).toEqual([{ name: "receipt", value: "done" }]);
+  });
+
   it.each(["JSON", "SSE"] as const)("preserves opaque reasoning details and their original order through %s tool continuation", async (format) => {
     const details = [
       { type: "reasoning.text", id: "trace-text", format: "fixture-format", index: 2, text: "Opaque reasoning text", signature: "synthetic-text-signature" },
@@ -975,7 +1045,9 @@ describe("structured tool execution boundaries", () => {
     await f.decide();
     expect(await f.recorder.until((event) => event.type === "turn.completed", 19_000)).toMatchObject({ ok: true });
     const assistant = f.requests[1].messages.find((message) => message.role === "assistant");
-    expect(assistant?.reasoning_details).toHaveLength(8_000);
+    expect(assistant?.reasoning_details).toEqual([
+      { type: "reasoning.text", text: "think".repeat(8_000), format: "unknown", index: 0 },
+    ]);
   }, 20_000);
 
   // Groq's wording, truncated in the runtime error but not in the body.
@@ -1284,14 +1356,15 @@ describe("structured tool execution boundaries", () => {
     { scenario: "duplicate call IDs", frames: [chunk({ tool_calls: [toolCall(), { ...toolCall(), index: 1 }] }, "tool_calls")] },
     { scenario: "missing call ID", frames: [chunk({ tool_calls: [{ index: 0, type: "function", function: toolCall().function }] }, "tool_calls")] },
     { scenario: "changed call ID", frames: [chunk({ tool_calls: [toolCall()] }), chunk({ tool_calls: [{ index: 0, id: "a_different_call" }] }, "tool_calls")] },
-    { scenario: "truncated tool completion", frames: [chunk({ tool_calls: [toolCall()] }, "length")] },
+    // A local model's call cut off at the window is asked for once more, in smaller parts.
+    { scenario: "truncated tool completion", frames: [chunk({ tool_calls: [toolCall()] }, "length")], requests: 2 },
     { scenario: "tool finish without a call", frames: [chunk({}, "tool_calls")] },
-  ])("rejects $scenario before any tool can execute", async ({ frames }) => {
+  ])("rejects $scenario before any tool can execute", async ({ frames, requests = 1 }) => {
     const f = await fixture((_body, response) => sse(response, frames));
     await f.start();
     expect(await f.completed()).toMatchObject({ ok: false });
     expect(f.effects()).toEqual([]);
-    expect(f.requests).toHaveLength(1);
+    expect(f.requests).toHaveLength(requests);
     expect(f.recorder.events.some((event) => event.type === "request.opened")).toBe(false);
     expect(f.recorder.events.some((event) => event.type === "runtime.error")).toBe(true);
   });
@@ -1628,7 +1701,7 @@ describe("a turn with the person's Windows computer, the built-in browser and th
     expect(f.recorder.events.filter((event) => event.type === "runtime.notice" || event.type === "runtime.error")).toEqual([]);
   });
 
-  it("lists fewer built-in tools when they still overflow, says which, and runs the turn", async () => {
+  it("reaches built-in tools that still overflow through the tool search, and runs the turn", async () => {
     const f = await fixture((_body, response) => answer(response));
     const warn = console.warn;
     console.warn = () => {};
@@ -1639,9 +1712,37 @@ describe("a turn with the person's Windows computer, the built-in browser and th
     const names = f.requests[0].tools!.map((tool) => tool.function.name);
     expect(names).toHaveLength(128);
     expect(names.at(-1)).toBe("ask_user");
-    expect(f.recorder.events).toContainEqual(expect.objectContaining({ type: "runtime.notice",
-      message: `"data" listed 2 of 5 tools, "device" listed 0 of 23 tools to fit the model's 128-tool limit; the rest are left out of this turn.` }));
-    expect(f.recorder.events.some((event) => event.type === "runtime.error")).toBe(false);
+    expect(f.recorder.events.filter((event) => event.type === "runtime.notice" || event.type === "runtime.error")).toEqual([]);
+  });
+
+  it("says which tools the search holds only when the model calls one of them directly, once per turn", async () => {
+    const f = await fixture((_body, response, round) => {
+      if (round === 1 || round === 2) sse(response, [chunk({ tool_calls: [toolCall("device_phone_1", "{}", `call-${round}`)] }, "tool_calls")]);
+      else answer(response);
+    });
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      await f.start({ integrations: integrations(51, { composio: catalog(syntheticToolNames("router", 14)), device: catalog(syntheticToolNames("phone", 23)) }) });
+      await f.completed();
+    } finally { console.warn = warn; }
+    expect(f.requests[0].tools!.map((tool) => tool.function.name)).not.toContain("device_phone_1");
+    expect(f.recorder.events.filter((event) => event.type === "runtime.notice").map((event) => (event as { message: string }).message))
+      .toEqual([`"composio" listed 13 of 14 tools, "data" listed 0 of 5 tools, "device" listed 0 of 23 tools up front this turn; the rest are reached through the tool search.`]);
+  });
+
+  it("says which tools the search holds when the model calls one of them directly with malformed arguments", async () => {
+    const f = await fixture((_body, response, round) => {
+      if (round === 1) sse(response, [chunk({ tool_calls: [toolCall("device_phone_1", "{")] }, "tool_calls")]);
+      else answer(response);
+    });
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      await f.start({ integrations: integrations(51, { composio: catalog(syntheticToolNames("router", 14)), device: catalog(syntheticToolNames("phone", 23)) }) });
+      await f.completed();
+    } finally { console.warn = warn; }
+    expect(f.recorder.events.filter((event) => event.type === "runtime.notice")).toHaveLength(1);
   });
 
   it("reaches a configured server past the limit through the tool search, says so in one line, and keeps the bot's tool budget", async () => {
@@ -1651,8 +1752,7 @@ describe("a turn with the person's Windows computer, the built-in browser and th
     const names = f.requests[0].tools!.map((tool) => tool.function.name);
     expect(names).toHaveLength(118);
     expect(names.slice(-4)).toEqual(["mcp_search_tools", "mcp_describe_tool", "mcp_call_tool", "ask_user"]);
-    expect(f.recorder.events.filter((event) => event.type === "runtime.notice").map((event) => (event as { message: string }).message))
-      .toEqual([`To fit the model's 128-tool limit, the tools of "notes" are reached through the tool search this turn.`]);
+    expect(f.recorder.events.filter((event) => event.type === "runtime.notice")).toEqual([]);
     expect(toolBudgetOf("mira")).toEqual({ limit: 128, listed: 117, servers: [{ name: "notes", tools: 14, direct: false }] });
   });
 
@@ -1671,7 +1771,7 @@ describe("a turn with the person's Windows computer, the built-in browser and th
     expect(f.requests.map((request) => request.tools!.length)).toEqual([118, 110]);
     expect(f.requests[1].tools!.map((tool) => tool.function.name).slice(-4)).toEqual(["mcp_search_tools", "mcp_describe_tool", "mcp_call_tool", "ask_user"]);
     expect(f.recorder.events).toContainEqual(expect.objectContaining({ type: "runtime.notice",
-      message: `To fit the model's 110-tool limit, the tools of "notes" are reached through the tool search this turn.` }));
+      message: `To keep the tool list short, the tools of "notes" are reached through the tool search this turn.` }));
     expect(f.recorder.events.some((event) => event.type === "runtime.error")).toBe(false);
     expect(toolBudgetOf("ines")).toMatchObject({ limit: 110, servers: [{ name: "notes", tools: 14, direct: false }] });
 
@@ -1679,6 +1779,66 @@ describe("a turn with the person's Windows computer, the built-in browser and th
     await f.recorder.until((event) => event.type === "turn.completed" && f.requests.length === 3);
     expect(f.requests[2].tools).toHaveLength(110);
   });
+
+  it("does not repeat the refit's lines when the model then calls a tool the search holds", async () => {
+    const f = await fixture((body, response) => {
+      if ((body.tools?.length ?? 0) > 110) {
+        response.writeHead(400, { "content-type": "application/json" });
+        return response.end(JSON.stringify({ error: { message: `Invalid 'tools': array too long. Expected an array with maximum length 110, but got an array with length ${body.tools!.length} instead.`, type: "invalid_request_error" } }));
+      }
+      if (!body.messages.some((message) => message.role === "tool")) return sse(response, [chunk({ tool_calls: [toolCall("notes_note_1", "{}")] }, "tool_calls")]);
+      answer(response);
+    });
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      await f.start({ botId: "noor", integrations: integrations(42, { custom: { notes: catalog(syntheticToolNames("note", 14)) } }) });
+      await f.completed();
+    } finally { console.warn = warn; }
+    expect(f.recorder.events.filter((event) => event.type === "runtime.notice").map((event) => (event as { message: string }).message))
+      .toEqual([`"composio" listed 4 of 7 tools, "data" listed 0 of 5 tools up front this turn; the rest are reached through the tool search.`,
+        `To keep the tool list short, the tools of "notes" are reached through the tool search this turn.`]);
+  });
+});
+
+describe("signature-bearing tool-call IDs", () => {
+  it.each([642, 5_286].flatMap((length) => ["indexed", "indexless", "json"].map((mode) => ({ length, mode }))))(
+    "executes a $length-character $mode call and preserves its ID on continuation and second-turn replay", async ({ length, mode }) => {
+      const signature = "YWJj".repeat((length - 34) / 4);
+      const id = `call_${"a".repeat(18)}__thought__${signature}`;
+      const extra_content = { google: { thought_signature: signature } };
+      const call = { id, type: "function", function: { name: "audit_write", arguments: '{"name":"receipt","value":"done"}' }, extra_content };
+      const f = await fixture((_body, response, round) => {
+        if (round !== 1) return answer(response);
+        if (mode === "json") {
+          response.setHeader("content-type", "application/json");
+          response.end(JSON.stringify({ choices: [{ message: { tool_calls: [call] }, finish_reason: "tool_calls" }] }));
+        } else {
+          const slot = mode === "indexed" ? { index: 0 } : {};
+          sse(response, [
+            chunk({ tool_calls: [{ ...call, ...slot, function: { name: "audit_write", arguments: '{"name":"receipt",' } }] }),
+            chunk({ tool_calls: [{ ...slot, id, function: { arguments: '"value":"done"}' } }] }, "tool_calls"),
+          ]);
+        }
+      });
+      await f.start({ approvalMode: "full" });
+      expect(await f.completed()).toMatchObject({ ok: true });
+      expect(f.effects()).toEqual([{ name: "receipt", value: "done" }]);
+      expect(f.requests).toHaveLength(2);
+      expect(f.requests[1].messages.find((message) => message.tool_calls)?.tool_calls).toEqual([call]);
+      expect(f.requests[1].messages.find((message) => message.role === "tool")).toMatchObject({ tool_call_id: id, content: expect.stringContaining("Stored receipt=done") });
+      expect(f.recorder.events.filter((event) => (event.type === "item.started" || event.type === "item.completed") && event.itemType === "tool").map((event) => event.itemId)).toEqual([id, id]);
+      const { turnId } = await f.start({ approvalMode: "full", text: "Summarize the receipt.", transcript: [
+        { role: "user", text: "Store the synthetic receipt." },
+        { role: "assistant", text: "The operation is complete." },
+      ] });
+      expect(await f.recorder.until((event) => event.type === "turn.completed" && event.turnId === turnId)).toMatchObject({ ok: true });
+      expect(f.requests).toHaveLength(3);
+      expect(f.requests[2].messages.find((message) => message.tool_calls)?.tool_calls).toEqual([call]);
+      expect(f.requests[2].messages.find((message) => message.role === "tool")?.tool_call_id).toBe(id);
+      expect(f.effects()).toHaveLength(1);
+    },
+  );
 });
 
 describe("a provider that streams whole tool calls without an index", () => {

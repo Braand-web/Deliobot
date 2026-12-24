@@ -1,13 +1,15 @@
 // macOS auto-update requires a signed app, so this runs only when packaged. electron-updater is vendored
 // because the packaged app ships no node_modules.
-import { app, clipboard, ipcMain, net, shell } from "electron";
+import { app, clipboard, ipcMain, powerMonitor, powerSaveBlocker } from "electron";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import {
+  foreignPackageMessage,
   HAND_OFF_PACKAGE_TYPES,
   linuxPackageType,
   packageInstallCommand,
+  packageManagerFor,
   stagedInstallFile,
 } from "./package-install-command.mjs";
 import { canInstallElevated, installPackageElevated } from "./elevated-install.mjs";
@@ -16,7 +18,7 @@ import { openBlankTerminal } from "./terminal-launch.mjs";
 import { UPDATE_TEXT } from "./update-errors.mjs";
 import { createUpdaterCoordinator } from "./updater-coordinator.mjs";
 import { createQuietInstall, installFailed, launchAfter, LOOK_EVERY_MS, updateSeen } from "./update-when-quiet.mjs";
-import { createZipUpdateCheck } from "./zip-update.mjs";
+import { pageOf } from "./place-page.mjs";
 
 export { quietSignals } from "./update-when-quiet-main.mjs";
 
@@ -42,9 +44,72 @@ function applyQuitInstall() {
 }
 /** Where these updaters install without asking anything: Squirrel.Mac, and the per-user NSIS installer run silently. */
 const QUIET_PLATFORMS = new Set(["darwin", "win32"]);
-/** The update feed electron-builder.yml publishes to, and the ZIP a copy unpacked from it downloads again. */
-const ZIP_FEED = "https://deliobot.fun/download/latest";
-const ZIP_DOWNLOAD = "https://deliobot.fun/download/Deliobot-Windows.zip";
+
+/** Windows Modern Standby can take seconds to hand the LAN back; resume checks wait rather than failing at once. */
+export const RESUME_UPDATE_CHECK_DELAY_MS = 10_000;
+/** A download still running after this long lets the machine sleep again: a stalled transfer must not keep it awake. */
+export const DOWNLOAD_WAKE_LOCK_MAX_MS = 60 * 60 * 1000;
+let suspensionBlocker = null;
+let suspensionTimer = null;
+let suspensionDeadline = null;
+/** The last error ended a running download (sleep, network loss), so resume retries it in the person's view. */
+let downloadInterrupted = false;
+let watchingPowerResume = false;
+let releasingOnQuit = false;
+
+function releaseSuspension() {
+  clearTimeout(suspensionTimer);
+  suspensionTimer = null;
+  if (suspensionBlocker === null) return;
+  const id = suspensionBlocker;
+  suspensionBlocker = null;
+  try { powerSaveBlocker.stop(id); } catch {
+  }
+}
+
+function onBattery() {
+  try { return powerMonitor.isOnBatteryPower() === true; } catch { return false; }
+}
+
+function holdDownloadSuspension(active) {
+  if (!active) suspensionDeadline = null;
+  else suspensionDeadline ??= Date.now() + DOWNLOAD_WAKE_LOCK_MAX_MS;
+  const left = suspensionDeadline === null ? 0 : suspensionDeadline - Date.now();
+  const want = active && left > 0 && !onBattery();
+  if (want === (suspensionBlocker !== null)) return;
+  if (!want) {
+    releaseSuspension();
+    return;
+  }
+  try {
+    const id = powerSaveBlocker.start("prevent-app-suspension");
+    if (typeof id === "number") suspensionBlocker = id;
+  } catch {
+  }
+  if (suspensionBlocker === null) return;
+  suspensionTimer = setTimeout(releaseSuspension, left);
+  suspensionTimer.unref?.();
+}
+
+function watchPowerResume() {
+  if (watchingPowerResume) return;
+  watchingPowerResume = true;
+  powerMonitor.on("resume", () => {
+    // A download the sleep interrupted left a visible, retryable error: the manual flag lets that error be replaced.
+    // With no download in flight a quiet check runs, so a LAN that is still waking shows no error bar.
+    // Installing the finished update still waits for the person or a quiet moment.
+    const timer = setTimeout(whenAutomatic(() => updaterCoordinator?.check(downloadInterrupted || state.status === "downloading")),
+      RESUME_UPDATE_CHECK_DELAY_MS);
+    timer.unref?.();
+  });
+  for (const event of ["on-ac", "on-battery"]) powerMonitor.on(event, () => holdDownloadSuspension(state.status === "downloading"));
+}
+
+function releaseOnQuit() {
+  if (releasingOnQuit) return;
+  releasingOnQuit = true;
+  app.on("before-quit", () => holdDownloadSuspension(false));
+}
 
 function quietRecord() {
   const file = join(app.getPath("userData"), "update-when-quiet.json");
@@ -107,6 +172,10 @@ const HAND_OFF_TYPES = new Set(HAND_OFF_PACKAGE_TYPES);
 // The command is never executed for the person, so nothing here becomes a process argument.
 export function handOffDownloadedPackage(packageType) {
   return async (files) => {
+    // Handing over a command this computer cannot run is worse than saying so: the person sees a terminal and a failure
+    // with no cause. A .deb tree unpacked on Arch gets the AppImage instead (it replaces itself on Restart).
+    const foreign = foreignPackageMessage(packageType);
+    if (foreign) throw new Error(foreign);
     const target = stagedInstallFile(files);
     const command = packageInstallCommand(packageType, target);
     clipboard.writeText(command);
@@ -127,13 +196,16 @@ function relaunchAfterInstall() {
 
 function setState(patch) {
   const { messageCode: _stale, messageKey: _key, messageParams: _params, ...kept } = state;
+  if (patch.status === "error") downloadInterrupted = state.status === "downloading" || downloadInterrupted;
+  else if (patch.status) downloadInterrupted = false;
   state = { ...(Object.hasOwn(patch, "message") ? kept : state), ...patch };
-  if (quiet && patch.status === "error") installFailed(quietRecord());
+  holdDownloadSuspension(state.status === "downloading");
+  if (quiet && patch.status === "error") { installFailed(quietRecord()); quiet.failed(); }
   for (const listener of stateListeners) {
     try { listener(view()); } catch {}
   }
   try {
-    const contents = win?.webContents;
+    const contents = pageOf(win);
     if (contents && pageAllowed({ sender: contents, senderFrame: contents.mainFrame })) contents.send("update:state", view());
   } catch {
   }
@@ -225,26 +297,18 @@ export function attachUpdaterWindow(mainWindow) {
   win = mainWindow;
 }
 
-/** NSIS names its uninstaller after productName, which may differ from Electron's package name across releases. */
-function unpackedWindowsCopy() {
-  return process.platform === "win32" && Boolean(process.resourcesPath)
-    && ![app.getName(), "Deliobot", "OpenDeliobot"].some(name => existsSync(join(process.resourcesPath, "..", `Uninstall ${name}.exe`)));
+// electron-builder 26 writes app-update.yml for every installer target, never for a `--dir` build.
+function releaseBuild() {
+  return app.isPackaged && existsSync(join(process.resourcesPath, "app-update.yml"));
 }
 
 /** `signals` (quietSignals): what tells a quiet moment; without them a downloaded update installs only on Restart or quit.
  * `given`: desktop-prefs.mjs's record, which keeps the automatic-updates switch. */
 export function startUpdater(signals = null, given = null) {
   prefs = given;
-  if (!app.isPackaged) {
+  if (!releaseBuild()) {
     updaterCoordinator = null;
     setState({ status: "idle" });
-    return;
-  }
-  if (unpackedWindowsCopy()) {
-    updaterCoordinator = createZipUpdateCheck({ fetchImpl: (url, init) => net.fetch(url, init), currentVersion: app.getVersion(),
-      feedUrl: `${ZIP_FEED}/latest.yml`, downloadUrl: ZIP_DOWNLOAD, setState, openExternal: (url) => shell.openExternal(url) });
-    setTimeout(() => void updaterCoordinator?.check(), 15_000).unref?.();
-    setInterval(() => void updaterCoordinator?.check(), 60 * 60 * 1000).unref?.();
     return;
   }
   try {
@@ -264,7 +328,8 @@ export function startUpdater(signals = null, given = null) {
   // On macOS this also starts Squirrel.Mac's native staging at once; a system package is never installed on quit.
   quitInstalls = !handOff;
   applyQuitInstall();
-  const elevated = packageType === "deb" && canInstallElevated();
+  // A password prompt only helps where its script's `apt-get` exists; elsewhere it fails as "polkit said no".
+  const elevated = packageType === "deb" && packageManagerFor("deb") !== null && canInstallElevated();
   setState({ installMode: handOff && !elevated ? "handoff" : "restart" });
   updaterCoordinator = createUpdaterCoordinator(autoUpdater, setState, {
     handOffInstall: handOff ? handOffDownloadedPackage(packageType) : null,
@@ -272,6 +337,8 @@ export function startUpdater(signals = null, given = null) {
     relaunch: elevated ? relaunchAfterInstall : null,
     nativeStaging: process.platform === "darwin",
   });
+  watchPowerResume();
+  releaseOnQuit();
   if (signals && QUIET_PLATFORMS.has(process.platform)) {
     launched();
     quiet = createQuietInstall({ updater: updaterCoordinator, signals, record: quietRecord(), version: app.getVersion(),

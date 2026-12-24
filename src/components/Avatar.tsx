@@ -9,7 +9,7 @@ import {
 } from "react";
 import { cn } from "@/lib/cn";
 import { avatarMarks, type AvatarKind } from "@/lib/avatar-marks";
-import { CHROME_EYES, CHROME_GRADIENT, DELIO_COLORS, type DelioColor, type DelioMotion, type DelioState } from "@/lib/mascot";
+import { CHROME_EYES, CHROME_GRADIENT, MAUS_COLORS, type MausColor, type MausMotion, type MausState } from "@/lib/mascot";
 import { CursorAvatar, type CursorAvatarHandle } from "./CursorAvatar";
 import { ACTIVE_STATES } from "./mascot-motion";
 import { MOTION_FACE, useBeatState } from "./mascot-beat";
@@ -17,11 +17,13 @@ import { avatarCropRadius, botAvatarProfile, clampAvatarFocus, clampAvatarZoom, 
 import { MASCOT_BODIES, botMascotBody } from "../../shared/mascot-bodies";
 import { isCarvedBody, type BotBodyId } from "../../shared/bot-body";
 import { engineBody } from "../../shared/object-bodies";
+import { isWinkfoldBody } from "../../shared/winkfold-bodies";
 import { useFestivalDress, wornBody } from "@/lib/festival-dress";
 import { t } from "@/lib/i18n";
 import { CarvedAvatar, vivid } from "./CarvedAvatar";
 import { ObjectAvatar } from "./ObjectAvatar";
-import { glowTempo, PICTURE_GLOW, steelBodyBlink, steelBodyImage } from "@/lib/steel-body";
+import { WinkfoldAvatar } from "./WinkfoldAvatar";
+import { steelBodyImage } from "@/lib/steel-body";
 
 export const EYE_SCALE = 1.12;
 export const MOUTH_WEIGHT = 11;
@@ -41,19 +43,19 @@ function mix(hex: string, toward: string, t: number): string {
     .join("")}`;
 }
 
-const gradientFor = (color: DelioColor, custom?: string): [string, string, string] => {
+const gradientFor = (color: MausColor, custom?: string): [string, string, string] => {
   if (!custom && color === "chrome") return CHROME_GRADIENT;
-  const fill = custom ?? DELIO_COLORS[color] ?? DELIO_COLORS.green;
+  const fill = custom ?? MAUS_COLORS[color] ?? MAUS_COLORS.green;
   return [mix(fill, "#ffffff", 0.55), fill, mix(fill, "#000000", 0.42)];
 };
 
 /** A bot's own body colour when it picked one, else undefined. */
 const customFill = (value: unknown): string | undefined => mascotBodyColorSchema.safeParse(value).data;
 
-const roomGradients = new Map<DelioColor, [string, string, string]>();
+const roomGradients = new Map<MausColor, [string, string, string]>();
 
 /** One array per colour, so a memoised mascot drawn with it does not draw again. */
-export function roomAvatarGradient(color: DelioColor): [string, string, string] {
+export function roomAvatarGradient(color: MausColor): [string, string, string] {
   let gradient = roomGradients.get(color);
   if (!gradient) {
     const fill = `var(--identity-${color})`;
@@ -62,15 +64,15 @@ export function roomAvatarGradient(color: DelioColor): [string, string, string] 
   return gradient;
 }
 
-export type DelioAvatarHandle = CursorAvatarHandle;
+export type MausAvatarHandle = CursorAvatarHandle;
 
-export type DelioAvatarProps = {
-  color: DelioColor;
-  state?: DelioState;
+export type MausAvatarProps = {
+  color: MausColor;
+  state?: MausState;
   expression?: number;
   size?: number;
   label?: string;
-  motion?: DelioMotion;
+  motion?: MausMotion;
   motionKey?: number;
   turn?: number;
   gaze?: { x?: number; y?: number };
@@ -89,13 +91,13 @@ export type DelioAvatarProps = {
   faceColor?: MascotFaceColor | null;
   /** A custom `#rrggbb` body colour; it wins over `color` for the body only. */
   bodyColor?: string | null;
-  /** The finish (matte, metallic or fluffy fur) of a body the engine draws (the shapes and objects); the cursor and festival bodies stay flat. */
+  /** The finish (matte, metallic or fluffy fur) of a body the engine draws (the shapes and objects); festival bodies stay flat. A flat cursor keeps its gradient renderer, and a finish moves it onto the engine. */
   material?: MascotMaterial | null;
   /** Whose face this is; a decorative mascot has none. */
   kind?: AvatarKind;
 };
 
-function DelioAvatarComponent(props: DelioAvatarProps, ref: React.Ref<DelioAvatarHandle>) {
+function MausAvatarComponent(props: MausAvatarProps, ref: React.Ref<MausAvatarHandle>) {
   const { bodyId, color, size, state, motion, motionKey, gaze, trackPointer, animated, label, kind } = props;
   if (isCarvedBody(bodyId)) {
     return (
@@ -116,13 +118,16 @@ function DelioAvatarComponent(props: DelioAvatarProps, ref: React.Ref<DelioAvata
       />
     );
   }
+  if (isWinkfoldBody(bodyId)) return <WinkfoldAvatar body={bodyId} size={size} animated={animated} label={label} kind={kind} />;
   const definition = engineBody(bodyId);
-  if (definition) {
+  const material = mascotMaterialSchema.safeParse(props.material).data;
+  const flatCursor = bodyId === "cursor" && !material;
+  if (definition && !flatCursor) {
     return (
       <ObjectAvatar
         definition={definition}
-        fill={customFill(props.bodyColor) ?? vivid(DELIO_COLORS[color] ?? DELIO_COLORS.green)}
-        material={mascotMaterialSchema.safeParse(props.material).data}
+        fill={customFill(props.bodyColor) ?? vivid(MAUS_COLORS[color] ?? MAUS_COLORS.green)}
+        material={material}
         faceColor={props.faceColor}
         size={size}
         state={state}
@@ -161,8 +166,8 @@ function GradientAvatarComponent(
     faceColor,
     bodyColor,
     kind,
-  }: DelioAvatarProps,
-  ref: React.Ref<DelioAvatarHandle>,
+  }: MausAvatarProps,
+  ref: React.Ref<MausAvatarHandle>,
 ) {
   const silhouette = MASCOT_BODIES[botMascotBody(bodyId)];
   const custom = customFill(bodyColor);
@@ -185,8 +190,6 @@ function GradientAvatarComponent(
   }, [motion, motionKey, animated]);
 
   const live = animated ?? (ACTIVE_STATES.has(state) || motionState !== null);
-  const shownState = motionState ?? state;
-  const picture = chrome && !faceInk ? steelBodyImage(silhouette.id, size, globalThis.devicePixelRatio ?? 1, undefined, shownState) : null;
   return (
     <span
       {...avatarMarks(kind, "mascot")}
@@ -199,9 +202,7 @@ function GradientAvatarComponent(
         size={size}
         silhouette={silhouette}
         gradient={paint}
-        picture={picture}
-        pictureBlink={picture ? steelBodyBlink(silhouette.id, size, globalThis.devicePixelRatio ?? 1, undefined, shownState) : null}
-        pictureGlow={picture && PICTURE_GLOW[silhouette.id] ? { ...PICTURE_GLOW[silhouette.id]!, tempo: glowTempo(shownState) } : null}
+        picture={chrome && !faceInk ? steelBodyImage(silhouette.id, size, globalThis.devicePixelRatio ?? 1) : null}
         eyeColor={faceInk ?? (chrome ? CHROME_EYES : undefined)}
         title={label ?? null}
         lookAround={lookAround ?? (forward ? 0 : 1)}
@@ -221,13 +222,13 @@ function GradientAvatarComponent(
 
 const GradientAvatar = forwardRef(GradientAvatarComponent);
 
-export const DelioAvatar = memo(forwardRef(DelioAvatarComponent));
+export const MausAvatar = memo(forwardRef(MausAvatarComponent));
 
-export type BotAvatarProps = Omit<DelioAvatarProps, "color" | "gradient"> & {
+export type BotAvatarProps = Omit<MausAvatarProps, "color" | "gradient"> & {
   readable?: boolean;
   bot: {
     name?: string;
-    color: DelioColor;
+    color: MausColor;
     avatarUrl?: string | null;
     avatarCrop?: BotAvatarCrop;
     avatarZoom?: number;
@@ -270,8 +271,8 @@ export function BotAvatar({ bot, size = 44, label, readable = false, ...mascotPr
 
   if (outcome !== "flatImage") {
     return (
-      <DelioAvatar
-        bodyId={wornBody(bot.mascotBody, bot.color, festival)}
+      <MausAvatar
+        bodyId={wornBody(bot.mascotBody, bot.color, festival) ?? "cursor"}
         {...mascotProps}
         color={bot.color}
         faceColor={bot.mascotFaceColor}

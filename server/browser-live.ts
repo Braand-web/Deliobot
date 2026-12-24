@@ -15,6 +15,7 @@ import { EngineProgress, engineDaemonAlive, statusReadMs } from "./browser/live-
 import { activeTargetOf, keyEvent, LivePage, pressChord, pressedAtOnce, type OpenSelect } from "./browser/live-page.ts";
 import type { PersonReason } from "./browser/input-log.ts";
 import { BROWSER_HELD_ELSEWHERE } from "../shared/browser-held.ts";
+import { BrowserHostError, sandboxRefused } from "./browser/chrome/host-setup.ts";
 import { subscribeHeartbeat } from "./sse-fanout.ts";
 
 const execute = promisify(execFile);
@@ -39,7 +40,7 @@ export const BROWSER_ASLEEP_ERROR = { type: "error", retryable: false, asleep: t
 export const BROWSER_WAITING = { type: "waiting", reason: "busy" };
 /** What a view hears while its browser is slow to start: it keeps waiting, and is not told a bot is busy. */
 const BROWSER_STARTING = { type: "waiting", reason: "starting" };
-export { BrowserLiveError, INPUT_BATCH_LIMIT, parseBrowserLiveAction } from "./browser/live-action.ts";
+export { BrowserLiveError, parseBrowserLiveAction } from "./browser/live-action.ts";
 
 export class BrowserActionFailedError extends BrowserLiveError {
   readonly settled = true;
@@ -55,6 +56,11 @@ export class BrowserBusyError extends BrowserLiveError {
   constructor(message = "The browser is busy with another action and did not answer in time. Try again shortly.") {
     super(message, 503, "busy"); this.name = "BrowserBusyError";
   }
+}
+
+/** Chrome cannot start on this host; the view gets the setup steps. */
+class BrowserHostStepsError extends BrowserLiveError {
+  constructor(host: BrowserHostError) { super(host.message, 503); this.name = "BrowserHostStepsError"; }
 }
 
 /** The engine left a status read unanswered while still starting or making progress: the view waits for it. */
@@ -103,12 +109,15 @@ function engineAnsweredFailure(error: unknown): boolean {
   try { return object(JSON.parse(stdout))?.success === false; } catch { return false; }
 }
 
-function browserLaunchFailure(error: unknown): boolean {
-  const detail = [
+function browserFailureDetail(error: unknown): string {
+  return [
     (error as { stderr?: unknown })?.stderr,
     (error as { stdout?: unknown })?.stdout,
     error instanceof Error ? error.message : String(error),
   ].filter((part): part is string => typeof part === "string").join("\n");
+}
+
+function browserLaunchFailure(detail: string): boolean {
   return /missing x server|\$DISPLAY|devtoolsactiveport|chrome exited|could not launch|failed to launch|browser launch failed/iu.test(detail);
 }
 
@@ -262,7 +271,7 @@ export class BrowserLive {
   private send(viewer: Viewer, message: ObjectValue): void {
     if (!this.current(viewer)) { this.close(viewer, true, true); return; }
     if (!viewer.res.headersSent) return;
-    if (viewer.waiting && message.type !== "waiting" && message.type !== "error") return;
+    if (viewer.waiting && message.type !== "waiting" && message.type !== "heartbeat" && message.type !== "error") return;
     if (viewer.res.writableLength > MAX_BUFFER) { this.close(viewer, true, true); return; }
     if (viewer.blocked) return;
     const { type, ...data } = message;
@@ -511,9 +520,11 @@ export class BrowserLive {
     } catch (error) {
       if (timedOut(error)) throw new BrowserBusyError();
       console.warn("browser-live:", error);
-      if (browserLaunchFailure(error)) {
+      const detail = browserFailureDetail(error);
+      if (browserLaunchFailure(detail)) {
         // A daemon holding a launch config Chrome cannot satisfy here (headed, no display) fails every command until killed, so discard the session once.
         this.resetSession(viewer, "a failed browser launch");
+        if (process.platform === "linux" && sandboxRefused(detail)) throw new BrowserHostStepsError(new BrowserHostError("sandbox"));
         throw new BrowserLiveError("The browser could not start on this server. Reconnect to retry with a fresh browser session.", 503);
       }
       if (person && engineAnsweredFailure(error)) throw new BrowserActionFailedError(args);
@@ -582,6 +593,11 @@ export class BrowserLive {
       }
       viewer.waiting = true;
       this.startEvents(viewer);
+      if (!viewer.stopHeartbeat) {
+        const beat = () => this.send(viewer, { type: "heartbeat" });
+        viewer.stopHeartbeat = subscribeHeartbeat(HEARTBEAT_MS, beat);
+        beat();
+      }
       this.send(viewer, starting ? BROWSER_STARTING : BROWSER_WAITING);
       await new Promise<void>((resolve) => {
         const done = () => { clearTimeout(timer); viewer.abort.signal.removeEventListener("abort", done); resolve(); };
@@ -787,6 +803,7 @@ export class BrowserLive {
         socket.addEventListener("open", () => { clearTimeout(timer); socket.removeEventListener("error", failed); socket.removeEventListener("close", failed); resolve(); }, { once: true });
       });
       if (!this.current(viewer)) { this.close(viewer); return; }
+      viewer.stopHeartbeat?.();
       viewer.stopHeartbeat = subscribeHeartbeat(HEARTBEAT_MS, () => {
         const oldest = viewer.unacked.values().next().value;
         if (!this.current(viewer) || (oldest !== undefined && Date.now() - oldest > 2 * HEARTBEAT_MS)) { this.close(viewer, true, true); return; }
@@ -796,6 +813,13 @@ export class BrowserLive {
     } catch (error) {
       console.warn("browser-live:", error);
       if (error instanceof BrowserUnresponsiveError) this.startEvents(viewer);
+      // Without this event the panel only offers Reconnect, which retries the same failing launch.
+      if (!options.res.headersSent && error instanceof BrowserHostStepsError) {
+        this.startEvents(viewer);
+        this.send(viewer, { type: "error", retryable: false, message: error.message });
+        this.close(viewer);
+        return;
+      }
       if (options.res.headersSent) {
         const busy = error instanceof BrowserBusyError;
         const explained = busy || error instanceof BrowserUnresponsiveError;

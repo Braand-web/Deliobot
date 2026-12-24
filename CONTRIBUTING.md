@@ -76,7 +76,7 @@ packages built from different commits under one version.
 | Path | What lives there |
 |---|---|
 | `server/contracts.ts` | The driver SPI and canonical runtime event types. The whole architecture in one file — read it first. |
-| `server/drivers/` | One file per provider (Claude, Codex, Grok, cloud computer). Adding a provider = one file + one registration line in `builtIn.ts`. |
+| `server/drivers/` | One file per provider (Claude, Codex, cloud computer); the ACP engines under `acp/`, Grok Build under `grok-build/`. Adding a provider = one file + one registration line in `builtIn.ts`. |
 | `server/harness/` | Registry (configs → live instances, unknown → shadow) and the fan-in event bus. |
 | `server/index.ts` | The HTTP API and the live event feed shared by WebSocket and SSE clients. |
 | `server/testing/` | Test fakes: an in-memory driver, plus scripted fake `claude` / `codex` CLIs. |
@@ -167,11 +167,10 @@ marker makes the old version say so instead of running on data it would
 damage.
 
 `server/data-format.test.ts` fails the build on any other step. It compares
-the two numbers with `server/data-format-released.json`, the numbers of the
-last release, which **Prepare next release** records with the version bump
-(`scripts/record-data-format.mjs`); do not edit that file by hand. Raising
-`writes` past what the last release reads fails with the two steps spelled
-out.
+the two numbers with `server/data-format-released.json` (which **Prepare next
+release** writes with the version bump and its confirmed published baseline;
+do not edit that file by hand). Raising `writes` past what the last release
+reads fails with the two steps spelled out.
 
 What exists today, all of it format 1: the server has no numbered migrations.
 Each store repairs or extends its own files when it opens them, and decides

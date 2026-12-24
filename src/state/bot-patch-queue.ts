@@ -48,6 +48,7 @@ export type BotUpdatePatch = Partial<
     | "memoryUpkeep"
     | "memoryLearnAboutMe"
     | "cacheKeepWarm"
+    | "maxThreads"
     | "checkWork"
     | "mcpServers"
     | "modelSelection"
@@ -56,6 +57,7 @@ export type BotUpdatePatch = Partial<
   >
 > & {
   computer?: Bot["computer"] | null;
+  imageModelSelection?: Bot["imageModelSelection"] | null;
   connectorTools?: Bot["connectorTools"] | null;
   connectorScopes?: Bot["connectorScopes"] | null;
   phoneApps?: Bot["phoneApps"] | null;
@@ -74,10 +76,11 @@ export type BotUpdatePatch = Partial<
 
 export type BotStatePatch = Omit<
   BotUpdatePatch,
-  "computer" | "connectorTools" | "connectorScopes" | "phoneApps" | "liveOverride" | "defaultBot" | "acknowledgeLocalAuto" | "applyToAllThreads" | "keepThreadModels" | "threadId" | "mainThreadChoice"
+  "computer" | "imageModelSelection" | "connectorTools" | "connectorScopes" | "phoneApps" | "liveOverride" | "defaultBot" | "acknowledgeLocalAuto" | "applyToAllThreads" | "keepThreadModels" | "threadId" | "mainThreadChoice"
 > & {
   mainThreadId?: string;
   computer?: Bot["computer"];
+  imageModelSelection?: Bot["imageModelSelection"];
   connectorTools?: Bot["connectorTools"];
   connectorScopes?: Bot["connectorScopes"];
   phoneApps?: Bot["phoneApps"];
@@ -138,6 +141,7 @@ const stateOverlay = (patch: BotUpdatePatch): BotStatePatch => {
     threadId: _threadId,
     mainThreadChoice,
     computer,
+    imageModelSelection,
     connectorTools,
     connectorScopes,
     phoneApps,
@@ -148,6 +152,8 @@ const stateOverlay = (patch: BotUpdatePatch): BotStatePatch => {
   const normalized: BotStatePatch = { ...fields };
   if (computer === null) normalized.computer = undefined;
   else if (computer !== undefined) normalized.computer = computer;
+  if (imageModelSelection === null) normalized.imageModelSelection = undefined;
+  else if (imageModelSelection !== undefined) normalized.imageModelSelection = imageModelSelection;
   if (defaultBot === null) normalized.defaultBot = undefined;
   else if (defaultBot !== undefined) normalized.defaultBot = defaultBot;
   if (connectorTools === null) normalized.connectorTools = undefined;

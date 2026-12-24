@@ -1,4 +1,4 @@
-// The draft card's Save in an isolated server (docs/verification/README.md): a disposable data folder, the fake engine, and
+// The draft card's Save and Send in an isolated server (docs/verification/README.md): a disposable data folder, the fake engine, and
 // a loopback stand-in for Composio that holds Gmail's drafts. Nothing reaches a real Gmail or the person's own app.
 import { spawn, type ChildProcess } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync, writeFileSync } from "node:fs";
@@ -24,9 +24,14 @@ let botId = "";
 let threadId = "";
 /** Gmail's drafts, as the stand-in holds them. */
 const gmail = new Map<string, Draft>();
+/** The drafts Gmail sent, in order. */
+const sent: Array<Draft & { id: string }> = [];
 /** Every Gmail tool call that reached the stand-in, in order. */
 const reached: string[] = [];
 const evidence: unknown[] = [];
+/** One id per draft the stand-in makes, never reused once a sent draft leaves the map. */
+let draftSeq = 0;
+const readFailures = new Map<string, string>();
 let holdSession: Promise<void> | undefined;
 let sessionEntered: (() => void) | undefined;
 
@@ -64,6 +69,7 @@ const cardsIn = async (thread = threadId) =>
 const draftCard = async (thread = threadId) => (await cardsIn(thread)).at(-1);
 const fieldsOf = (card: any): Draft => ({ to: card.emailDraft.to, cc: card.emailDraft.cc, bcc: card.emailDraft.bcc, subject: card.emailDraft.subject, body: card.emailDraft.body });
 const save = (card: any, base: Draft, draft: Draft, thread = threadId) => api("POST", "/api/email-draft", { threadId: thread, messageId: card.id, action: "save", base, draft });
+const send = (card: any, thread = threadId) => api("POST", "/api/email-draft", { threadId: thread, messageId: card.id, action: "send", draftId: card.emailDraft.draftId, base: fieldsOf(card) });
 
 beforeAll(async () => {
   broker = createServer(async (req, res) => {
@@ -80,12 +86,18 @@ beforeAll(async () => {
     if (req.url === "/mcp") {
       const tools = body.params?.arguments?.tools;
       if (!Array.isArray(tools)) return res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { content: [{ type: "text", text: "relay-ok" }] } }));
+      const first = tools[0];
+      if (first?.tool_slug === "GMAIL_GET_DRAFT" && readFailures.get(first.arguments.draft_id) === "relay") {
+        reached.push(first.tool_slug);
+        res.setHeader("Content-Length", 20 * 1024 * 1024 + 1);
+        return res.end("{}");
+      }
       const results = tools.map((tool: any) => {
         reached.push(tool.tool_slug);
         const args = tool.arguments ?? {};
         const respond = (response: unknown) => ({ tool_slug: tool.tool_slug, response });
         if (tool.tool_slug === "GMAIL_CREATE_EMAIL_DRAFT" || tool.tool_slug === "GMAIL_UPDATE_DRAFT") {
-          const id = tool.tool_slug === "GMAIL_CREATE_EMAIL_DRAFT" ? `draft-${gmail.size + 1}` : args.draft_id;
+          const id = tool.tool_slug === "GMAIL_CREATE_EMAIL_DRAFT" ? `draft-${++draftSeq}` : args.draft_id;
           const was = gmail.get(id);
           if (tool.tool_slug === "GMAIL_UPDATE_DRAFT" && !was) return respond({ successful: false, error: "Draft not found" });
           // An update leaves in Gmail what it omits.
@@ -96,7 +108,18 @@ beforeAll(async () => {
             subject: kept("subject", () => args.subject, was?.subject ?? "") as string, body: kept("body", () => args.body, was?.body ?? "") as string });
           return respond({ successful: true, data: { id, message: { id: `msg-${id}`, threadId: args.thread_id ?? "gmail-thread" } } });
         }
+        if (tool.tool_slug === "GMAIL_SEND_DRAFT") {
+          const draft = gmail.get(args.draft_id);
+          if (!draft) return respond({ successful: false, error: "Draft not found" });
+          gmail.delete(args.draft_id);
+          sent.push({ id: args.draft_id, ...draft });
+          return respond({ successful: true, data: { id: `msg-${args.draft_id}`, threadId: "gmail-thread" } });
+        }
         if (tool.tool_slug === "GMAIL_GET_DRAFT") {
+          const failure = readFailures.get(args.draft_id);
+          if (failure === "metadata") return respond({ successful: true, data: { id: args.draft_id } });
+          if (failure === "preview") return respond({ successful: true, data_preview: {} });
+          if (failure) return respond({ successful: false, error: failure });
           const draft = gmail.get(args.draft_id);
           if (!draft) return respond({ successful: false, error: "Draft not found" });
           const headers = [["To", draft.to], ["Cc", draft.cc], ["Bcc", draft.bcc], ["Subject", [draft.subject]]]
@@ -199,14 +222,6 @@ it("saves nothing over a change made in Gmail itself, and the card shows it", as
   expect(gmail.get(card.emailDraft.draftId)).toEqual({ ...fresh, subject: "Mine" });
 });
 
-it("has no Send: a press to send is refused and nothing reaches Gmail", async () => {
-  const card = await draftCard();
-  const before = reached.length;
-  const refused = await api("POST", "/api/email-draft", { threadId, messageId: card.id, action: "send", draft: fieldsOf(card) });
-  expect(refused.status).toBe(400);
-  expect(reached.slice(before)).toEqual([]);
-});
-
 it("saves nothing when the bot loses Gmail write access while the call is being set up", async () => {
   const card = await draftCard();
   const base = fieldsOf(card);
@@ -226,6 +241,19 @@ it("saves nothing when the bot loses Gmail write access while the call is being 
   expect(reached.slice(before)).toEqual([]);
   expect(gmail.get(card.emailDraft.draftId)).toEqual(was);
   expect(fieldsOf(await draftCard())).toEqual(base);
+  expect((await api("PATCH", `/api/bots/${botId}`, { connectorScopes: null })).status).toBe(200);
+});
+
+it("sends nothing when the bot may only read Gmail", async () => {
+  await botCall("GMAIL_CREATE_EMAIL_DRAFT", { user_id: "me", recipient_email: "ana@example.test", subject: "Read-only send", body: "From the card." });
+  const card = await draftCard();
+  expect((await api("PATCH", `/api/bots/${botId}`, { connectorScopes: { apps: { gmail: "read" } } })).status).toBe(200);
+  const before = reached.length, sentBefore = sent.length;
+  const refused = await send(card);
+  expect(refused.status).toBe(403);
+  expect(refused.body.errorKey).toBe("serverError.emailDraft.sendNotAllowed");
+  expect(reached.slice(before)).toEqual([]);
+  expect(sent).toHaveLength(sentBefore);
   expect((await api("PATCH", `/api/bots/${botId}`, { connectorScopes: null })).status).toBe(200);
 });
 
@@ -257,8 +285,62 @@ it("keeps the bot's answer from Gmail when the card can't be written", async () 
     lock.exec("ROLLBACK");
     lock.close();
   }
-  const id = `draft-${gmail.size}`;
+  const id = JSON.parse(answer.result.content[0].text).data.results[0].response.data.id as string;
   expect(gmail.get(id)?.subject).toBe("Not shown");
-  expect(JSON.parse(answer.result.content[0].text).data.results[0].response.data.id).toBe(id);
+  expect(id).toBe(`draft-${draftSeq}`);
   expect(await cardsIn()).toHaveLength(cardsBefore);
+});
+
+it("sends the Gmail draft after checking it still matches the card, and the card shows it was sent", async () => {
+  await botCall("GMAIL_CREATE_EMAIL_DRAFT", { user_id: "me", recipient_email: "ana@example.test", cc: ["cy@example.test"], subject: "Send me", body: "Ready to go." });
+  const card = await draftCard();
+  const before = reached.length;
+  expect((await send(card)).status).toBe(200);
+  expect(reached.slice(before)).toEqual(["GMAIL_GET_DRAFT", "GMAIL_SEND_DRAFT"]);
+  expect(sent.at(-1)).toEqual({ id: card.emailDraft.draftId, to: ["ana@example.test"], cc: ["cy@example.test"], bcc: [], subject: "Send me", body: "Ready to go." });
+  expect(gmail.has(card.emailDraft.draftId)).toBe(false);
+  const after = await draftCard();
+  expect(after.emailDraft.sentAt).toBeTruthy();
+  expect(after.text).toContain("Email sent");
+  // A second press cannot send it again.
+  const again = await send(card);
+  expect(again.status).toBe(409);
+  expect(again.body.errorKey).toBe("serverError.emailDraft.alreadySent");
+});
+
+it("sends nothing when Gmail changed since the card, and shows Gmail's version", async () => {
+  await botCall("GMAIL_CREATE_EMAIL_DRAFT", { user_id: "me", recipient_email: "ana@example.test", subject: "Changed", body: "The card's copy." });
+  const card = await draftCard();
+  gmail.set(card.emailDraft.draftId, { ...fieldsOf(card), subject: "Changed in Gmail" });
+  const before = reached.length;
+  const refused = await send(card);
+  expect(refused.status).toBe(409);
+  expect(refused.body.errorKey).toBe("serverError.emailDraft.sendChanged");
+  expect(reached.slice(before)).toEqual(["GMAIL_GET_DRAFT"]);
+  expect(sent.some((one) => one.id === card.emailDraft.draftId)).toBe(false);
+  expect((await draftCard()).emailDraft.subject).toBe("Changed in Gmail");
+});
+
+it("refuses to send an HTML draft whose body the card cannot compare, and makes no send call", async () => {
+  await botCall("GMAIL_CREATE_EMAIL_DRAFT", { user_id: "me", recipient_email: "ana@example.test", subject: "HTML draft", body: "<p>Hi Ana,</p>", is_html: true });
+  const card = await draftCard();
+  expect(card.emailDraft.html).toBe(true);
+  const before = reached.length;
+  const refused = await send(card);
+  expect(refused.status).toBe(409);
+  expect(refused.body.errorKey).toBe("serverError.emailDraft.htmlUnsendable");
+  expect(reached.slice(before)).toEqual([]);
+});
+
+it.each(["relay", "Message too large", "preview", "metadata"])("blocks Send when the draft read returns %s", async (failure) => {
+  await botCall("GMAIL_CREATE_EMAIL_DRAFT", { user_id: "me", recipient_email: "ana@example.test", subject: "Large draft", body: "Review me." });
+  const card = await draftCard();
+  readFailures.set(card.emailDraft.draftId, failure);
+  const before = reached.length;
+  const refused = await send(card);
+  expect(refused.status).toBe(502);
+  expect(reached.slice(before)).toEqual(["GMAIL_GET_DRAFT"]);
+  expect((await draftCard()).emailDraft.sentAt).toBeUndefined();
+  if (failure !== "metadata") expect(refused.body.error).toContain("Nothing was sent. Choose “Open in Gmail”");
+  expect(refused.body.errorKey).toBe(failure === "metadata" ? "serverError.emailDraft.sendUnreadable" : "serverError.emailDraft.sendTooLarge");
 });

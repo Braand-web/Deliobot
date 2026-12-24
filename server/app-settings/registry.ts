@@ -122,11 +122,10 @@ export const withoutKeys = <T extends z.ZodType>(schema: T, except: readonly str
   .pipe(schema as unknown as z.ZodType<z.output<T>, Record<string, unknown>>);
 
 const PROVIDER_KEY_SECTION = {
-  openaiApiKey: "openai", anthropicApiKey: "anthropic", openrouterApiKey: "openrouter", mistralApiKey: "mistral", cerebrasApiKey: "cerebras",
-  groqApiKey: "groq", greenferenceApiKey: "greenference", metaApiKey: "meta", deepseekApiKey: "deepseek",
-} as const satisfies Record<Exclude<(typeof PROVIDER_CREDENTIAL_TARGETS)[number], "falApiKey">, keyof CredentialConfig>;
+  openaiApiKey: "openai", anthropicApiKey: "anthropic", openrouterApiKey: "openrouter", mistralApiKey: "mistral", minimaxApiKey: "minimax", cerebrasApiKey: "cerebras",
+  groqApiKey: "groq", greenferenceApiKey: "greenference", modelgoApiKey: "modelgo", metaApiKey: "meta", deepseekApiKey: "deepseek",
+} as const satisfies Record<(typeof PROVIDER_CREDENTIAL_TARGETS)[number], keyof CredentialConfig>;
 type ProviderKeyId = keyof typeof PROVIDER_KEY_SECTION;
-const PROVIDER_KEY_IDS = Object.keys(PROVIDER_KEY_SECTION) as [ProviderKeyId, ...ProviderKeyId[]];
 /** A local server takes no key; Settings sends the same stand-in for one. */
 const LOCAL_SERVER = { ollama: { name: "Ollama", key: "ollama" }, lmstudio: { name: "LM Studio", key: "lm-studio" } } as const;
 
@@ -136,7 +135,7 @@ const engineUrl = z.string().trim().min(1).max(512);
  * secure card (`keyFrom`), and the server reads it at the moment the owner taps Change. */
 const engineChange = withoutKeys(z.discriminatedUnion("kind", [
     z.object({ kind: z.enum(["ollama", "lmstudio"]), name: engineName.optional(), url: engineUrl }).strict(),
-    z.object({ kind: z.literal("openai-compat"), name: engineName, url: engineUrl, keyFrom: z.enum(PROVIDER_KEY_IDS), models: z.array(z.string().trim().min(1).max(200)).max(64).optional() }).strict(),
+    z.object({ kind: z.literal("openai-compat"), name: engineName, url: engineUrl, keyFrom: z.enum(PROVIDER_CREDENTIAL_TARGETS), models: z.array(z.string().trim().min(1).max(200)).max(64).optional() }).strict(),
     z.object({ kind: z.literal("bedrock"), name: engineName, awsProfile: z.string().trim().min(1).max(128), awsRegion: z.string().trim().min(1).max(40), model: z.string().trim().min(1).max(160) }).strict(),
     z.object({ kind: z.literal("remove"), instanceId: z.string().regex(/^[\w.-]{1,120}$/) }).strict(),
   ]), ["keyFrom"]);
@@ -202,7 +201,7 @@ export function createSettingsRegistry(deps: RegistryDeps): SettingEntry[] {
       },
     }),
     writable({
-      id: "bots.groups", label: "Sidebar groups", help: "Which bots sit in which sidebar group (department). Send an object of group name to bot ids; a bot in no listed group is ungrouped.", where: "sidebar",
+      id: "bots.groups", label: "Sidebar groups", help: "Which of this place's bots sit in which sidebar group (department). Send an object of group name to bot ids; a bot in no listed group is ungrouped. When this computer and a cloud show their bots in one list, the other place's bots stay in the department named after that place until the person drags them; this setting does not move them.", where: "sidebar",
       synonyms: ["group", "groups", "department", "departments", "section", "sections", "team", "folder"],
       value: z.record(z.string().trim().min(1).max(60), z.array(z.string().regex(/^[\w-]+$/)).max(100)), allowed: "an object: group name → array of bot ids",
       current: groups,

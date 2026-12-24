@@ -157,6 +157,10 @@ function pacedReplies(threadId: string): readonly LiveReplyItem[] {
   return view;
 }
 
+function pacedItem(threadId: string, rowId: string): LiveReplyItem | undefined {
+  return pacedReplies(threadId).find((item) => `${LIVE_ID}${item.key}` === rowId);
+}
+
 function firstSeen(eventId: string): boolean {
   if (seenEvents.has(eventId)) return false;
   seenEvents.add(eventId);
@@ -265,7 +269,10 @@ export function liveReplies(threadId: string | null | undefined): readonly LiveR
 
 /** Whether the thread draws a streamed reply, or one waiting for its saved message to take its place. */
 export function hasLiveReply(threadId: string | null | undefined): boolean {
-  return liveReplies(threadId).some((item) => liveReplyText(item).trim() !== "");
+  const items = liveReplies(threadId);
+  let has = itemsShown.get(items);
+  if (has === undefined) itemsShown.set(items, (has = items.some((item) => shownText(item).trim() !== "")));
+  return has;
 }
 
 /** A saved message that replaced a streamed bubble: it is already on screen, so it does not play in. */
@@ -284,6 +291,7 @@ export function liveReplyText(item: Pick<LiveReplyItem, "text" | "done">): strin
 }
 
 const shownTexts = new WeakMap<LiveReplyItem, string>();
+const itemsShown = new WeakMap<readonly LiveReplyItem[], boolean>();
 function shownText(item: LiveReplyItem): string {
   let text = shownTexts.get(item);
   if (text === undefined) shownTexts.set(item, (text = liveReplyText(item)));
@@ -308,8 +316,7 @@ const noSubscription = () => () => {};
 export function useLiveRow(threadId: string, row: Message): Message {
   const live = isLiveReply(row);
   const subscribeLive = useCallback((listener: () => void) => subscribe(threadId, listener), [threadId]);
-  const items = useSyncExternalStore(live ? subscribeLive : noSubscription, () => live ? pacedReplies(threadId) : EMPTY, () => EMPTY);
-  const item = live ? items.find((one) => `${LIVE_ID}${one.key}` === row.id) : undefined;
+  const item = useSyncExternalStore(live ? subscribeLive : noSubscription, () => live ? pacedItem(threadId, row.id) : undefined, () => undefined);
   return (item && liveRowOf(item, () => row.from)) || row;
 }
 
@@ -366,7 +373,7 @@ function liveRowOf(item: LiveReplyItem, speaker?: LiveSpeaker): Message | null {
   const from = speaker?.(item.botId);
   let row = rowCache.get(item);
   if (!row || row.text !== text || !sameSpeaker(row.message.from, from)) {
-    row = { text, message: { id: `${LIVE_ID}${item.key}`, role: "bot", kind: "text", text, at: item.at, ...(item.turnId ? { turnId: item.turnId } : {}), ...(from ? { from } : {}) } as Message };
+    row = { text, message: { id: `${LIVE_ID}${item.key}`, role: "bot", kind: "text", text, at: item.at, ...(item.itemId ? { itemId: item.itemId } : {}), ...(item.turnId ? { turnId: item.turnId } : {}), ...(from ? { from } : {}) } };
     rowCache.set(item, row);
   }
   return row.message;
@@ -439,7 +446,7 @@ function standInFor(shape: LiveRowShape, speaker?: LiveSpeaker): Message | null 
   if (!shape.shown) return null;
   const from = speaker?.(shape.botId);
   let row = standIns.get(shape);
-  if (!row || !sameSpeaker(row.from, from)) standIns.set(shape, (row = { id: `${LIVE_ID}${shape.key}`, role: "bot", kind: "text", text: shape.harness, at: shape.at, ...(shape.turnId ? { turnId: shape.turnId } : {}), ...(from ? { from } : {}) } as Message));
+  if (!row || !sameSpeaker(row.from, from)) standIns.set(shape, (row = { id: `${LIVE_ID}${shape.key}`, role: "bot", kind: "text", text: shape.harness, at: shape.at, ...(shape.itemId ? { itemId: shape.itemId } : {}), ...(shape.turnId ? { turnId: shape.turnId } : {}), ...(from ? { from } : {}) }));
   return row;
 }
 

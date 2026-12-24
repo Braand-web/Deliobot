@@ -108,11 +108,15 @@ describe("the funnel", () => {
   });
 
   it("counts each step with its slide, who it was for and the campaign; never an email, a name or an address", () => {
+
     reportWhatsNew("seen", "pro", { audience: "none", signedIn: false });
     reportWhatsNew("start_team", "team", { audience: "own", signedIn: true });
+
     expect(vi.mocked(track).mock.calls).toEqual([
       ["whats_new", { action: "seen", slide: "pro", audience: "no_plan", signed_in: false, campaign: WHATS_NEW_NOTICE }],
       ["whats_new", { action: "start_team", slide: "team", audience: "own_plan", signed_in: true, campaign: WHATS_NEW_NOTICE }],
+
     ]);
+
   });
 });

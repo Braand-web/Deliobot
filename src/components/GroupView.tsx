@@ -16,6 +16,7 @@ import { useStoreRef } from "@/state/store-ref"; import { localSystemVoiceActive
 import { RoomTextMessage } from "./RoomTextMessage";
 import { BotAvatar } from "./Avatar";
 import { ScreenFrame } from "./ScreenFrame";
+import { TranscriptImageQueueProvider } from "./TranscriptImageQueue";
 import { RoomHoldsBanner } from "./RoomHoldsBanner";
 import { ThreadChip } from "./ThreadChip";
 import { ToolActivity } from "./ToolActivity";
@@ -76,7 +77,7 @@ import { dayLabel, localDay } from "@/lib/transcript-derivations";
 import { roomThreadSpeakerId, roomThreadWorking } from "@/lib/room-threads";
 import { RoomQueueList } from "./RoomQueueList";
 import { JumpToLatestButton } from "./JumpToLatestButton";
-import { HandoffChip } from "./HandoffReply"; import { TeammateChip } from "./TeammateChip"; import { useTeammates } from "@/state/team-people";
+import { HandoffChip } from "./HandoffReply"; import { TeammateChip } from "./TeammateChip"; import { RefusedHandoffChip } from "./RefusedHandoffChip"; import { useTeammates } from "@/state/team-people";
 import { RoomWorkingFolder } from "./RoomWorkingFolder";
 import { RoomBulletin } from "./RoomBulletin";
 import { RoomHeader } from "./RoomHeader";
@@ -84,11 +85,11 @@ import { useChatFindRequests, useChatFindShortcut } from "@/lib/chat-find";
 import { simpleRoomHeader } from "@/lib/room-panel";
 import { transcriptRowKeys } from "@/lib/transcript-row-keys";
 
-export const RoomToolChip = memo(function RoomToolChip({ message, roomId, threadId, live = false }: { message: Message; roomId?: string; threadId?: string; live?: boolean; /** Drawn again in a new language. */ locale?: string }) {
+export const RoomToolChip = memo(function RoomToolChip({ message, roomId, threadId, live = false, subagents = [] }: { message: Message; roomId?: string; threadId?: string; live?: boolean; /** Drawn again in a new language. */ locale?: string; subagents?: readonly import("../../shared/subagents").SubagentRecord[] }) {
   const bots = useStoreSelector((s) => s.bots), instances = useStoreSelector((s) => s.instances), dispatch = useStoreDispatch(), store = useStoreRef();
   const tool = message.tool;
   if (!tool) return null;
-  if (message.threadRef) return <ThreadChip message={message} threadId={threadId} />; if (message.relay) return <TeammateChip message={message} />;
+  if (message.threadRef) return <ThreadChip message={message} threadId={threadId} />; if (message.relay) return <TeammateChip message={message} />; if (message.handoffRefused) return <RefusedHandoffChip message={message} />;
   if (failedTurnCause(tool.name) !== null) {
     return <FailedTurnRow tool={tool} engine={botEngine(bots.find((b) => b.id === message.from?.botId), instances)} botId={message.from?.botId} messageAt={message.at} />;
   }
@@ -96,7 +97,7 @@ export const RoomToolChip = memo(function RoomToolChip({ message, roomId, thread
   if (comm && comm.groupId !== roomId) {
     return <HandoffChip message={message} bots={bots} threadId={threadId} title={t("room.openBot", { name: comm.withName })} onClick={() => openRoomThread(dispatch, comm, store.state().groups)} />;
   }
-  if (!comm) return <ToolActivity tool={tool} live={live} source={threadId ? { threadId, messageId: message.id } : undefined} />;
+  if (!comm) return <ToolActivity tool={tool} live={live} source={threadId ? { threadId, messageId: message.id } : undefined} subagents={subagents} />;
   return (
     <div className="flex justify-start">
       <div
@@ -111,6 +112,14 @@ export const RoomToolChip = memo(function RoomToolChip({ message, roomId, thread
     </div>
   );
 });
+
+// One shared empty list: a fresh [] makes every memoized chip redraw on each transcript change.
+const NO_SUBAGENTS: readonly import("../../shared/subagents").SubagentRecord[] = [];
+const subagentsOf = (messages: readonly Message[], step: Message) => {
+  const matches = messages.filter((candidate) =>
+    candidate.kind === "subagent" && candidate.turnId === step.turnId && candidate.subagent?.parentItemId === step.tool?.itemId);
+  return matches.length ? matches.map((candidate) => candidate.subagent!) : NO_SUBAGENTS;
+};
 
 /** A text message's speaker; one still streaming names whom it @-mentions as its words arrive. */
 function TextSpeakerLabel({ threadId, message, bot, members, transcript, teammates, locale }: { threadId: string; message: Message; bot?: Bot; members: Bot[]; transcript: Message[]; teammates: Parameters<typeof roomAddressees>[3]; locale: string }) {
@@ -222,7 +231,7 @@ export const Transcript = memo(function Transcript({
               <ActivityRun messages={item.messages} forceOpen={item.messages.some((step) => step.id === focusedId)}>
                 {item.messages.map((step) => (
                   <div key={step.id} className="contents" data-mid={step.id}>
-                    <RoomToolChip message={step} threadId={group.threadId} live={liveTools.has(step.id)} locale={locale} />
+                    <RoomToolChip message={step} threadId={group.threadId} live={liveTools.has(step.id)} locale={locale} subagents={subagentsOf(messages, step)} />
                   </div>
                 ))}
               </ActivityRun>
@@ -280,7 +289,7 @@ export const Transcript = memo(function Transcript({
             </div>
           ) : m.kind === "activity" && m.tool ? (
             roomActivityVisible(m, showToolCalls) ? (
-              m.dataResult ? <DataResultChip message={m} /> : isStatusActivity(m) ? <StatusActivityRow message={m} /> : <RoomToolChip message={m} roomId={group.id} threadId={group.threadId} live={liveTools.has(m.id)} locale={locale} />
+              m.dataResult ? <DataResultChip message={m} /> : isStatusActivity(m) ? <StatusActivityRow message={m} /> : <RoomToolChip message={m} roomId={group.id} threadId={group.threadId} live={liveTools.has(m.id)} locale={locale} subagents={subagentsOf(messages, m)} />
             ) : null
           ) : m.kind === "screen" ? (
             <ScreenFrame threadId={group.threadId} message={m} />
@@ -318,7 +327,7 @@ export const Transcript = memo(function Transcript({
                 ))}
               </TurnNarrationRun>
             )}
-            {isLiveReply(m) ? <StreamingReplyContext value>{row}</StreamingReplyContext> : row}
+            <StreamingReplyContext value={isLiveReply(m)}>{row}</StreamingReplyContext>
           </div>
         );
       })}
@@ -448,12 +457,11 @@ export function GroupView({ group, inForkPanel = false, bare = false }: { group:
 
   return (
     <main data-look="chat" className="relative flex h-full min-w-0 flex-1 flex-col bg-app">
-      <ChatBackdrop /><GroupCallOverlay group={group} members={members} />
+      <ChatBackdrop />
       {membersOpen && !remoteClient && !group.dm && (
         <ManageMembersPanel group={group} onClose={closeMembers} triggerRef={membersTriggerRef} />
       )}
       <GlassScrollFrame className="flex-1 [--glass-tint:var(--color-app)]">
-      {/* z-[25]: below the GroupCallOverlay (z-30). */}
       <GlassBar edge="top" fade={!advancedMode && !remoteClient} className="z-[25]">
       {!bare && <RoomHeader
         group={group}
@@ -469,7 +477,7 @@ export function GroupView({ group, inForkPanel = false, bare = false }: { group:
 
       {findOpen && <ChatFindBar threadId={group.threadId} inForkPanel={inForkPanel} onClose={() => setFindOpen(false)} />}
       <ChatErrorBanner message={state.error} onDismiss={() => dispatch({ type: "error", message: null })} />
-      <ChatNotice notice={state.notice} />
+      <ChatNotice notice={state.notice} threadId={group.threadId} />
       <RoomContextWarnings group={group} members={members} />{!remoteClient && !bare && !simpleHeader && <RoomChiefAbsent group={group} />}
 
       {!bare && !group.dm && !remoteClient && state.config && group.defaultResponder.kind === "auto" && !jevRoomRoutingOn(state.config) && (
@@ -506,6 +514,7 @@ export function GroupView({ group, inForkPanel = false, bare = false }: { group:
       <div
         ref={scrollRef}
         className="glass-scroller h-full overflow-x-hidden overflow-y-auto px-4 [overflow-anchor:none]"
+        {...composerDock.cut({ scrollPaddingBottom: composerDock.pad })}
         {...scrollHandlers}
       >
         <div
@@ -545,18 +554,20 @@ export function GroupView({ group, inForkPanel = false, bare = false }: { group:
           ) : hiddenCount > 0 || group.hasMore ? (
             <div ref={topSentinelRef} className="h-2 w-full pointer-events-none" aria-hidden="true" />
           ) : null}
-          <Transcript
-            group={group}
-            members={members}
-            locale={locale} localVoice={localSystemVoiceActive()}
-            messages={windowedMessages}
-            transcript={group.messages}
-            pinnedSignInIds={pinnedSignInIds}
-            emergingId={popping?.id}
-            unreadDividerId={unreadDivider.messageId}
-            unreadDividerFading={unreadDivider.fading}
-            onReply={selectReply}
-          />
+          <TranscriptImageQueueProvider threadId={group.threadId} messages={group.messages}>
+            <Transcript
+              group={group}
+              members={members}
+              locale={locale} localVoice={localSystemVoiceActive()}
+              messages={windowedMessages}
+              transcript={group.messages}
+              pinnedSignInIds={pinnedSignInIds}
+              emergingId={popping?.id}
+              unreadDividerId={unreadDivider.messageId}
+              unreadDividerFading={unreadDivider.fading}
+              onReply={selectReply}
+            />
+          </TranscriptImageQueueProvider>
           {laterCount > 0 && (
             <div className="flex justify-center">
               <button
@@ -580,6 +591,7 @@ export function GroupView({ group, inForkPanel = false, bare = false }: { group:
                 />
               }
               visible={presenceVisible} threadId={group.threadId}
+              stepCount={advancedMode ? live.toolSteps : undefined}
               phrases={activity?.phrases}
               phase={activity?.phase}
               size={activity?.size} hover={activity?.hover} quiet={live.status && "quiet" in live.status ? live.status.quiet : undefined}
@@ -609,10 +621,11 @@ export function GroupView({ group, inForkPanel = false, bare = false }: { group:
       <TranscriptAnnouncer threadKey={transcriptKey} snapshot={announcement} />
 
       {showJumpToLatest && (
-        <JumpToLatestButton onClick={jumpToLatest} style={{ bottom: composerDock.height }} />
+        <JumpToLatestButton onClick={jumpToLatest} style={{ bottom: composerDock.height + 8 }} />
       )}
 
       <div ref={composerDockRef} className="absolute inset-x-0 bottom-0 z-[2] chat-column-dock">
+      <GroupCallOverlay group={group} members={members} />
       <RoomComposer
         key={group.threadId}
         group={group}

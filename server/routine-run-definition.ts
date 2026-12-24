@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { runLane } from "./routine-lanes.ts";
 import { cloneAttachments } from "./routine-attachments.ts";
 import { routineComputer } from "./routine-computer.ts";
 import type { Routine, RoutineInput, RoutineManagerOptions, RoutineRun } from "./routines.ts";
@@ -25,7 +27,7 @@ export function resolveRoutineResultsThread(
 }
 
 export function routineRunDefinition(routine: Routine): Pick<RoutineRun,
-  "routineName" | "prompt" | "durationMinutes" | "timeoutMinutes" | "attachments" | "target" | "groupId" | "botId" | "runOn" | "access" | "deliver" | "sameConversation" | "computer"> {
+  "routineName" | "prompt" | "durationMinutes" | "timeoutMinutes" | "attachments" | "target" | "groupId" | "botId" | "runOn" | "access" | "deliver" | "pushLine" | "sameConversation" | "computer" | "useLentComputer"> {
   return {
     routineName: routine.name,
     prompt: routine.prompt,
@@ -38,8 +40,10 @@ export function routineRunDefinition(routine: Routine): Pick<RoutineRun,
     runOn: routine.runOn ?? "delio",
     access: routine.access,
     deliver: routine.deliver,
+    pushLine: routine.pushLine,
     sameConversation: routine.sameConversation ? true : undefined,
     computer: routineComputer(routine.computer, routine),
+    ...runLent(routine),
   };
 }
 
@@ -63,4 +67,34 @@ export function applyResultsInput(options: RoutineManagerOptions, routine: Routi
     throw Object.assign(new Error("Choose a visible results thread belonging to this bot"), { status: 400 });
   }
   routine.resultsThreadId = value.trim();
+}
+
+/** The opt-in a run carries, read when it is queued while the routine is on: unchecking it clears queued runs, and
+ * turning the routine off cancels them, so the occurrence that uses up a schedule keeps the opt-in it was queued with. */
+export function runLent(routine: Pick<Routine, "target" | "enabled" | "useLentComputer"> | undefined): Pick<RoutineRun, "useLentComputer"> {
+  return { useLentComputer: routine?.target === "bot" && routine.enabled && routine.useLentComputer === true ? true : undefined };
+}
+
+/** The runs of a routine that have not started lose the opt-in the moment it is unchecked; the caller tells their cards. */
+export function clearQueuedLent(runs: RoutineRun[], routineId: string): RoutineRun[] {
+  const cleared = runs.filter((run) => run.routineId === routineId && run.status === "queued" && run.useLentComputer === true);
+  for (const run of cleared) delete run.useLentComputer;
+  return cleared;
+}
+
+export function allocateRun(routine: Routine, scheduledFor: number, manual: boolean, allocations: ResultsThreadAllocation[], sourceThreadId: string | undefined, botId: string, resolve: RoutineManagerOptions["resolveResultsThread"], now: number): RoutineRun {
+    const own = botId === routine.botId, resultsThreadId = own ? resolveRoutineResultsThread(routine, resolve, allocations, now, sourceThreadId) : undefined; // another bot it runs for reports in its own chat, not the routine's results or source chat
+    const run: RoutineRun = {
+      id: randomUUID(),
+      routineId: routine.id,
+      ...routineRunDefinition(routine),
+      botId, ...runLane(routine, botId), scheduledFor,
+      status: "queued",
+      manual,
+      triggerSource: manual ? "manual" : "schedule",
+      sourceThreadId: own ? sourceThreadId : undefined,
+      resultsThreadId,
+      createdAt: now,
+    };
+    return run;
 }

@@ -75,13 +75,24 @@ createInterface({ input: process.stdin }).on("line", (line) => {
 });
 `;
 
+const LIMIT_UPSTREAM = `
+const { createInterface } = require("node:readline");
+const { readFileSync } = require("node:fs");
+const catalog = JSON.parse(readFileSync(process.env.SCRIPT, "utf8"));
+createInterface({ input: process.stdin }).on("line", (line) => {
+  const msg = JSON.parse(line);
+  const result = msg.method === "tools/list" ? catalog : { limit: process.env.OMB_TOOL_LIMIT ?? null };
+  process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result }) + "\\n");
+});
+`;
+
 describe("mcp-gate", () => {
   let scratch: string;
   let gate: ChildProcessWithoutNullStreams | undefined;
   let lines: string[];
   let waiting: Array<(line: string) => void>;
 
-  const start = (reply: unknown, env: Record<string, string> = {}, source = UPSTREAM, args: string[] = []) => {
+  const start = (reply: unknown, env: Record<string, string> = {}, source = UPSTREAM, args: string[] = [], upstreamEnv: Record<string, string> = {}) => {
     const script = join(scratch, "reply.json");
     writeFileSync(script, JSON.stringify(reply));
     const upstreamJs = join(scratch, "upstream.cjs");
@@ -95,7 +106,7 @@ describe("mcp-gate", () => {
         ODB_GATE_UPSTREAM: JSON.stringify({
           command: process.execPath,
           args: [upstreamJs],
-          env: { SCRIPT: script, UPSTREAM_ONLY: "yes" },
+          env: { SCRIPT: script, UPSTREAM_ONLY: "yes", ...upstreamEnv },
         }),
         ...env,
       },
@@ -136,6 +147,35 @@ describe("mcp-gate", () => {
     send({ jsonrpc: "2.0", id: 7, method: "tools/list", params: { cursor } });
     await nextLine();
   };
+
+  describe("its own tool search over a command server", () => {
+    const listed = async () => {
+      send({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} });
+      return (JSON.parse(await nextLine()).result.tools as Array<{ name: string }>).map((tool) => tool.name);
+    };
+    const run = async (id: number, name: string, args: unknown) => {
+      send({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
+      return JSON.parse(await nextLine());
+    };
+
+    it("lists only the search when the turn's menu left the server out, and runs a found tool under its own name and selection", async () => {
+      const record = join(scratch, "records", "shop.json");
+      start({ text: "done" }, { OMB_GATE_BUDGET: "0", OMB_GATE_SEARCH: "always", OMB_GATE_RECORD: record, OMB_GATE_TOOL_SCOPE: JSON.stringify({ allow: ["mcp:shop:read"] }) }, SCOPED_UPSTREAM);
+      expect(await listed()).toEqual(["search_tools", "describe_tool", "call_tool"]);
+      expect(JSON.parse(readFileSync(record, "utf8")).tools.map((tool: { name: string }) => tool.name)).toEqual(["read"]);
+      const found = JSON.parse((await run(2, "search_tools", { query: "read" })).result.content[0].text);
+      expect(found.matches.map((match: { name: string }) => match.name)).toEqual(["read"]);
+      expect(await run(3, "call_tool", { name: "read", arguments: {} })).toMatchObject({ id: 3, result: { content: [{ text: "done" }] } });
+      expect(await run(4, "call_tool", { name: "write", arguments: {} })).toMatchObject({ id: 4, error: { message: expect.stringContaining("Tool selection excludes") } });
+      expect(readFileSync(join(scratch, "reply.json.calls"), "utf8")).toBe("read\n");
+    });
+
+    it("lists a small server whole when nothing asks it to search, and still answers call_tool", async () => {
+      start({ text: "done" }, { OMB_GATE_BUDGET: "0", OMB_GATE_SEARCH: "auto" }, SCOPED_UPSTREAM);
+      expect(await listed()).toEqual(["read", "write"]);
+      expect(await run(2, "call_tool", { name: "write", arguments: {} })).toMatchObject({ id: 2, result: { content: [{ text: "done" }] } });
+    });
+  });
 
   beforeEach(() => {
     scratch = mkdtempSync(join(tmpdir(), "odb-gate-test-"));
@@ -206,6 +246,21 @@ describe("mcp-gate", () => {
     expect(kept.nextOffset).toBe("1");
   });
 
+  it("masks a credential before saving the whole result for the bot to read", async () => {
+    const secret = "sk-ant-api03-AbCdEfGhIjKlMnOpQrSt";
+    const products = Array.from({ length: 300 }, (_, i) => ({ id: `p${i}`, name: `Bar ${i}`, blurb: "x".repeat(300) }));
+    const full = JSON.stringify({ nextOffset: "1", products, header: `Authorization: Bearer ${secret}` });
+    start({ content: [{ type: "text", text: full }] });
+
+    await call("search_products");
+    const spillDir = join(scratch, "spill");
+    const [file] = readdirSync(spillDir);
+    const spilled = readFileSync(join(spillDir, file), "utf8");
+    expect(spilled).not.toContain(secret);
+    expect(spilled).toContain("«redacted");
+    expect(JSON.parse(spilled).products).toHaveLength(300);
+  });
+
   it("trims structuredContent alongside the text it duplicates when an outputSchema is declared", async () => {
     const products = Array.from({ length: 300 }, (_, i) => ({ id: `p${i}`, blurb: "x".repeat(300) }));
     start({
@@ -272,6 +327,49 @@ describe("mcp-gate", () => {
     await nextLine();
     // The upstream started at all, so it read SCRIPT from the env the gate passed through.
     expect(JSON.parse(JSON.stringify(process.env.ODB_GATE_UPSTREAM ?? null))).toBe(null);
+  });
+
+  it("owns the tool count cap instead of the upstream server", async () => {
+    start({ tools: [
+      { name: "read", inputSchema: { type: "object" } },
+      { name: "write", inputSchema: { type: "object" } },
+      { name: "erase", inputSchema: { type: "object" } },
+    ] }, { OMB_TOOL_LIMIT: "1" }, LIMIT_UPSTREAM);
+    send({ jsonrpc: "2.0", id: 7, method: "tools/list", params: {} });
+    const listed = JSON.parse(await nextLine()) as { result: { tools: Array<{ name: string }> } };
+    expect(listed.result.tools.map((tool) => tool.name)).toEqual(["read"]);
+    send({ jsonrpc: "2.0", id: 8, method: "peek" });
+    expect(JSON.parse(await nextLine()).result).toEqual({ limit: null });
+  });
+
+  it("keeps a tool count limit configured on the upstream descriptor", async () => {
+    start({ tools: [] }, {}, LIMIT_UPSTREAM, [], { OMB_TOOL_LIMIT: "2" });
+    send({ jsonrpc: "2.0", id: 9, method: "peek" });
+    expect(JSON.parse(await nextLine()).result).toEqual({ limit: "2" });
+  });
+
+  it("caps with the tighter descriptor limit while forwarding it upstream", async () => {
+    start({ tools: [
+      { name: "read", inputSchema: { type: "object" } },
+      { name: "write", inputSchema: { type: "object" } },
+      { name: "erase", inputSchema: { type: "object" } },
+    ] }, { OMB_TOOL_LIMIT: "3" }, LIMIT_UPSTREAM, [], { OMB_TOOL_LIMIT: "1" });
+    send({ jsonrpc: "2.0", id: 10, method: "tools/list" });
+    const listed = JSON.parse(await nextLine()) as { result: { tools: Array<{ name: string }> } };
+    expect(listed.result.tools.map((tool) => tool.name)).toEqual(["read"]);
+    send({ jsonrpc: "2.0", id: 11, method: "peek" });
+    expect(JSON.parse(await nextLine()).result).toEqual({ limit: "1" });
+  });
+
+  it("keeps query_result when a count cap fills after tool selection", async () => {
+    start({ tools: [
+      { name: "read", inputSchema: { type: "object" } },
+      { name: "write", inputSchema: { type: "object" } },
+      { name: "erase", inputSchema: { type: "object" } },
+    ] }, { OMB_TOOL_LIMIT: "2", OMB_GATE_TOOL_SCOPE: JSON.stringify({ allow: ["mcp:shop:read", "mcp:shop:erase"] }) }, LIMIT_UPSTREAM);
+    send({ jsonrpc: "2.0", id: 12, method: "tools/list" });
+    const listed = JSON.parse(await nextLine()) as { result: { tools: Array<{ name: string }> } };
+    expect(listed.result.tools.map((tool) => tool.name)).toEqual(["read", "query_result"]);
   });
 
   it("spawns an upstream named as a bare command on PATH", async () => {
@@ -392,6 +490,13 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     send({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
     return JSON.parse(await nextLine());
   };
+
+  it("keeps call_tool with query_result under a tool count cap in directory mode", async () => {
+    const scope = { OMB_GATE_TOOL_SCOPE: JSON.stringify({ allow: ["mcp:shop:read"] }), OMB_GATE_BUDGET: "600" };
+    start({}, { ...scope, OMB_GATE_DIRECTORY: "1", OMB_TOOL_LIMIT: "3" }, DIRECTORY_UPSTREAM);
+    send({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+    expect(JSON.parse(await nextLine()).result.tools.map((tool: { name: string }) => tool.name)).toEqual(["search_tools", "call_tool", "query_result"]);
+  });
 
   it("checks call_tool against the tool it runs only when its upstream is the tool directory", async () => {
     const scope = { ODB_GATE_TOOL_SCOPE: JSON.stringify({ allow: ["mcp:shop:read"] }), ODB_GATE_BUDGET: "600" };

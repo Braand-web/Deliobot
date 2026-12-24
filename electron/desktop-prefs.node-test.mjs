@@ -7,25 +7,39 @@ import test from "node:test";
 import vm from "node:vm";
 import { createDesktopPrefs, createDesktopText, DESKTOP_NOTICES, DESKTOP_PORTS, jsonFile, registerDesktopPrefs } from "./desktop-prefs.mjs";
 import { ONBOARDING_CLOUD_HINT, onboardingHints, WELCOME_VERSION } from "./onboarding-record.mjs";
+import { withPlacePage } from "./place-page-test-fixture.mjs";
 
 const require = createRequire(import.meta.url);
 const environments = require("./environments.cjs");
 const localOrigin = require("./local-origin.cjs");
 
-const POPUP = "whats-new-2026-11";
+const POPUP = "whats-new-2026-11", RETIRED = "boat-credit-2026-11", GROK = "grok-move-2026-11", MODELGO = "modelgo-offer-2026-11";
 const NOON = new Date(2026, 9, 16, 12).getTime();
 const LOCAL = "http://127.0.0.1:18799", CLOUD = "https://odb-u-1.fly.dev", VPS = "https://bots.example.test";
 
-test("a record from an older release keeps its ids, and the page reads only the ones on the list", () => {
-  let saved = { seen: [POPUP, "gone-notice"] };
+test("a page on an older release keeps working with the longer list: its own ids record as before, and it never reads the new one", () => {
+  let saved = { seen: [POPUP, GROK, "gone-notice"] };
   const prefs = createDesktopPrefs({ read: () => saved, write: value => { saved = structuredClone(value); } });
-  assert.deepEqual(prefs.seen(), [POPUP]);
-  prefs.markSeen(POPUP);
-  assert.deepEqual(saved.seen, [POPUP, "gone-notice"], "marking a seen id again writes nothing new");
+  assert.deepEqual(prefs.seen(), [POPUP, GROK]);
+  prefs.markSeen(MODELGO);
+  assert.deepEqual(saved.seen, [POPUP, GROK, MODELGO], "the new id is kept beside the ones an older page records");
+  assert.ok(prefs.seen().includes(MODELGO) && prefs.seen().includes(POPUP), "the lookups an older page makes");
 });
 
-test("What's new is the notice a page can record; seen and analytics survive a restart; a broken record never stops the app", () => {
-  assert.deepEqual([...DESKTOP_NOTICES], [POPUP]);
+test("a retired notice stays recordable: a desktop that closed the card still tells a Cloud on an older version it was seen, so the card never comes back there", () => {
+  let saved = { seen: [POPUP, RETIRED] };
+  const prefs = createDesktopPrefs({ read: () => saved, write: value => { saved = structuredClone(value); } });
+  assert.deepEqual(prefs.seen(), [POPUP, RETIRED], "kept across the update that removed the card");
+  prefs.markSeen(GROK);
+  assert.deepEqual(saved.seen, [POPUP, RETIRED, GROK], "and through later writes");
+  let fresh = { seen: [] };
+  const other = createDesktopPrefs({ read: () => fresh, write: value => { fresh = structuredClone(value); } });
+  other.markSeen(RETIRED);
+  assert.deepEqual(fresh.seen, [RETIRED], "an older page that closes it now is remembered too");
+});
+
+test("What's new and the Grok Bot move are the notices a page can record; seen and analytics survive a restart; a broken record never stops the app", () => {
+  assert.deepEqual([...DESKTOP_NOTICES], [POPUP, RETIRED, GROK, MODELGO, "teams-2026-11b", "whats-new-2026-11b", "whats-new-2026-11c", "modelgo-offer-2026-12", "cloud-offer-2026-12", "whats-new-2026-12", "adplug-offer-2026-12", "hindsight-offer-2026-12"]);
   let saved = null;
   const writes = [];
   const prefs = createDesktopPrefs({ read: () => saved, write: value => { writes.push(value); saved = structuredClone(value); } });
@@ -34,9 +48,11 @@ test("What's new is the notice a page can record; seen and analytics survive a r
   assert.equal(writes.length, 0, "nothing a page names outside the list is written");
   prefs.markSeen(POPUP); prefs.markSeen(POPUP);
   assert.deepEqual(prefs.seen(), [POPUP]); assert.equal(writes.length, 1);
+  prefs.markSeen(GROK);
+  assert.deepEqual(prefs.seen(), [POPUP, GROK]); assert.equal(writes.length, 2);
   prefs.setAnalytics(false);
   const restarted = createDesktopPrefs({ read: () => saved, write: value => { saved = value; } });
-  assert.deepEqual(restarted.seen(), [POPUP]); assert.equal(restarted.analytics(), false);
+  assert.deepEqual(restarted.seen(), [POPUP, GROK]); assert.equal(restarted.analytics(), false);
   restarted.setAnalytics("yes"); assert.equal(restarted.analytics(), false, "only true turns it on");
   restarted.setAnalytics(true); assert.equal(restarted.analytics(), true);
 
@@ -50,6 +66,33 @@ test("What's new is the notice a page can record; seen and analytics survive a r
     assert.equal(prefs.analytics(), null, JSON.stringify(record));
     assert.ok(prefs.seen().every(id => id === POPUP), JSON.stringify(record));
   }
+});
+
+test("an announcement card's mark and the last sponsor day are kept beside the fixed notices, the newest few only", () => {
+  let saved = { seen: [POPUP] };
+  const prefs = createDesktopPrefs({ read: () => saved, write: value => { saved = structuredClone(value); } });
+  prefs.markSeen("announcement:phone-app"); prefs.markSeen("announcement:phone-app");
+  prefs.markSeen("announcement-sponsor:2026-11-01"); prefs.markSeen("announcement-sponsor:2026-12-01");
+  assert.deepEqual(prefs.seen(), [POPUP, "announcement:phone-app", "announcement-sponsor:2026-12-01"], "one sponsor day: the latest");
+  for (const id of ["announcement:", "announcement:Bad Id", "announcement:x", `announcement:${"x".repeat(41)}`, "announcement-sponsor:soon", "announcement:../../x"]) prefs.markSeen(id);
+  assert.deepEqual(prefs.seen(), [POPUP, "announcement:phone-app", "announcement-sponsor:2026-12-01"], "nothing outside the two shapes is kept");
+  for (let index = 0; index < 45; index++) prefs.markSeen(`announcement:card-${index}`);
+  const marks = prefs.seen().filter(id => id.startsWith("announcement:"));
+  assert.equal(marks.length, 40); assert.equal(marks.at(-1), "announcement:card-44"); assert.ok(prefs.seen().includes(POPUP));
+  const restarted = createDesktopPrefs({ read: () => saved, write: () => {} });
+  assert.deepEqual(restarted.seen(), prefs.seen(), "survives a restart");
+});
+
+test("the Teams What's new is one the desktop keeps, and of when Announcements was last opened only the newest", () => {
+  let saved = { seen: [POPUP] };
+  const prefs = createDesktopPrefs({ read: () => saved, write: value => { saved = structuredClone(value); } });
+  prefs.markSeen("teams-2026-11b");
+  prefs.markSeen("announcements-read-1763380800000"); prefs.markSeen("announcements-read-1763467200000"); prefs.markSeen("announcements-read-1763300000000");
+  assert.deepEqual(prefs.seen(), [POPUP, "teams-2026-11b", "announcements-read-1763467200000"]);
+  for (const id of ["announcements-read-", "announcements-read-x", `announcements-read-${"9".repeat(17)}`, "announcements-read-1:2"]) prefs.markSeen(id);
+  assert.deepEqual(prefs.seen(), [POPUP, "teams-2026-11b", "announcements-read-1763467200000"], "nothing else of that shape");
+  prefs.markSeen("announcement:phone-app");
+  assert.deepEqual(createDesktopPrefs({ read: () => saved, write: () => {} }).seen(), [POPUP, "teams-2026-11b", "announcement:phone-app", "announcements-read-1763467200000"], "survives a restart");
 });
 
 test("a write that fails leaves the last whole record on disk, analytics opt-out included", () => {
@@ -152,7 +195,7 @@ test("the analytics switch is This computer's page's to set; a server's page in 
   assert.equal(broken.read("local"), null);
 });
 
-test("the analytics id is made once, kept across restarts, and deleted with its day when the switch goes off", () => {
+test("the analytics id is made once, kept across restarts, and deleted when the switch goes off; the check-in's id and day stay", () => {
   let saved = null;
   const open = () => createDesktopPrefs({ read: () => saved, write: value => { saved = structuredClone(value); } });
   const first = open();
@@ -161,27 +204,32 @@ test("the analytics id is made once, kept across restarts, and deleted with its 
   assert.match(id, /^[A-Za-z0-9_-]{32}$/);
   assert.equal(first.analyticsId(), id);
   assert.notEqual(id, first.installId(), "never the id the product-updates question knows this computer by");
+  const checkin = first.checkinId();
+  assert.notEqual(checkin, id, "the check-in has an id of its own");
   first.setActiveDay("2026-11-29"); first.setActiveDay("not a day");
   assert.equal(open().analyticsId(), id, "the same after a restart");
-  assert.equal(open().activeDay(), "2026-11-29");
+  assert.deepEqual([open().checkinId(), open().activeDay()], [checkin, "2026-11-29"]);
   first.setAnalytics(true);
   assert.equal(open().analyticsId(), id, "turning it on keeps the id");
 
   first.setAnalytics(false);
-  assert.deepEqual([saved.analytics, "analyticsId" in saved, "activeDay" in saved], [false, false, false], "deleted from the file");
+  assert.deepEqual([saved.analytics, "analyticsId" in saved, saved.checkinId, saved.activeDay], [false, false, checkin, "2026-11-29"], "only the analytics id is deleted");
   assert.equal(typeof saved.installId, "string", "nothing else is touched");
-  for (const prefs of [first, open()]) {
-    assert.equal(prefs.analyticsId(), null); assert.equal(prefs.activeDay(), null);
-    prefs.setActiveDay("2026-11-30");
-  }
-  assert.deepEqual(["analyticsId" in saved, "activeDay" in saved], [false, false], "none is made while it is off");
-  saved = { analytics: false, analyticsId: id, activeDay: "2026-11-29" };
-  assert.deepEqual([open().analyticsId(), open().activeDay()], [null, null], "a file that still names one is not believed");
+  for (const prefs of [first, open()]) assert.equal(prefs.analyticsId(), null);
+  assert.equal("analyticsId" in saved, false, "none is made while it is off");
+  saved = { analytics: false, analyticsId: id };
+  assert.equal(open().analyticsId(), null, "a file that still names one is not believed");
 
   saved = { analytics: false };
   const again = open();
   again.setAnalytics(true);
   assert.notEqual(again.analyticsId(), id, "on again is a new id");
+
+  saved = { checkinId: checkin, activeDay: "2026-11-29", language: "de" };
+  const off = open();
+  off.forgetCheckin();
+  assert.deepEqual(saved, { seen: [], language: "de" }, "the check-in turned off deletes its id and its day");
+  assert.notEqual(off.checkinId(), checkin, "on again is a new id");
 });
 
 test("only this computer's own page is told the analytics id; none is made for another page, with the switch off or in a silenced run", async () => {
@@ -390,7 +438,7 @@ test("production wiring: main answers this computer's page, My Cloud's own page 
     process: { platform: "win32" }, windowFrameMade: false, broadcastDesktopCapabilities: async () => { broadcasts++; },
     // main's own: a failed switch shows its dialog and resolves.
     workspaceMenuAction: async action => { try { await action(); } catch { calls.push("dialog"); } },
-  });
+  }); withPlacePage(context);
   vm.runInContext(main.slice(start, end), context);
   assert.equal(options.prefs, context.nativeText.prefs, "the record main read before the tray and the startup screen");
   assert.match(main, /const nativeText = createDesktopText\(app\), nativeT = nativeText\.t;/);
@@ -414,9 +462,9 @@ test("production wiring: main answers this computer's page, My Cloud's own page 
   options.onShown("de", {}); options.onShown("de", contents); options.onShown("en", contents);
   assert.deepEqual(calls.slice(6), [["shown", "de"], "relabel", "talk relabel", ["shown", "en"]], "only the window's own page leads main's words, and only a change redraws them");
   const navigate = main.slice(main.indexOf("function navigateMainWindow(url, keepingRecovery = false) {"), main.indexOf("\n}\n", main.indexOf("function navigateMainWindow(url, keepingRecovery = false) {")) + 3);
-  const load = vm.runInNewContext(`${navigate}; navigateMainWindow`, { homeWindow: { cancel: () => {} }, mainWindow: { isDestroyed: () => false, loadURL: async url => { if (url.endsWith("fail")) throw new Error("ERR_CONNECTION_REFUSED"); } } });
+  const load = vm.runInNewContext(`${navigate}; navigateMainWindow`, withPlacePage({ homeWindow: { cancel: () => {} }, mainWindow: { isDestroyed: () => false, webContents: { loadURL: async url => { if (url.endsWith("fail")) throw new Error("ERR_CONNECTION_REFUSED"); } } } }));
   assert.equal(await load(`${LOCAL}/ok`), true); assert.equal(await load(`${LOCAL}/fail`), false, "a failed load answers false, never throws");
-  assert.equal(await vm.runInNewContext(`${navigate}; navigateMainWindow`, { homeWindow: { cancel: () => {} }, mainWindow: null })(`${LOCAL}/`), false, "no window");
+  assert.equal(await vm.runInNewContext(`${navigate}; navigateMainWindow`, withPlacePage({ homeWindow: { cancel: () => {} }, mainWindow: null }))(`${LOCAL}/`), false, "no window");
 });
 
 test("the window's rail of places is shown until the person hides it, and the choice survives a restart", () => {

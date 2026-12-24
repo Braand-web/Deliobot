@@ -5,8 +5,9 @@ import { FEEDBACK_URL, HELP_CENTER_URL, desktopAppVersion, openExternalLink } fr
 import { t } from "@/lib/i18n";
 import { useStoreDispatch } from "@/state/store-select";
 import { AboutDialog } from "../../AboutDialog";
-import { AnalyticsRow } from "../../AnalyticsRow";
-import { ChatWidthRow, FontRow, SidebarToolsLayoutRow, UsageIndicatorRow } from "../../AppearanceSelectRows";
+import { askUpdateAllWhenShown } from "../../devices/UpdateAll";
+import { DailyCheckinRow, OffTheGridRow, UsageDataRow } from "../../PrivacyRows";
+import { ChatTextSizeRow, ChatWidthRow, FontRow, SidebarToolsLayoutRow, UsageIndicatorRow } from "../../AppearanceSelectRows";
 import {
   ColorUserBubblesRow, FollowUpRow, LanguageRow, PinnedCirclesRow, ReplayTourRow, SendKeyRow, ShowThreadsRow,
   FeatureSwitchRow, ToolCallsRow, UniversalPinsRow, UpdatesRow, AutoUpdatesRow,
@@ -18,14 +19,15 @@ import { CustomThemesSettings } from "../../CustomThemesSettings";
 import { DiagnosticsRow } from "../../DiagnosticsRow";
 import { NotificationRows } from "../../NotificationSettingsRows";
 import { OpenAtLoginRow } from "../../OpenAtLoginRow";
+import { PointAndAskRow } from "../../PointAndAskRow";
 import { PinnedPanelsSettings } from "../../PinnedPanelsSettings";
 import { RemoteComputerSection } from "../../RemoteComputerSection";
 import { SettingRow, SettingsGroup, SettingsLinkRow, SettingsRows, Switch } from "../../SettingsPrimitives";
 import { SkinPicker } from "../../SkinPicker";
 import { TalkShortcutRow } from "../../TalkShortcutRow";
-import { useSkinChoice, ThemeRow } from "../../ThemeRow";
+import { skinName, useSkinChoice, ThemeRow } from "../../ThemeRow";
 import { WindowFrameRow } from "../../WindowFrameRow";
-import { resolveSkin, SKINS } from "@/lib/skins";
+import { resolveSkin } from "@/lib/skins";
 import { versionLine } from "../settings-context";
 import { useSettingsShell } from "../settings-shell";
 import { PlaceBadge } from "../SettingsNav";
@@ -53,6 +55,8 @@ export function AppPage() {
             : ctx.home || ctx.client ? <SettingRow title={appVersionLine} subtitle={t("settings.updates.fromPackage")}>{null}</SettingRow>
               : <InertRow title={appVersionLine} reason={t("settings.inert.checkFromHere", { place: computer.name })}
                 control={<button type="button" className="ui-button" tabIndex={-1}>{t("settings.updates.check")}</button>} />}
+          {window.odb?.updateAll && desk && <SettingsLinkRow title={t("devicesPage.updateAll.button")}
+            onClick={() => { askUpdateAllWhenShown(); dispatch({ type: "toggleAppSettings", open: true, section: "devices" }); }} />}
         </SettingsRows>
       </SettingsGroup>
     )}
@@ -62,6 +66,7 @@ export function AppPage() {
         <SettingsRows selectWidth={208}>
           <LanguageRow simple />
           <NotificationRows simple />
+          <PointAndAskRow />
         </SettingsRows>
       </SettingsGroup>
     )}
@@ -73,11 +78,11 @@ export function AppPage() {
     <SettingsGroup label={t("sidebar.menu.helpShort")} block="help">
       <SettingsRows>
         <SettingsLinkRow title={t("sidebar.menu.help")} external onClick={() => void openExternalLink(HELP_CENTER_URL)} />
-        {/* Simple keeps the Help card short: feedback, shortcuts and the tour are in the outer menu's Help too. */}
+        {/* Simple keeps the Help card short (feedback and shortcuts are in the outer menu's Help too), with the file for support. */}
         {ctx.advanced && <SettingsLinkRow title={t("sidebar.menu.feedback")} external onClick={() => void openExternalLink(FEEDBACK_URL)} />}
         {ctx.advanced && <SettingsLinkRow title={t("sidebar.menu.shortcuts")} onClick={() => { dispatch({ type: "toggleAppSettings", open: false }); dispatch({ type: "toggleShortcuts", open: true }); }} />}
-        {!ctx.client && <ReplayTourRow />}
-        {desk && ctx.advanced && (window.odb?.exportDiagnostics ? <DiagnosticsRow simple /> : <InertRow title={t("settings.app.diagnostics")}
+        {ctx.advanced && !ctx.client && <ReplayTourRow />}
+        {desk && (window.odb?.exportDiagnostics ? <DiagnosticsRow simple /> : ctx.advanced && <InertRow title={t("settings.app.diagnostics")}
           control={<button type="button" className="ui-button" tabIndex={-1}>{t("settings.diagnostics.export")}</button>} />)}
         <div data-settings-block="about" className="contents">
           <SettingsLinkRow title={t("settings.app.about", { app: productName() })} onClick={() => setAbout(true)} />
@@ -93,6 +98,7 @@ export function AppPage() {
 function PlacesFromHere() {
   const { place, ctx } = useSettingsShell();
   const others = useOtherPlaces("app");
+  const computer = useSwitchToComputer();
   const workspaces = window.odb?.workspaces;
   const lend = window.odb?.lendComputer;
   const choose = lend?.choose;
@@ -105,6 +111,9 @@ function PlacesFromHere() {
         </SettingRow>
         {/* On a server's own page: the same switch its row has on This computer's page. */}
         {lend && <LendComputerSwitch id={null} className="mx-4 mb-3 ms-[60px]" onChoose={choose && (() => void choose(null).catch(() => {}))} />}
+        {/* Make … my home is This computer's to start: it moves that computer's bots here. */}
+        {place.kind === "server" && !ctx.home && !window.odb?.app?.ownHomePage && computer.open && <SettingsLinkRow title={t("rail.makeHome", { name: place.name })} leading={<span aria-hidden="true" />}
+          value={t("settings.account.onPlace", { place: computer.name })} external onClick={computer.open} data={{ "data-make-home-elsewhere": "" }} />}
         {others.map((other) => (
           <SettingRow key={other.key} title={other.name} leading={<PlaceBadge place={{ kind: other.kind === "computer" ? "computer" : "cloud", name: other.name, color: other.color }} size={24} />}
             subtitle={other.kind === "computer" ? t("servers.localHint") : undefined}>
@@ -130,26 +139,30 @@ export function GeneralPage() {
         <SendKeyRow simple />
         <FollowUpRow simple />
         {window.odb?.talkShortcut ? <TalkShortcutRow /> : elsewhere(window.odb?.talkShortcut, ctx) && ctx.cloud ? <InertRow title={t("settings.search.talk")} control={<span className="text-[13px] leading-5 text-ink-secondary">{t("settings.general.talkOff")}</span>} /> : null}
+        <PointAndAskRow />
       </SettingsRows>
     </SettingsGroup></AdvancedPagePart>
     <AdvancedPagePart anchor="notifications"><SettingsGroup label={t("notifications.title")} block="notifications"
       footnote={!ctx.client && <>{t("settings.general.awayEmails")}{" "}<button type="button" className="cursor-pointer text-accent-text hover:underline" onClick={() => go("bots", "about-you")}>{`${place.name} › ${t("settings.page.bots")}`}</button></>}>
-      <SettingsRows><NotificationRows simple /></SettingsRows>
+      <SettingsRows><NotificationRows simple advanced /></SettingsRows>
     </SettingsGroup></AdvancedPagePart>
     {ctx.desktop && !ctx.client && (
       <AdvancedPagePart anchor="startup"><SettingsGroup label={t("settings.general.startup")} block="startup">
         <SettingsRows>{window.odb?.openAtLogin ? <OpenAtLoginRow simple /> : <InertRow title={t("settings.openAtLogin.title")} control={<Switch checked={false} tabIndex={-1} aria-label={t("settings.openAtLogin.title")} />} />}</SettingsRows>
       </SettingsGroup></AdvancedPagePart>
     )}
-    <AdvancedPagePart anchor="privacy"><SettingsGroup label={t("settings.general.privacy")} block="privacy">
-      <SettingsRows><AnalyticsRow simple /></SettingsRows>
-    </SettingsGroup></AdvancedPagePart>
   </>;
+}
+
+export function PrivacyPage() {
+  return <SettingsGroup label={t("settings.general.privacy")} block="privacy">
+    <SettingsRows><OffTheGridRow /><UsageDataRow /><DailyCheckinRow /></SettingsRows>
+  </SettingsGroup>;
 }
 
 function ThemePickerRow({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const choice = useSkinChoice();
-  const current = SKINS.find((skin) => skin.id === resolveSkin(choice))?.name;
+  const current = skinName(resolveSkin(choice));
   return (
     <SettingRow title={t("settings.theme.title")} subtitle={choice === "system" ? t("settings.simple.themes.followHint") : current}>
       <button type="button" className="ui-button" aria-expanded={open} data-settings-themes="" onClick={onToggle}>{t(open ? "settings.appearance.hideThemes" : "settings.simple.themes.browse")}</button>
@@ -181,10 +194,11 @@ export function AppearancePage() {
         {!ctx.client && <FeatureSwitchRow feature="agentsToolBridge" />}
         {ctx.advanced && <ChatWidthRow />}
         {ctx.advanced && <FontRow />}
+        <ChatTextSizeRow />
         {ctx.advanced && <UsageIndicatorRow />}
       </SettingsRows>
     </SettingsGroup>
-    {/* Simple keeps the Look card and Tool calls; the window's layout is Advanced. */}
+    {/* The window's layout controls are Advanced. */}
     <AdvancedSection anchor="appearance"><SettingsGroup label={t("settings.appearance.layout")} block="appearance">
       <SettingsRows>
         <ChromeRailRow />

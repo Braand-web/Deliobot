@@ -1,6 +1,7 @@
 import { SKIN_IDS } from "../../shared/app-settings-ids";
 import { paintAuroraField } from "./aurora-field";
 import { syncBrowserChrome } from "./browser-chrome";
+import { landLookAtOnce } from "./look-change";
 import { hasPriorRun } from "./prior-run";
 import { windowPrefChanged } from "./window-pref-changes";
 
@@ -26,12 +27,16 @@ export const SKINS: readonly Skin[] = [
   { id: "pop", name: "Pop", tagline: "Cream paper, thick ink outlines, hard shadows. Chunky and cheerful." },
   { id: "halloween", name: "Halloween", tagline: "Plum after dark, lit in pumpkin orange. Bats optional." },
   { id: "diwali", name: "Diwali", tagline: "Indigo night, lit in marigold and diya gold. Fireworks optional." },
+  { id: "christmas", name: "Christmas", tagline: "A snowy pine night, lit in berry red. Santa's sleigh optional." },
+  { id: "christmas-day", name: "Christmas Day", tagline: "Fresh snow under white peaks, in berry red. Santa's sled run optional." },
   { id: "sahara", name: "Sahara", tagline: "Warm sand by day, lit in terracotta." },
   { id: "abyss", name: "Abyss", tagline: "Deep-sea navy, lit in cyan." },
   { id: "sakura", name: "Sakura", tagline: "Blush paper with a deep rose accent." },
   { id: "cobalt", name: "Cobalt", tagline: "Crisp white and deep black, lit in electric cobalt. Serif titles." },
   { id: "sky", name: "Sky", tagline: "Soft near-white under a sky-blue glow. Rounded and airy." },
   { id: "aurora", name: "Aurora", tagline: "Near-black, crossed by a band of green light. Glass on top." },
+  { id: "classic-daylight", name: "Classic Daylight", tagline: "Daylight in its earlier colours. Neutral greys and softer ink." },
+  { id: "classic-midnight", name: "Classic Midnight", tagline: "Midnight in its earlier colours. A darker page." },
 ];
 
 /** "system" follows the OS between the light and dark skins below; anything else pins one skin. */
@@ -99,8 +104,14 @@ export function subscribeSkin(listener: () => void): () => void {
   };
 }
 
-function paintSkin(id: SkinId): void {
+function changeSkin(id: SkinId): void {
+  if (document.documentElement.dataset.skin === id) return;
+  landLookAtOnce();
   document.documentElement.dataset.skin = id;
+}
+
+function paintSkin(id: SkinId): void {
+  changeSkin(id);
   if (id === "aurora") paintAuroraField();
   syncBrowserChrome();
   for (const listener of listeners) listener();
@@ -130,7 +141,7 @@ function followSystem(follow: boolean): void {
  * wearing the skin of the page beside it). */
 export function wearSkin(value: unknown): void {
   if (!isSkinId(value)) return;
-  document.documentElement.dataset.skin = value;
+  changeSkin(value);
   syncBrowserChrome();
   for (const listener of listeners) listener();
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DesktopWorkspaceSwitcher } from "../components/DesktopWorkspaceSwitcher";
 import { productName } from "../lib/brand";
 
@@ -117,13 +117,24 @@ export function PairPage({ initialCode, initialEmail = null, reason }: { initial
   const [otp, setOtp] = useState("");
   const [sent, setSent] = useState(false);
   const [opening, setOpening] = useState(() => pairsAutomatically(initialCode));
+  const [joined, setJoined] = useState<{ to: string; name: string } | null>(null);
+  const described = useRef<Promise<EnvironmentDescriptor | null> | null>(null);
+  // Signed in to a computer of the person's own: a moment to say what changed, then the place itself (Open now goes at
+  // once). A Cloud, a team's or a server that doesn't say what it is opens at once, as before.
+  const finish = async () => {
+    const next = pairedDestination(location.search);
+    const known = await Promise.race([described.current ?? Promise.resolve(null), new Promise<null>((resolve) => setTimeout(() => resolve(null), DESCRIBED_WAIT_MS))]);
+    if (!ownComputer(known)) { location.replace(next); return; }
+    setJoined({ to: next, name: known.label });
+    setTimeout(() => location.replace(next), JOINED_MS);
+  };
 
   useEffect(() => {
     if (!opening || !initialCode) return;
     let active = true;
     void pairWithCode({ code: initialCode, label, attemptId }).then((result) => {
       if (!active) return;
-      if (result.ok) { location.replace(pairedDestination(location.search)); return; }
+      if (result.ok) { void finish(); return; }
       setOpening(false);
       setError(result.error);
     });
@@ -132,13 +143,15 @@ export function PairPage({ initialCode, initialEmail = null, reason }: { initial
   }, []);
 
   useEffect(() => {
-    void serverFetch("/.well-known/opendeliobot/environment")
+    described.current = serverFetch("/.well-known/opendeliobot/environment")
       .then((r) => (r.ok ? r.json() : null))
       .then((d: EnvironmentDescriptor | null) => {
         setEnvironment(d);
+        return d;
       })
       .catch(() => {
         setEnvironment(null);
+        return null;
       });
     void readSessionState().then(setSession);
   }, []);
@@ -158,7 +171,7 @@ export function PairPage({ initialCode, initialEmail = null, reason }: { initial
     const result = await pairWithCode({ code, label, attemptId });
     setBusy(false);
     if (result.ok) {
-      location.replace(pairedDestination(location.search));
+      await finish();
       return;
     }
     setError(result.error);
@@ -196,7 +209,7 @@ export function PairPage({ initialCode, initialEmail = null, reason }: { initial
         ) : <>
         <h1 className="text-[20px] font-semibold">{pairTitle(environment, mode)}</h1>
         <p className="mt-1.5 text-[14px] leading-relaxed text-ink-secondary">
-          {environment && !cloudHome ? `${t("pair.version", { version: environment.version, platform: environment.platform })} ` : ""}
+          {environment?.platform && !cloudHome ? `${t("pair.version", { version: environment.version, platform: environment.platform })} ` : ""}
           {pairIntro({ mode, sent, email, cloudHome })}
         </p>
         {reasonWorthShowing(reason) && !connected ? <p className="mt-3 text-[13px] text-ink-secondary">{reasonWorthShowing(reason)}</p> : null}
@@ -206,7 +219,7 @@ export function PairPage({ initialCode, initialEmail = null, reason }: { initial
           <p className="text-[13px] text-ink-secondary">{t("pair.team.openHint")}</p>
         </div> : null}
         </>}
-        {opening ? null : connected ? (
+        {opening || joined !== null ? null : connected ? (
           <p className="mt-4 text-[14px]">
             {t("pair.alreadyConnected")}{" "}
             <a href="/" className="text-accent underline">
@@ -319,7 +332,7 @@ export function PairPage({ initialCode, initialEmail = null, reason }: { initial
         )}
         {back && !opening ? (
           <button type="button" data-pair-this-computer onClick={() => void back().catch(() => {})} className="ui-button ui-button-md mt-5 w-full">
-            {t("pair.backTo", { place: t("place.local") })}
+            {t("pair.backTo", { place: t("rail.thisComputer") })}
           </button>
         ) : null}
       </div>

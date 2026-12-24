@@ -102,9 +102,17 @@ async function screenCalls(server: AgentsIntegration, count: number): Promise<Ar
  * gate; `approve` asks through Claude's permission-prompt tool (`replyIfDenied` otherwise);
  * `screenCalls` calls the mounted computer that many times; `echoSteered` ends a scripted reply with what
  * `steered` says was sent into the turn while it ran. */
+/** `sdk`: a process run by the Claude Agent SDK, whose question tool is an in-process server reached through the SDK and
+ * whose approvals go to the SDK's permission callback. */
+export interface RoomAgentSdk {
+  sdkServers: readonly string[];
+  sdkToolCall(server: string, name: string, args: Record<string, unknown>): Promise<{ ok: boolean; content: unknown }>;
+  askPermission?(ask: { tool_name: string; input: Record<string, unknown> }): Promise<{ behavior?: string; message?: string }>;
+}
+
 export async function runRoomHandoffAgent(argv: string[], planPath: string, prompt?: unknown,
   launch?: { integration: AgentsIntegration; system: string; evidence?: Record<string, unknown> },
-  progress?: (text: string) => void, steered: () => readonly string[] = () => []): Promise<string> {
+  progress?: (text: string) => void, steered: () => readonly string[] = () => [], sdk?: RoomAgentSdk): Promise<string> {
   const arg = (flag: string) => argv[argv.indexOf(flag) + 1];
   const mounted = launch ? [] : Object.values(JSON.parse(readAtLaunch(arg("--mcp-config"))).mcpServers as Record<string, AgentsIntegration>);
   // With a tool selection every server sits behind the gate, which names its upstream in ODB_GATE_UPSTREAM.
@@ -205,14 +213,19 @@ export async function runRoomHandoffAgent(argv: string[], planPath: string, prom
       evidence.push(await call("tools/list"));
       evidence.push(await call("tools/call", { name: "list_room_targets", arguments: {} }));
       // `server` names another server the turn mounted ("browser", or a person's own MCP server); `capture` { name: regex }
-      // keeps the first group of the result for later steps' `{{name}}`; `delayMs` waits that long before the step.
+      // keeps the first group of the result for later steps' `{{name}}`; `delayMs` waits that long before the step, and
+      // `gateFile` until that file exists.
       const captured: Record<string, string> = {};
       for (const step of steps) {
         if (typeof step.delayMs === "number") await new Promise((resolve) => setTimeout(resolve, step.delayMs));
-        const server = step.server ? (launch ? undefined : JSON.parse(readAtLaunch(arg("--mcp-config"))).mcpServers?.[step.server] as AgentsIntegration | undefined) : undefined;
-        if (step.server && !server) throw new Error(`A scripted ${step.server} step needs that server mounted for the turn`);
+        while (typeof step.gateFile === "string" && !existsSync(step.gateFile)) await new Promise((resolve) => setTimeout(resolve, 10));
+        const inProcess = step.server !== undefined && sdk?.sdkServers.includes(step.server) === true;
+        const server = step.server && !inProcess ? (launch ? undefined : JSON.parse(readAtLaunch(arg("--mcp-config"))).mcpServers?.[step.server] as AgentsIntegration | undefined) : undefined;
+        if (step.server && !server && !inProcess) throw new Error(`A scripted ${step.server} step needs that server mounted for the turn`);
         const args = withCaptured(step.arguments, captured);
-        const response = server ? await serverToolCall(server, step.tool, args) : await call("tools/call", { name: step.tool ?? "coordinate_bots", arguments: args });
+        const response = inProcess
+          ? await sdk!.sdkToolCall(step.server, step.tool, args as Record<string, unknown>).then((reply) => ({ result: { content: reply.content, ...(reply.ok ? {} : { isError: true }) } }))
+          : server ? await serverToolCall(server, step.tool, args) : await call("tools/call", { name: step.tool ?? "coordinate_bots", arguments: args });
         evidence.push({ step, response });
         if (Boolean(response.error || response.result?.isError) !== Boolean(step.expectError)) throw new Error(`Unexpected tool outcome: ${JSON.stringify(response)}`);
         for (const [name, pattern] of Object.entries((step.capture ?? {}) as Record<string, string>)) {
@@ -226,8 +239,13 @@ export async function runRoomHandoffAgent(argv: string[], planPath: string, prom
       if (plan.gateFile || plan.approve || plan.screenCalls) clearTimeout(timer);
       const mounted = launch ? {} : JSON.parse(readAtLaunch(arg("--mcp-config"))).mcpServers as Record<string, AgentsIntegration>;
       if (plan.approve) {
-        if (!mounted.odb || !argv.includes("--permission-prompt-tool")) throw new Error("A scripted approval needs Claude's permission-prompt tool");
-        approval = await askPermission(mounted.odb, plan.approve);
+        if (sdk?.askPermission) {
+          const answer = await sdk.askPermission(plan.approve);
+          approval = { behavior: String(answer.behavior ?? "unparsed"), ...(typeof answer.message === "string" ? { message: answer.message } : {}) };
+        } else {
+          if (!mounted.odb || !argv.includes("--permission-prompt-tool")) throw new Error("A scripted approval needs Claude's permission-prompt tool");
+          approval = await askPermission(mounted.odb, plan.approve);
+        }
       }
       if (plan.screenCalls) {
         if (!mounted.computer?.env?.ODB_CONTROL_URL) throw new Error("Scripted screen calls need a mounted computer");

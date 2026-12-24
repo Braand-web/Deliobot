@@ -25,6 +25,8 @@ const WAV = Buffer.from("RIFF....WAVEfmt ");
 let modelsFail = false;
 let modelsDrop = false;
 let audioVoicesFail = false;
+let oversizedAudio = false;
+const OVERSIZED_AUDIO = Buffer.alloc(8 * 1024 * 1024 + 1);
 let stubBase = "";
 // The streamed-response case: the first chunk goes out at once, the rest only when the test releases them.
 let speakStreamed: { first: Buffer; rest: Buffer; release: Promise<void> } | null = null;
@@ -81,7 +83,7 @@ beforeAll(async () => {
           return;
         }
         res.writeHead(200, { "content-type": "audio/mpeg" });
-        return res.end(MP3);
+        return res.end(oversizedAudio ? OVERSIZED_AUDIO : MP3);
       }
       if (path === `/model/${FISH_LONG_TAIL}`) {
         return send(200, { _id: FISH_LONG_TAIL, type: "tts", state: "trained", title: "Calm Narrator", description: "British" });
@@ -138,7 +140,7 @@ beforeAll(async () => {
       }
       if (path === "/v1/audio/speech") {
         res.writeHead(200, { "content-type": "audio/wav" });
-        return res.end(WAV);
+        return res.end(oversizedAudio ? OVERSIZED_AUDIO : WAV);
       }
       if (path === "/v1/audio/voices") {
         if (audioVoicesFail) return send(404, { detail: "no audio voices route" });
@@ -337,6 +339,19 @@ describe("ElevenLabs", () => {
     refuse = null;
     expect(message).toContain("exceeded your quota");
   });
+
+  it("refuses audio past the shared speech cap instead of holding it in memory", async () => {
+    refuse = null;
+    oversizedAudio = true;
+    try {
+      const { speak } = await voice();
+      let error: Error | null = null;
+      try { await speak(cfg(ready), "hi"); } catch (e) { error = e as Error; }
+      expect(error?.message ?? "audio came back without an error").toMatch(/larger than 8 MB/);
+    } finally {
+      oversizedAudio = false;
+    }
+  });
 });
 
 describe("Fish Audio", () => {
@@ -458,12 +473,14 @@ describe("Fish Audio", () => {
   it("speaks with the saved Fish model and reports it to settings", async () => {
     seen.length = 0;
     const { describeVoice, speak } = await voice();
-    const free = cfg({ ...ready, fishModel: "s2.1-pro-free" });
-    expect(describeVoice(free)).toMatchObject({ provider: "fish", fishModel: "s2.1-pro-free" });
-    await speak(free, "hello there");
-    expect(seen.at(-1)!.headers.model).toBe("s2.1-pro-free");
-    expect(describeVoice(cfg({ ...ready, provider: "elevenlabs", fishModel: "s2.1-pro-free" })))
-      .not.toHaveProperty("fishModel");
+    for (const fishModel of ["s2.1-pro-free", "s3-pro-free"] as const) {
+      const free = cfg({ ...ready, fishModel });
+      expect(describeVoice(free)).toMatchObject({ provider: "fish", fishModel });
+      await speak(free, "hello there");
+      expect(seen.at(-1)!.headers.model).toBe(fishModel);
+      expect(describeVoice(cfg({ ...ready, provider: "elevenlabs", fishModel })))
+        .not.toHaveProperty("fishModel");
+    }
   });
 
   it("sends the selected Drama 3 model and optional synthesis settings", async () => {
@@ -545,9 +562,9 @@ describe("built-in macOS voices", () => {
     const { listVoices } = await voice();
     const record: string[][] = [];
     expect(await listVoices(cfg({ provider: "system" }), fakeSay(record))).toEqual([
-      { id: "Albert", label: "Albert", description: "en_US — Hello! My name is Albert." },
-      { id: "Bad News", label: "Bad News", description: "en_US — The things I could tell you…" },
-      { id: "Amélie", label: "Amélie", description: "fr_CA — Bonjour! Je m’appelle Amélie." },
+      { id: "Albert", label: "Albert", locale: "en_US", description: "en_US — Hello! My name is Albert." },
+      { id: "Bad News", label: "Bad News", locale: "en_US", description: "en_US — The things I could tell you…" },
+      { id: "Amélie", label: "Amélie", locale: "fr_CA", description: "fr_CA — Bonjour! Je m’appelle Amélie." },
     ]);
     expect(record[0].slice(0, 2)).toEqual(["-v", "?"]);
   });
@@ -697,6 +714,19 @@ describe("Chatterbox (local server)", () => {
     );
     expect(() => speak(cfg(chatCfg({ baseUrl: stubBase })), "hi")).toThrow("Pick a voice in the agent profile.");
   });
+
+  it("refuses audio past the shared speech cap instead of holding it in memory", async () => {
+    refuse = null;
+    oversizedAudio = true;
+    try {
+      const { speak } = await voice();
+      let error: Error | null = null;
+      try { await speak(cfg(chatCfg({ baseUrl: stubBase, voice: "alex" })), "hi"); } catch (e) { error = e as Error; }
+      expect(error?.message ?? "audio came back without an error").toMatch(/larger than 8 MB/);
+    } finally {
+      oversizedAudio = false;
+    }
+  });
 });
 
 describe("included voice", () => {
@@ -762,6 +792,7 @@ describe("included voice", () => {
     const described = describeVoice(cfg({ voice: "v-1" }));
     expect(described).toEqual({ configured: true, ready: true, voice: "v-1", provider: "elevenlabs", baseUrl: "", model: "", included: true });
     expect(describeVoice(cfg({ voice: "v-1", playbackRate: 1.5 }))).toHaveProperty("playbackRate", 1.5);
+    expect(describeVoice(cfg({ voice: "v-1", callPauseMs: 2_500 }))).toHaveProperty("callPauseMs", 2_500);
     expect(JSON.stringify(described)).not.toContain(INCLUDED);
     expect(describeVoice(cfg({ key: "sk-own", voice: "v-1" }))).not.toHaveProperty("included");
     expect(describeVoice(cfg({ provider: "fish", voice: "v-1" }))).toMatchObject({ configured: false });

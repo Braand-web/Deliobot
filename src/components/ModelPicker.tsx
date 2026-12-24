@@ -3,13 +3,13 @@ import { modelLabel, modelProvider } from "@/lib/model-label";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, KeyRound, Loader2, RefreshCw } from "lucide-react";
-import { OwnAiLockedRow, useOwnAiLocked } from "./OwnAiLocked";
-import { currentTaskBot, type Bot, type InstanceInfo, type ModelSelection } from "@/state/store"; import { sameFields, useStoreActions, useStoreDispatch, useStoreSelector } from "@/state/store-select";
+import { currentTaskBot, type Bot, type InstanceInfo, type ModelSelection } from "@/state/store"; import { sameFields, sameIds, useStoreActions, useStoreDispatch, useStoreSelector } from "@/state/store-select"; import type { ChatAlone } from "@/lib/chat-alone";
 import { offeredEffortLevels, type EffortLevel } from "../../shared/wire";
-import { filterCustomModels, partitionCustomModels, suggestedModels } from "@/lib/custom-models";
-import { configuredModelInstances, engineDisplayName, isClaudeAccount, isCustomOnly, isGlmInstance, modelsAwaitEngine, SIGN_IN_FAMILY_LABEL, signInFamily } from "@/lib/engine-rail";
-import { modelName, simpleModelMenu, variantSuffix } from "@/lib/simple-model-menu";
-import { choiceIsSelected, modelChoices, modelSelectionForPick, takesTypedModels, withTypedModels, type ModelChoice } from "@/lib/model-choices";
+import { filterCustomModels, partitionCustomModels } from "@/lib/custom-models";
+import { favoritesFirst, splitFavorites, suggestedWithFavorites, useFavoriteModels } from "@/lib/favorite-models";
+import { configuredModelInstances, engineDisplayName, hidesSignInForOwn, isClaudeAccount, isCustomOnly, isGlmInstance, modelsAwaitEngine, pickerModelInstances, SIGN_IN_FAMILY_LABEL, signInFamily, usedInstanceIds, warnedInstanceIds } from "@/lib/engine-rail";
+import { modelName, simpleModelMenu, variantSuffix, type ModelOption } from "@/lib/simple-model-menu";
+import { modelSelectionForPick, takesTypedModels, withTypedModels } from "@/lib/model-choices";
 export { modelSelectionForPick } from "@/lib/model-choices";
 import { pickerPlacement, type PickerPlacement } from "@/lib/picker-placement";
 import type { Typeahead } from "@/lib/menu-keys";
@@ -24,11 +24,11 @@ import { approvalModeFor, modelSwitchNeedsAsk } from "../../shared/approval-mode
 import { cn } from "@/lib/cn";
 import { useMenuMotion } from "./MenuMotion";
 import { returnMenuFocus, useMenuPress } from "./menu-press";
-import { SimpleModelMenu, type SimpleThinking } from "./SimpleModelMenu";
+import { SimpleModelMenu, type SimplePage, type SimpleThinking } from "./SimpleModelMenu";
 import { apiKeysLabel, ClaudeAccountSelect, engineStatus, FollowBotModelRow, ModelEngineRail, ModelRow, ModelSearch } from "./ModelPickerFull";
 import { MENU_LABEL, MENU_LINE, MENU_ROW, MENU_SEPARATOR, MENU_TRAILING } from "./menu-recipe";
 import { modelMenuKey, modelMenuPointerMove } from "./model-menu-keys";
-import { lockedWhileBusy, offersReasoning, useRefocusAfterPick, variantChoices, variantLabel } from "./model-picker-reasoning";
+import { lockedWhileBusy, offersReasoning, useRefocusAfterPick, variantChoices, variantLabel, variantPills } from "./model-picker-reasoning";
 import { BusyModelMenu } from "./ModelPickerBusyMenu";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
@@ -42,7 +42,9 @@ import { Select } from "./Select";
 
 const COMPACT_MODEL_COUNT = 5;
 
-import { effortLabel } from "./effort-label";
+export function effortLabel(level: EffortLevel): string {
+  return t(`model.effort.${level}` as Parameters<typeof t>[0]);
+}
 
 /**
  * Default (undefined) sends nothing and lets the engine decide; `none` is a level the engine is told to use. Only pi
@@ -54,12 +56,14 @@ export function EffortRow({
   className,
   label,
   compact = false,
+  allowPersistent = true,
 }: {
   bot: Bot;
   threadId?: string;
   className?: string;
   label?: ReactNode;
   compact?: boolean;
+  allowPersistent?: boolean;
 }) {
   const state = useStoreSelector((s) => ({ instances: s.instances }), sameFields), dispatch = useStoreDispatch();
   const selection = bot.modelSelection;
@@ -67,7 +71,7 @@ export function EffortRow({
   if (instance?.capabilities?.modelVariants) {
     return <ModelVariantRow bot={bot} threadId={threadId} className={className} label={label} compact={compact} quiet={compact} />;
   }
-  const levels = offeredEffortLevels(instance, selection.model);
+  const levels = offeredEffortLevels(instance, selection.model).filter(level => allowPersistent || level !== "persistent");
   if (!levels?.length) return null;
 
   if (compact) return (
@@ -189,7 +193,7 @@ export function ModelVariantRow({ bot, threadId, className, label, compact = fal
 }
 
 const POPOVER_WIDTH = 420;
-const POPOVER_HEIGHT = 600;
+const POPOVER_HEIGHT = 480;
 export const SIMPLE_POPOVER_WIDTH = 324;
 const MENU_ITSELF = ":scope";
 
@@ -199,16 +203,18 @@ export function ModelPicker({
   className,
   contained = false,
   label,
-  size = "md", quiet = false, folded = false,
+  size = "md", quiet = false, folded = false, setsBotModel = false, plain = false,
 }: {
   bot: Bot;
   threadId?: string;
   className?: string;
   contained?: boolean;
   label?: ReactNode;
-  size?: "sm" | "md"; quiet?: boolean; /** The header's pill folds to its mark while a side panel narrows the chat. */ folded?: boolean;
+  size?: "sm" | "md"; quiet?: boolean; /** The header's pill folds to its mark while a side panel narrows the chat. */ folded?: boolean; /** Simple mode's desktop header shows the model as words, with no pill. */ plain?: boolean;
+  /** Bot settings: a pick is the bot's own model (rooms and new threads run on it), even when `threadId` names the conversation it also moves. */ setsBotModel?: boolean;
 }) {
   const { dispatch: storeDispatch, refreshInstances, refreshModels: refreshInstanceModels } = useStoreActions(), state = useStoreSelector((s) => ({ instances: s.instances, modelVariantSessions: s.modelVariantSessions, profile: s.bots.find((candidate) => candidate.id === shown.id) }), sameFields);
+  const usedInstances = useStoreSelector(usedInstanceIds, sameIds), warnedInstances = useStoreSelector(warnedInstanceIds, sameIds);
   const [open, setOpen] = useState(false);
   const { bot, dispatch } = useAiSwitch({ bot: shown, threadId, contained, dispatch: storeDispatch, setOpen: (next) => (next ? openMenu() : setOpen(false)) });
   const locked = lockedWhileBusy(state, bot, contained, threadId);
@@ -221,10 +227,14 @@ export function ModelPicker({
   const [probing, setProbing] = useState<ReadonlySet<string>>(() => new Set());
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const advanced = useAdvancedMode();
+  const starred = useFavoriteModels();
   const ownerOrAdmin = useOwnerOrAdmin();
+  // Only an owner or admin may change the bot's own model; anyone else's pick stays the conversation's, as the server allows.
+  const setsDefault = setsBotModel && ownerOrAdmin === true;
   const [fullView, setFullView] = useState(false);
+  const [page, setPage] = useState<SimplePage>("main");
   const [pendingSwitch, setPendingSwitch] = useState<{ botId: string; threadId: string;
-    selection: ModelSelection; updateBotDefault: boolean; name: string } | null>(null);
+    selection: ModelSelection; updateBotDefault: boolean; name: string; orChatAlone?: ChatAlone } | null>(null);
   const [placement, setPlacement] = useState<PickerPlacement | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -248,7 +258,7 @@ export function ModelPicker({
       const menu = menuRef.current;
       if (!anchor || !menu) return;
       const viewport = { width: window.innerWidth, height: window.innerHeight };
-      setPlacement((locked) => pickerPlacement(anchor, { width: popoverWidth, height: menu.offsetHeight }, viewport, locked ?? undefined,
+      setPlacement((locked) => pickerPlacement(anchor, { width: popoverWidth, height: advanced ? POPOVER_HEIGHT : menu.offsetHeight }, viewport, locked ?? undefined,
         simpleView ? undefined : POPOVER_HEIGHT));
     };
     const settled = (event: Event) => {
@@ -275,13 +285,20 @@ export function ModelPicker({
       : find(wanted) ?? find("[data-menu-search]") ?? find("[data-current-model]:not(:disabled)") ?? find("[data-menu-row]:not(:disabled)") ?? menu;
     target?.focus({ preventScroll: true });
     target?.scrollIntoView?.({ block: "nearest" });
-  }, [open, placement]);
+  }, [open, placement, page]);
 
   const selection = bot.modelSelection;
   const refocusAfterPick = useRefocusAfterPick(menuRef, open, selection, query);
   const instances = withTypedModels(state.instances, selection, query);
   const active = instances.find((instance) => instance.instanceId === selection.instanceId);
+  const remote = window.odb?.remoteClient?.active === true;
   const pickerInstances = configuredModelInstances(instances, selection.instanceId);
+  // A paired client leaves provider settings on the host, so here the picker must keep every signed-out provider reachable.
+  const simpleInstances = remote ? pickerInstances : pickerModelInstances(instances, selection.instanceId, usedInstances);
+  const hiddenSignedOut = pickerInstances.length - simpleInstances.length;
+  const hiddenSignInForOwn = remote ? new Set<string>() : new Set(simpleInstances
+    .filter((instance) => hidesSignInForOwn(instance, selection.instanceId, usedInstances))
+    .map((instance) => instance.instanceId));
   const selectedVariantLabel = selection.variant === undefined ? undefined : variantLabel(
     active?.models.options.find((option) => option.id === selection.model)?.variants?.find((option) => option.id === selection.variant)
       ?? { id: selection.variant, label: selection.variant },
@@ -318,13 +335,15 @@ export function ModelPicker({
       });
   }, [refreshInstances]);
 
-  const refreshModels = (instanceId: string | undefined) => {
+  const refreshModels = (instanceId: string | undefined, discover = false) => {
     if (refreshingRef.current || !instanceId) return;
     refreshingRef.current = true;
     setRefreshingId(instanceId);
     void refreshInstances()
-      .then(() => refreshInstanceModels(instanceId))
-      .catch(() => {})
+      .then(() => discover ? refreshInstanceModels(instanceId, true) : refreshInstanceModels(instanceId))
+      .catch((error) => {
+        if (discover) storeDispatch({ type: "error", message: error instanceof Error ? error.message : String(error) });
+      })
       .finally(() => {
         refreshingRef.current = false;
         setRefreshingId(null);
@@ -407,6 +426,7 @@ export function ModelPicker({
     const initial = pickerInstances.find((instance) => instance.instanceId === selection.instanceId) ?? pickerInstances[0];
     setRailId(initial?.instanceId ?? null);
     setFullView(false);
+    setPage("main");
     setExpanded(new Set());
     setPlacement(null);
     openFor(initial);
@@ -420,9 +440,14 @@ export function ModelPicker({
     setFullView(true);
   };
   const backToList = (keyboard: boolean) => {
-    focusOnPlace.current = keyboard && railInstance ? `[data-simple-provider="${railInstance.instanceId.replace(/["\\]/g, "\\$&")}"] [data-menu-row]` : MENU_ITSELF;
+    const id = railInstance?.instanceId.replace(/["\\]/g, "\\$&");
+    focusOnPlace.current = keyboard && railInstance ? `[data-simple-ai="${id}"], [data-simple-provider="${id}"] [data-menu-row]` : MENU_ITSELF;
     resetList();
     setFullView(false);
+  };
+  const goPage = (next: SimplePage, keyboard = press.last.current === "keyboard") => {
+    focusOnPlace.current = next === "model" ? "" : !keyboard ? MENU_ITSELF : next === "ai" ? '[data-simple-ai][aria-pressed="true"]' : `[data-simple-go="${page}"]`;
+    setQuery(""); setPage(next);
   };
 
   const profile = (state.profile?.id === bot.id ? state.profile : undefined) ?? bot;
@@ -448,50 +473,49 @@ export function ModelPicker({
     dispatch({ type: "setModel", botId: bot.id, threadId: threadId ?? bot.threadId, updateBotDefault: false, selection: profile.modelSelection });
   };
 
-  const pick = (instance: InstanceInfo, model: string, variant?: string) => {
+  const pick = (instance: InstanceInfo, model: string) => {
     if (bot.busy || instance.policy) return;
     const nextSelection = modelSelectionForPick(selection, instance, model);
-    if (variant !== undefined) nextSelection.variant = variant;
-    const updateBotDefault = !threadId;
+    const updateBotDefault = !threadId || setsDefault;
     const targets = [currentTaskBot(profile, threadId ?? bot.threadId), ...(updateBotDefault ? [profile] : [])];
-    if (targets.some((target) => modelSwitchNeedsAsk(approvalModeFor(target),
+    const needsAsk = targets.map((target) => modelSwitchNeedsAsk(approvalModeFor(target),
       state.instances.find((candidate) => candidate.instanceId === target.modelSelection.instanceId)?.driverKind,
-      instance.driverKind))) {
+      instance.driverKind));
+    // Under Switch AI the chat switches alone if the bot's model is refused, and drops to Ask only if its own switch needs it.
+    const orChatAlone = threadId && setsDefault ? { ask: needsAsk[0]!, name: bot.name } : undefined;
+    if (needsAsk.some(Boolean)) {
       setPendingSwitch({ botId: bot.id, threadId: threadId ?? bot.threadId,
-        selection: nextSelection, updateBotDefault, name: modelLabel(instance, model) });
+        selection: nextSelection, updateBotDefault, name: modelLabel(instance, model), orChatAlone });
       close(false);
       return;
     }
-    dispatch({
-      type: "setModel",
-      botId: bot.id,
-      threadId: threadId ?? bot.threadId,
-      updateBotDefault,
-      selection: nextSelection,
-    });
-    // A model with reasoning levels keeps the menu open, so its level can be set next without opening it again;
-    // picking a variant row already sets that level.
-    if (variant !== undefined || contained || !offersReasoning(state, instance, nextSelection, threadId ?? bot.threadId)) close(true);
+    dispatch({ type: "setModel", botId: bot.id, threadId: threadId ?? bot.threadId, updateBotDefault, selection: nextSelection, ...(orChatAlone ? { orChatAlone } : {}) });
+    // A model with reasoning levels keeps the menu open, so its level can be set next without opening it again.
+    if (contained || !offersReasoning(state, instance, nextSelection, threadId ?? bot.threadId)) close(true);
     else refocusAfterPick();
   };
 
   const resetVariant = contained && selection.variant !== undefined ? () => {
     const { variant: _variant, ...nextSelection } = selection;
-    dispatch({ type: "setModel", botId: bot.id, threadId: threadId ?? bot.threadId, updateBotDefault: !threadId, selection: nextSelection });
+    dispatch({ type: "setModel", botId: bot.id, threadId: threadId ?? bot.threadId, updateBotDefault: !threadId || setsDefault, selection: nextSelection });
     close(true);
   } : undefined;
 
-  const official = railInstance ? modelChoices(railInstance, railInstance.models.options.filter((option) => !option.custom)) : [];
+  const official = railInstance ? railInstance.models.options.filter((option) => !option.custom) : [];
   const custom = railInstance?.models.options.filter((option) => option.custom) ?? [];
   const currentModel = selection.instanceId === railInstance?.instanceId
-    ? official.find((option) => choiceIsSelected(option, selection))?.id : undefined;
+    ? official.find((option) => option.id === selection.model)?.id : undefined;
+  const modelInstanceId = railInstance?.instanceId ?? "";
   const filteredOfficial = filterCustomModels(official, query);
   const compactOfficial = railInstance
-    ? suggestedModels(official, railInstance.models.default, currentModel, COMPACT_MODEL_COUNT)
+    ? suggestedWithFavorites(official, modelInstanceId, railInstance.models.default, currentModel, COMPACT_MODEL_COUNT, starred)
     : [];
-  const shownOfficial = query ? filteredOfficial : showAll ? official : compactOfficial;
+  const shownOfficial = query
+    ? favoritesFirst(filteredOfficial, modelInstanceId, starred)
+    : showAll ? favoritesFirst(official, modelInstanceId, starred) : compactOfficial;
   const filteredCustom = filterCustomModels(custom, query);
-  const { pinned, rest } = partitionCustomModels(filteredCustom);
+  const { favorites: customFavorites, rest: customUnstarred } = splitFavorites(filteredCustom, modelInstanceId, starred);
+  const { pinned, rest } = partitionCustomModels(customUnstarred);
   const blocked = railInstance
     ? pane === "custom"
       ? needsCli(railInstance)
@@ -506,9 +530,6 @@ export function ModelPicker({
       {t("model.lookingLocal")}
     </div>
   );
-  const remote = window.odb?.remoteClient?.active === true;
-  const aiLocked = useOwnAiLocked();
-
   const canSetUpGlm = advanced && !remote && ownerOrAdmin === true && !state.instances.some(isGlmInstance) && (state.instances.length === 0 || state.instances.some((instance) => !instance.readOnly));
   const setUpGlm = () => { setRailId(GLM_SETUP_ID); setFullView(true); };
   const levels = offeredEffortLevels(active, selection.model);
@@ -516,26 +537,28 @@ export function ModelPicker({
     const { effort: _effort, ...model } = selection;
     dispatch({ type: "setModel", botId: bot.id, threadId, selection: effort ? { ...model, effort } : model });
   };
+  const pills = variantPills(state, selection, threadId ?? bot.threadId);
+  const writeVariant = (variant: string | undefined) => {
+    const { effort: _effort, variant: _variant, ...model } = shown.modelSelection;
+    // As ModelVariantRow writes it: the shown bot's selection, to the picker's thread.
+    storeDispatch({ type: "setModel", botId: shown.id, threadId, selection: { ...model, ...(variant !== undefined ? { variant } : {}) } });
+  };
   const thinking: SimpleThinking | null = contained ? null
-    : variantChoices(state, selection, threadId ?? bot.threadId) ? {
-      variants: (
-        <ModelVariantRow compact quiet bot={shown} threadId={threadId} className="px-2 py-1"
-          label={<span className="shrink-0 text-[12px] font-medium leading-4 text-ink-tertiary">{t("botSettings.simple.thinking")}</span>} />
-      ),
-    }
+    : pills ? { ...pills, onPick: writeVariant, onReset: () => writeVariant(undefined) }
     : levels.length > 0 && !shown.busy ? { levels, current: selection.effort, onPick: writeEffort, onReset: () => writeEffort(undefined) }
     : null;
 
   const botModelSelection = follows !== undefined && profile.modelSelection.instanceId === railInstance?.instanceId
     ? profile.modelSelection : undefined;
-  const renderRow = (option: ModelChoice) => (
+  const renderRow = (option: ModelOption) => (
     <ModelRow
       key={option.id}
       option={option}
-      current={selection.instanceId === railInstance?.instanceId && choiceIsSelected(option, selection)}
+      current={selection.instanceId === railInstance?.instanceId && option.id === selection.model}
       defaultId={railInstance?.models.default ?? ""}
-      botModel={botModelSelection ? choiceIsSelected(option, botModelSelection) : false}
-      onPick={() => railInstance && pick(railInstance, option.nativeModel ?? option.id, option.variant)}
+      botModel={botModelSelection ? option.id === botModelSelection.model : false}
+      instanceId={railInstance?.instanceId}
+      onPick={() => railInstance && pick(railInstance, option.id)}
     />
   );
 
@@ -552,6 +575,7 @@ export function ModelPicker({
       refocusAfterPick();
     } else if (!simpleView && pane === "custom" && canReturnToOfficial) setPane("main");
     else if (fullView && !advanced) backToList(true);
+    else if (simpleView && page !== "main") goPage("main", true);
     else close(true);
   };
 
@@ -597,7 +621,7 @@ export function ModelPicker({
     <button
       {...triggerProps}
       className={cn(
-        cn("group flex items-center gap-1.5 rounded-full pl-2 pr-2.5 text-[13px] text-ink disabled:cursor-not-allowed", contained || quiet ? "py-1" : "h-9"),
+        cn("group flex min-w-0 max-w-full items-center gap-1.5 rounded-full ps-2 pe-2.5 text-[13px] text-ink disabled:cursor-not-allowed", contained ? "min-h-9 bg-ink/[0.06] py-1.5 touch:min-h-10" : quiet ? "h-8 touch:h-10" : "h-9"),
         contained || quiet
           ? "hover:bg-ink/[0.06] aria-expanded:bg-ink/[0.08] disabled:opacity-50 disabled:hover:bg-transparent"
           : cn(ELEVATED_FLOAT, ELEVATED_HOVER, "disabled:text-ink-tertiary disabled:hover:bg-composer"),
@@ -611,7 +635,7 @@ export function ModelPicker({
         <span data-model-account-compact className="hidden max-w-20 truncate @max-4xl/chathead:inline">{engineDisplayName(active)}</span>
       )}
       <span className={cn("flex min-w-0 items-center gap-1", !contained && active && "@max-4xl/chathead:hidden")}>
-        <span className="max-w-[160px] truncate">
+        <span className={contained ? "min-w-0 text-start [overflow-wrap:anywhere]" : "max-w-[160px] truncate"}>
           {active && showActiveAccount && (
             <span data-model-account className="text-ink-secondary">{engineDisplayName(active)} · </span>
           )}
@@ -623,12 +647,12 @@ export function ModelPicker({
         {selectedVariantLabel !== undefined ? (
           <span data-model-variant className="max-w-[120px] truncate text-ink-secondary">· {selectedVariantLabel}</span>
         ) : selection.effort && (
-          <span data-model-effort className="shrink-0 text-ink-secondary">
+          <span data-model-effort className="min-w-0 truncate text-ink-secondary">
             · {effortLabel(selection.effort)}
           </span>
         )}
       </span>
-      <UsageBars engine={selection.instanceId} compact={!contained} />
+      <UsageBars engine={selection.instanceId} model={selection.model} compact={!contained} />
       <ChevronDown
         size={12}
         className={cn(
@@ -638,18 +662,17 @@ export function ModelPicker({
         )}
       />
     </button>
-  ) : <SimpleModelTrigger {...triggerProps} active={active} selection={selection} attention={attention} contained={contained} size={size} folded={folded} summary={summary} />;
+  ) : <SimpleModelTrigger {...triggerProps} active={active} selection={selection} attention={attention} contained={contained} size={size} folded={folded} plain={plain} summary={summary} />;
 
   const simpleMenu = simpleView ? simpleModelMenu({
     instances,
-    listed: pickerInstances,
+    listed: simpleInstances,
     selection,
     bot: { name: profile.name, selection: profile.modelSelection, follows },
     query,
     expanded,
-    probing,
-    loading: loadingInstances,
-    refreshing: refreshingId,
+    probing, loading: loadingInstances, refreshing: refreshingId,
+    paged: true, hiddenSignedOut, hiddenSignInForOwn,
   }) : null;
 
   const fullPane = (
@@ -666,7 +689,7 @@ export function ModelPicker({
         <FollowBotModelRow name={profile.name} model={botModelName} follows={follows} onPick={pickBotModel} />
       )}
       <div className="flex min-h-0 min-w-0 flex-1">
-        {(pickerInstances.length > 0 || canSetUpGlm) && <ModelEngineRail instances={pickerInstances} selectedInstance={railInstance} claudeInstance={claudeRailInstance} openaiInstance={openaiRailInstance} onSelect={selectRail}
+        {(pickerInstances.length > 0 || canSetUpGlm) && <ModelEngineRail instances={pickerInstances} used={new Set([...warnedInstances, selection.instanceId])} selectedInstance={railInstance} claudeInstance={claudeRailInstance} openaiInstance={openaiRailInstance} onSelect={selectRail}
           onAddApiKeys={remote ? undefined : openApiKeys} glmSetup={glmSetup} onSetUpGlm={canSetUpGlm ? setUpGlm : undefined} />}
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
@@ -680,7 +703,7 @@ export function ModelPicker({
                       type="button"
                       data-model-refresh
                       disabled={loadingInstances || refreshingId !== null}
-                      onClick={() => refreshModels(railInstance.instanceId)}
+                      onClick={() => refreshModels(railInstance.instanceId, Boolean(railInstance.claudeEndpoint))}
                       aria-label={
                         loadingInstances || refreshingId !== null
                           ? t("model.refreshing", { name: engineDisplayName(railInstance) })
@@ -745,12 +768,6 @@ export function ModelPicker({
               ) : blocked ? (
                 <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-1">
                   <EngineSetup instance={railInstance} intent={pane === "custom" ? "inject" : "cloud"} quiet={!advanced} onHost={remote} />
-                  {!remote && railInstance.claudeAccount && needsSignIn(railInstance) && pane !== "custom" && (
-                    <p className="mt-2 px-1.5 text-[12px] leading-4 text-ink-tertiary">
-                      {railInstance.claudeAccount.signInShell === "powershell" && `${t("engines.account.powershell")} `}
-                      {t("engines.account.signInHint")}
-                    </p>
-                  )}
                   <p className="mt-2 text-center text-[12px] leading-4 text-ink-tertiary">
                     {railInstance.snapshot.chatgptPlan ? t("engineSetup.chatgpt.modelsAfterSignIn") : pane === "main" && official.length > 0
                       ? official.length === 1
@@ -797,22 +814,20 @@ export function ModelPicker({
                             {isGlmInstance(railInstance) && !official.length ? t("apiInstances.glmNoModels") : t("model.noMatch", { query: query.trim() })}
                           </div>
                         )}
-                        {!query && !showAll && official.length > compactOfficial.length && (
-                          <button type="button" data-menu-row onClick={() => setShowAll(true)} className={cn(MENU_ROW, "text-ink-secondary hover:text-ink")}>
-                            <span className="min-w-0 flex-1 truncate">{t("model.showAll", { count: official.length })}</span>
-                            <ChevronDown size={16} className={MENU_TRAILING} aria-hidden="true" />
-                          </button>
-                        )}
-                        {!query && showAll && official.length > COMPACT_MODEL_COUNT && (
-                          <button type="button" data-menu-row onClick={() => setShowAll(false)} className={cn(MENU_ROW, "text-ink-secondary hover:text-ink")}>
-                            <span className="min-w-0 flex-1 truncate">{t("model.showSuggested")}</span>
-                            <ChevronUp size={16} className={MENU_TRAILING} aria-hidden="true" />
+                        {/* One button for both ways, so it keeps the keyboard focus when pressed. */}
+                        {!query && official.length > compactOfficial.length && (
+                          <button type="button" data-menu-row onClick={() => setShowAll(!showAll)} className={cn(MENU_ROW, "text-ink-secondary hover:text-ink")}>
+                            <span className="min-w-0 flex-1 truncate">{showAll ? t("model.showSuggested") : t("model.showAll", { count: official.length })}</span>
+                            {showAll ? <ChevronUp size={16} className={MENU_TRAILING} aria-hidden="true" /> : <ChevronDown size={16} className={MENU_TRAILING} aria-hidden="true" />}
                           </button>
                         )}
                       </>
                     ) : (
                       <>
                         {lookingForLocal && custom.length > 0 && lookingForLocalStatus}
+                        {customFavorites.length > 0 && <div className={MENU_LABEL}>{t("model.favorites")}</div>}
+                        {customFavorites.map(renderRow)}
+                        {customFavorites.length > 0 && (pinned.length > 0 || rest.length > 0) && <div role="separator" className={MENU_SEPARATOR} />}
                         {pinned.length > 0 && <div className={MENU_LABEL}>{t("model.loadedNow")}</div>}
                         {pinned.map(renderRow)}
                         {pinned.length > 0 && rest.length > 0 && <div role="separator" className={MENU_SEPARATOR} />}
@@ -844,7 +859,7 @@ export function ModelPicker({
                 />
               )}
 
-              {pane === "main" && !aiLocked && offersLocalModels(railInstance, custom.length) && (
+              {pane === "main" && offersLocalModels(railInstance, custom.length) && (
                 <button
                   type="button"
                   data-model-local-entry
@@ -871,8 +886,7 @@ export function ModelPicker({
           ) : (
             <div className="px-3.5 py-5 text-[13px] leading-[18px] text-ink-secondary">{t("model.noProviders")}</div>
           )}
-          {aiLocked && <OwnAiLockedRow onOpen={() => { setOpen(false); storeDispatch({ type: "openCloudAdd", source: "app_settings" }); }} />}
-          {!remote && !aiLocked && (
+          {!remote && (
             <div className="flex h-9 shrink-0 items-center gap-1 border-t-[0.5px] border-ink/10 px-1.5">
               <button type="button" onClick={openEngines}
                 className="h-7 min-w-0 flex-1 truncate rounded-md px-2 text-left text-[12px] leading-4 text-ink-secondary hover:bg-ink/[0.06] hover:text-ink">
@@ -908,23 +922,25 @@ export function ModelPicker({
         top: placement?.top,
         bottom: placement?.bottom,
         width: placement?.width ?? popoverWidth,
+        height: advanced ? placement?.maxHeight : undefined,
         maxHeight: placement?.maxHeight,
         transformOrigin: placement?.origin,
         visibility: placement ? undefined : "hidden",
       } : { width: popoverWidth }}
       className={cn("menu-surface z-[80] flex flex-col overflow-hidden", motion.className)}
     >
-      <UsageMenuRows engine={selection.instanceId} />
+      {(bot.busy || !simpleMenu) && <UsageMenuRows engine={selection.instanceId} />}
       {bot.busy ? <BusyModelMenu bot={shown} threadId={threadId} variants={Boolean(active?.capabilities?.modelVariants)} /> : simpleMenu ? (
         <SimpleModelMenu
           menu={simpleMenu}
+          page={page} onPage={goPage}
           query={query}
           bot={profile}
           botModel={{ label: modelName(botModelInstance, profile.modelSelection.model, profile.modelSelection.variant), title: botModelName }}
           thinking={thinking}
           idPrefix={menuId}
           onQuery={setQuery}
-          onPick={pick}
+          onPick={(instance, model) => { goPage("main"); pick(instance, model); }}
           onPickCurrent={() => close(true)}
           onFollowBot={pickBotModel}
           onToggle={(instance) => {
@@ -949,7 +965,7 @@ export function ModelPicker({
   return (
     <div ref={rootRef} className={cn(contained ? "w-full" : "relative", className)}>
       {contained ? (
-        <div className="flex items-center justify-between gap-4">
+        <div className={advanced ? "flex flex-col items-start gap-3" : "flex items-center justify-between gap-4"}>
           {label}
           {trigger}
         </div>
@@ -972,7 +988,7 @@ export function ModelPicker({
           }
           dispatch({ type: "setModel", botId: pendingSwitch.botId, threadId: pendingSwitch.threadId,
             selection: pendingSwitch.selection, updateBotDefault: pendingSwitch.updateBotDefault,
-            resetApprovalToAsk: true });
+            resetApprovalToAsk: true, ...(pendingSwitch.orChatAlone ? { orChatAlone: pendingSwitch.orChatAlone } : {}) });
           setPendingSwitch(null);
         }}
       />

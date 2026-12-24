@@ -2,6 +2,7 @@
 import type { FishSynthesis, FishTtsModel } from "../../shared/fish-voice.ts";
 import { fishApiFor } from "../included-services.ts";
 import { userErrorThrown } from "../user-errors.ts";
+import { readAudioBody } from "./audio-body.ts";
 
 const API = (process.env.ODB_FISH_AUDIO_API || "https://api.fish.audio").replace(/\/+$/, "");
 /** A Delio account's included key goes only to its gateway; any other key goes to Fish Audio. */
@@ -15,6 +16,8 @@ export interface Voice {
   id: string;
   label: string;
   description?: string;
+  /** A short sample Fish hosts for the voice, played before choosing it. */
+  previewUrl?: string;
 }
 
 export interface Audio {
@@ -122,7 +125,12 @@ function toVoice(item: unknown): Voice | undefined {
     typeof model.description === "string" && model.description.trim()
       ? model.description.trim().slice(0, MAX_ERROR_LENGTH)
       : undefined;
-  return { id, label, description };
+  const sample = Array.isArray(model.samples)
+    ? model.samples.find((entry): entry is { audio: string } =>
+      Boolean(entry) && typeof entry === "object" && typeof (entry as { audio?: unknown }).audio === "string"
+      && /^https:\/\/\S+$/.test((entry as { audio: string }).audio.trim()))
+    : undefined;
+  return { id, label, description, ...(sample ? { previewUrl: sample.audio.trim() } : {}) };
 }
 
 /** A bare Fish voice id, or the id in a `fish.audio/m/<id>` link. */
@@ -214,7 +222,7 @@ export async function synthesize(
     throw new Error("Couldn't reach Fish Audio to generate speech — check your connection.");
   }
   if (!res.ok) throw new Error(errorMessage(res.status, "speaking", await safeBody(res)));
-  return { bytes: new Uint8Array(await res.arrayBuffer()), mime: "audio/mpeg" };
+  return { bytes: await readAudioBody(res), mime: "audio/mpeg" };
 }
 
 export async function transcribe(audio: Uint8Array, mime: string, key: string): Promise<string> {

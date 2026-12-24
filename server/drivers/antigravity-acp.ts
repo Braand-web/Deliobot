@@ -20,14 +20,17 @@
 //   - apps/server/src/provider/antigravityAuthSupport.ts:167-177, 222-244 at
 //     38067630229 (the native CLI's environment: no self-update and the
 //     SSH_CONNECTION value that keeps each profile's sign-in in its own file).
+//   - apps/server/src/provider/acp/AntigravityAcpSupport.ts:64-87 at
+//     167c6ee632 (a second prompt steers the running turn from 1.5.0 on, by
+//     the version initialize reports; here only Google's native CLI).
 // The temp folder stays one per instance, the redirect can go through a relay into a boxed runtime, and startup waits
 // while a Windows unpack is still growing.
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { constants, existsSync, statSync } from "node:fs";
-import { access, lstat, mkdir, mkdtemp, rm, stat } from "node:fs/promises";
+import { access, mkdir, mkdtemp, rm, stat } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
 
 import { DATA_DIR, stripWorkspaceCredentialEnv } from "../config.ts";
@@ -40,9 +43,13 @@ import { ACP_CLIENT_INFO } from "./acp/driver-hooks.ts";
 import type { ModelCatalog } from "../contracts.ts";
 import type { ChildProcess } from "node:child_process";
 import { refuseAntigravityTooOld, type AntigravityRuntime } from "./antigravity-runtime.ts";
+import { syncAntigravityAgentsHome } from "./antigravity-agents-home.ts";
 import { ANTIGRAVITY_CLI_TOKEN_FILE } from "./antigravity-cli-install.ts";
 import { acpVariantOption, surveyModelVariants } from "./acp/config-options.ts";
+import { versionAtLeast } from "./acp/version-probe.ts";
 import { StderrTail, exitDetail } from "./acp/exit-report.ts";
+import { engineHomes } from "../engine-homes/engine-homes.ts";
+import { ANTIGRAVITY_APP_DATA_DIR, antigravityProfileBox, ensureAntigravitySkillsDirectory } from "./antigravity-profile-paths.ts";
 import {
   VERIFICATION_TEMP_KEY,
   antigravityTempDir,
@@ -72,6 +79,8 @@ export interface AntigravityProfile {
   tokenPath: string;
   environment: NodeJS.ProcessEnv;
   tempDirectory?: string;
+  /** The bot's own home when the profile was prepared for a turn: its `~/.agents/skills` holds only what is on for it. */
+  agentsHome?: string;
 }
 
 const REMOVED_ENVIRONMENT_KEYS = new Set([
@@ -209,12 +218,12 @@ export async function removeAntigravityProfile(instanceId: string, baseDir = DAT
 
 /** The pinned runtime's sign-in. */
 export function antigravityTokenPath(instanceId: string, baseDir = DATA_DIR): string {
-  return join(antigravityProfileDirectory(instanceId, baseDir), "antigravity-acp", "acp_token.json");
+  return join(antigravityProfileDirectory(instanceId, baseDir), ANTIGRAVITY_APP_DATA_DIR, "acp_token.json");
 }
 
 /** The native CLI's sign-in. */
 export function antigravityCliTokenPath(instanceId: string, baseDir = DATA_DIR): string {
-  return join(antigravityProfileDirectory(instanceId, baseDir), "antigravity-acp", ANTIGRAVITY_CLI_TOKEN_FILE);
+  return join(antigravityProfileDirectory(instanceId, baseDir), ANTIGRAVITY_APP_DATA_DIR, ANTIGRAVITY_CLI_TOKEN_FILE);
 }
 
 /** Both runtimes' sign-in files. An account that switched to the CLI keeps the Classic runtime's file. */
@@ -254,6 +263,8 @@ export function noteAntigravitySignedIn(tokenPath: string): void {
 export async function prepareAntigravityProfile(input: {
   instanceId: string;
   runtime: AntigravityRuntime;
+  /** A turn's bot: its child gets a home of its own whose `~/.agents/skills` holds only the skills on for it. */
+  botId?: string;
   baseEnv?: NodeJS.ProcessEnv;
   baseDir?: string;
   profileDirectory?: string;
@@ -261,11 +272,10 @@ export async function prepareAntigravityProfile(input: {
   platform?: NodeJS.Platform;
 }): Promise<AntigravityProfile> {
   const directory = resolve(input.profileDirectory ?? antigravityProfileDirectory(input.instanceId, input.baseDir));
-  const acpDirectory = join(directory, "antigravity-acp");
-  await mkdir(acpDirectory, { recursive: true, mode: 0o700 });
-  const skillsDirectory = join(directory, "odb-skills");
-  await mkdir(skillsDirectory, { recursive: true, mode: 0o700 });
-  if (!(await lstat(skillsDirectory)).isDirectory()) throw new Error("Antigravity staging path must be a real directory.");
+  const acpDirectory = join(directory, ANTIGRAVITY_APP_DATA_DIR);
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  ensureAntigravitySkillsDirectory(directory, false);
+  ensureAntigravitySkillsDirectory(directory, true);
   if (process.platform !== "win32") {
     const { chmod } = await import("node:fs/promises");
     await chmod(directory, 0o700);
@@ -314,6 +324,23 @@ export async function prepareAntigravityProfile(input: {
     PYTHONUNBUFFERED: "1",
     ELECTRON_RUN_AS_NODE: "1",
   });
+  // The CLI loads the person's `~/.agents/skills` wherever the OS puts the home: a bot's child runs with a home of its
+  // own whose links cover only the skills on for it, so one switched off is neither discovered nor usable. Windows `~`
+  // is %USERPROFILE%; Linux and macOS read HOME. Account-level runs keep the person's home. Inside a Team Cloud
+  // conversation engineHomes re-homes every bot spawn to the audience's, where this per-bot home would never be read —
+  // its links would also reach every audience, so none is made there at all.
+  let agentsHome: string | undefined;
+  if (input.botId && engineHomes.thread() === undefined) {
+    agentsHome = syncAntigravityAgentsHome({
+      profile: directory,
+      botId: input.botId,
+      personHome: (input.platform ?? process.platform) === "win32"
+        ? environment.USERPROFILE ?? environment.HOME ?? homedir()
+        : environment.HOME ?? homedir(),
+    });
+    environment.HOME = agentsHome;
+    environment.USERPROFILE = agentsHome;
+  }
   // On Windows the runtime unpacks 0.34-1.26 GB into TEMP per launch: one ODB folder per instance,
   // stable so the pooled spawn contract (which hashes this env) holds.
   let tempDirectory: string | undefined;
@@ -326,6 +353,7 @@ export async function prepareAntigravityProfile(input: {
     directory,
     tokenPath: join(acpDirectory, "acp_token.json"),
     environment,
+    ...(agentsHome ? { agentsHome } : {}),
     ...(tempDirectory ? { tempDirectory } : {}),
   };
 }
@@ -381,7 +409,7 @@ export class AntigravityAcpClient {
     this.child = spawnCli(
       runtime.executablePath,
       antigravityLaunchArgs(runtime, profile.directory),
-      { cwd, env: profile.environment, stdio: ["pipe", "pipe", "pipe"], box: { ro: [join(profile.directory, "odb-skills")], ...(relay ? { relay: relay.socketPath } : {}) } },
+      { cwd, env: profile.environment, stdio: ["pipe", "pipe", "pipe"], box: { ...antigravityProfileBox(profile.directory), ...(relay ? { relay: relay.socketPath } : {}) } },
       "bot",
     );
     this.child.stdout!.setEncoding("utf8");
@@ -614,6 +642,35 @@ export function parseAntigravityAuthorizationUrl(authorizationUrl: string): {
   return { authorizationUrl, redirectUri, state };
 }
 
+/** The callback URL for what the person pasted. Google ends on the redirect page, but when that redirect cannot land —
+ * the browser is on another machine, or accounts were signed out and Google shows the code itself — the person is left
+ * holding only the authorization code. A bare code carries nothing that ties it to this sign-in, so it is only turned
+ * into this sign-in's own callback address when the person also pastes the state from the sign-in link's address;
+ * anything that already looks like an address is passed through. */
+export function antigravityPastedCallbackUrl(
+  pending: { redirectUri: string; state: string },
+  pasted: string,
+): string {
+  const text = pasted.trim();
+  if (/^https?:\/\//iu.test(text)) return text;
+  const instruction = "Paste the full address of the page Google ends on, or the sign-in code together with the state from the sign-in link's address.";
+  const parts = text.split(/\s+/u);
+  const [code, pastedState] = parts;
+  if (!text || text.length > 2_048 || parts.length > 2 || !/^[\w./~+=%-]+$/u.test(code)) {
+    throw new Error(instruction);
+  }
+  if (pastedState === undefined) {
+    throw new Error(`A bare sign-in code does not identify this sign-in. ${instruction}`);
+  }
+  if (pastedState !== pending.state) {
+    throw new Error(`That state does not belong to this sign-in. ${instruction}`);
+  }
+  const callback = new URL(pending.redirectUri);
+  callback.searchParams.set("code", code);
+  callback.searchParams.set("state", pending.state);
+  return callback.href;
+}
+
 export function validateAntigravityCallbackUrl(
   pending: { redirectUri: string; state: string },
   callbackUrl: string,
@@ -787,7 +844,7 @@ export function antigravityCliToolBudget(initialized: unknown): number | undefin
 /** The agy CLI has no harness sibling and serves ACP through its `acp` subcommand. It joins `--app-data-dir` beneath
  * `--gemini-dir`, including when the value is absolute. */
 export function antigravityLaunchArgs(runtime: Pick<AntigravityRuntime, "harnessPath">, profileDirectory: string, platform: NodeJS.Platform = process.platform): string[] {
-  if (runtime.harnessPath === null) return ["acp", "--gemini-dir", profileDirectory, "--app-data-dir", "antigravity-acp"];
+  if (runtime.harnessPath === null) return ["acp", "--gemini-dir", profileDirectory, "--app-data-dir", ANTIGRAVITY_APP_DATA_DIR];
   return platform === "linux" ? ["--uid="] : [];
 }
 
@@ -795,6 +852,21 @@ export function antigravityLaunchArgs(runtime: Pick<AntigravityRuntime, "harness
  * and the app answers by the turn's own approval level. */
 export function antigravityCliSessionMode(mode: string): string {
   return mode === "yolo" || mode === "auto_edit" ? "default" : mode;
+}
+
+/** The first CLI release that takes a `session/prompt` sent during a running turn as a steer: it answers the running
+ * prompt `end_turn` and carries the turn on under the new one, its tools and subagents left running. 1.4 queued it. */
+export const ANTIGRAVITY_PROMPT_STEER_RELEASE = [1, 5, 0] as const;
+
+/** Whether this process steers with a second prompt: Google's native CLI, by the version its `initialize` reports. A
+ * version that names no release does not, since a steer it queued would run as a turn of its own after this one; nor does
+ * the packaged `agy_acp_server`, whose 1.5.2 restarts the reply on a second prompt and stops answering Stop. */
+export function antigravitySteersWithPrompt(initialized: unknown): boolean {
+  if (!antigravityCliTakesHttpMcp(initialized)) return false;
+  const version = (initialized as { agentInfo?: { version?: unknown } } | null)?.agentInfo?.version;
+  const match = typeof version === "string" ? /^v?(\d+)\.(\d+)\.(\d+)/u.exec(version.trim()) : null;
+  if (!match) return false;
+  return versionAtLeast([Number(match[1]), Number(match[2]), Number(match[3])], [...ANTIGRAVITY_PROMPT_STEER_RELEASE]);
 }
 
 export function isValidAntigravityInitializeResult(

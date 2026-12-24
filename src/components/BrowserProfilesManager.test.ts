@@ -71,6 +71,19 @@ describe("browser profile manager", () => {
     expect(html).not.toContain("act inside your real Chrome");
   });
 
+  it("offers My Chrome (Delio) only where this place lends Chrome through Delio, and says whether it is connected", () => {
+    expect(renderToStaticMarkup(createElement(BrowserProfilesManager))).not.toContain('value="delio"');
+    fixture.engine = { kind: "engine", myChrome: true, delio: { connected: false } };
+    expect(renderToStaticMarkup(createElement(BrowserProfilesManager))).toContain('<option value="delio">My Chrome (Delio)</option>');
+    fixture.profiles = [{ id: "work", name: "Work", browser: "delio" }];
+    const html = renderToStaticMarkup(createElement(BrowserProfilesManager));
+    expect(html).toContain('value="delio" selected=""');
+    expect(html).toContain("Delio isn&#x27;t connected right now.");
+    expect(html).not.toContain("Signed-in sites");
+    fixture.engine = undefined;
+    expect(renderToStaticMarkup(createElement(BrowserProfilesManager))).toContain("My Chrome (Delio) isn&#x27;t available here.");
+  });
+
   it("says plainly that a My Chrome profile's bots act in the person's real, signed-in Chrome", () => {
     fixture.profiles = [{ id: "work", name: "Work", browser: "chrome" }];
     const html = renderToStaticMarkup(createElement(BrowserProfilesManager));

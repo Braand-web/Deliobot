@@ -8,7 +8,8 @@ const generatedPaths = [
   "dist-server",
   "release",
   "electron/resources/speech-helper",
-  "electron/resources/OpenDeliobot Speech.app",
+  "electron/resources/Deliobot Speech.app",
+  "electron/resources/Deliobot Pointer.app",
 ];
 
 await Promise.all(

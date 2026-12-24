@@ -1,9 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { fromOklch, parseHex, toOklch } from "./color-contrast";
-import { DELIO_COLORS } from "./mascot";
+import { contrastRatio, toneForSurface, fromOklch, parseHex, toOklch } from "./color-contrast";
+import { MAUS_COLORS } from "./mascot";
+
+describe("toneForSurface", () => {
+  it("uses a darker tone when even white misses the target", () => {
+    const tone = toneForSurface("#999999", "#999999");
+    expect(contrastRatio(tone, "#999999")).toBeGreaterThanOrEqual(4.5);
+    expect(tone).not.toBe("#000000");
+  });
+
+  it("preserves a readable tone and uses the highest contrast when the target is impossible", () => {
+    expect(toneForSurface("#eeeeee", "#000000")).toBe("#eeeeee");
+    expect(toneForSurface("#777777", "#777777", 21)).toBe("#000000");
+    expect(toneForSurface("#444444", "#444444", 21)).toBe("#ffffff");
+  });
+});
 
 describe("oklch", () => {
-  it.each(Object.entries(DELIO_COLORS))("round-trips %s through OKLCH", (_name, hex) => {
+  it.each(Object.entries(MAUS_COLORS))("round-trips %s through OKLCH", (_name, hex) => {
     const back = parseHex(fromOklch(toOklch(hex)));
     const want = parseHex(hex);
     expect(Math.abs(back.r - want.r)).toBeLessThanOrEqual(1);

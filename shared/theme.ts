@@ -25,25 +25,17 @@ export {
   parseThemeFile,
   SAFE_LOOK_PARAM,
   THEME_ASSET_NAME,
-  THEME_ASSET_PREFIX,
-  THEME_ASSET_TYPES,
-  THEME_COLOR_ROLES,
   THEME_EXPORT_VERSION,
   THEME_ID,
   THEME_LIMITS,
-  THEME_ROLE_HELP,
   themeAssetType,
   themeAssetUrl,
-  themeUrlAllowed,
   themeValueLoads,
-  type ActiveTheme,
   type LookChange,
   type ThemeColorRole,
   type ThemeFile,
   type ThemeHistoryItem,
   type ThemeList,
-  type ThemeSummary,
-  type ThemeVariant,
 } from "./theme-tokens.ts";
 
 const hex = z.string().trim().regex(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i, "a hex colour such as #1a2b3c");
@@ -128,7 +120,7 @@ export function rehomeThemeCss(css: string, fromId: string, toId: string): strin
  */
 export const THEME_HOOKS = [
   { selector: '[data-look="app"]', what: "the whole window, behind everything" },
-  { selector: '[data-look="window"]', what: "the desktop app's rounded card holding the sidebar and chat (not in the web app)" },
+  { selector: '[data-look="window"]', what: "the desktop app's rounded card holding the chat, beside the sidebar (not in the web app)" },
   { selector: '[data-look="rail"]', what: "the rail of places down the side (desktop app)" },
   { selector: '[data-look="sidebar"]', what: "the sidebar" },
   { selector: '[data-look="sidebar-bot"]', what: "a bot's row in the sidebar" },

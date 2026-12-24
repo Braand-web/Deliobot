@@ -42,6 +42,15 @@ describe("the fixture's fake engine knobs", () => {
   });
 });
 
+describe("the fixture's connected-apps service", () => {
+  it("is a loopback one only, with or without a token", () => {
+    expect(childEnv({ ODB_COMPOSIO_BROKER_URL: "http://127.0.0.1:4010" })).toMatchObject({ ODB_COMPOSIO_BROKER_URL: "http://127.0.0.1:4010" });
+    expect(childEnv({ ODB_COMPOSIO_BROKER_URL: "http://127.0.0.1:4010" })).not.toHaveProperty("ODB_COMPOSIO_BROKER_TOKEN");
+    expect(childEnv({ ODB_COMPOSIO_BROKER_URL: "http://127.0.0.1:4010", ODB_COMPOSIO_BROKER_TOKEN: "t" }).ODB_COMPOSIO_BROKER_TOKEN).toBe("t");
+    expect(childEnv({ ODB_COMPOSIO_BROKER_URL: "https://broker.example", ODB_COMPOSIO_BROKER_TOKEN: "t" })).not.toHaveProperty("ODB_COMPOSIO_BROKER_URL");
+  });
+});
+
 describe("the fixture's Netlify stand-in", () => {
   it("lets only a loopback stand-in's API address cross, so a fixture never lists or deletes on Netlify", () => {
     expect(childEnv({ ODB_NETLIFY_API_URL: " http://127.0.0.1:4010/api/v1 " }).ODB_NETLIFY_API_URL).toBe("http://127.0.0.1:4010/api/v1");

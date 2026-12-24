@@ -81,6 +81,8 @@ export interface LendingSummary {
   terminal?: boolean;
   /** The menu shows the Clouds' terminal switch: a Cloud of the person's own is signed in here. */
   terminalSwitch?: boolean;
+  /** The servers of the person's own whose grant lends the terminal now, each by the identity it was proven as. */
+  serverCommands?: string[];
   busy: { env: string; action: string } | null;
   /** Computer control's latest state, null until it is first read. */
   screen: ScreenStatus | null;
@@ -199,4 +201,3 @@ export function createComputerSharing(options: {
   start(options?: { maintainer?: boolean }): void;
   close(): void;
 };
-export function sharedCuaConnection(connection: unknown): { mcpCommand: string; mcpArgs: string[]; mcpEnv?: Record<string, string> } | null;

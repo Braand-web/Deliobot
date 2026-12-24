@@ -9,7 +9,6 @@ export { DELIO_COLOR_NAMES, type DelioColor } from "../../shared/wire";
 export type DelioState = CursorState;
 export const DELIO_STATES = CURSOR_STATES;
 
-/** CursorAvatar ships French group labels; these mirror its STATE_GROUPS memberships exactly. */
 export const STATE_GROUPS = {
   Lifecycle: ["sleeping", "waking", "idle", "listening", "thinking", "searching", "working"],
   Reactions: [

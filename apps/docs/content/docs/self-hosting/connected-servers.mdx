@@ -90,7 +90,7 @@ Delio can send this server its licence, which the connector saves to the server'
 - It is not a job, so pausing remote management and your policy file do not stop it. A licence changes no bot, no data and no setting; refusing one would only let a paid server run into its grace period. To refuse licences from Delio, stop the connector.
 - Before each licence is written, one line goes to your audit log, with the first 12 characters of its SHA-256, never the licence itself. When that line cannot be written, the licence is not written either. A write that then fails gets a second line saying so.
 
-Without a connection, the same file takes a licence you paste: download it from your Delio account and run, on the server:
+Without a connection, the same file takes a licence you paste: download it from your Delio account ([how](/docs/self-hosting/server-plan#by-hand-as-a-fallback)) and run, on the server:
 
 ```sh
 cd /opt/opendeliobot && sudo docker compose exec -T odb sh -c 'umask 077; cat > "$ODB_DATA_DIR/license.key"' < licence.txt
@@ -149,7 +149,7 @@ Your server is a standalone Delio, and a standalone Delio talks to Delio in a fe
 - **Emailed sign-in codes**, unless you use your own mail server: the address being signed in goes to Delio's account service.
 - **A report to the developers**, only when a person writes a message that tags `@devs`: it carries that message, the bot's name and recent log lines, with secrets removed. While such a report is open, the server asks for its status once an hour.
 - **An update check**, only when a person opens it in the app: it asks GitHub for the latest release.
-- **In the browser:** [usage analytics](/docs/security/analytics), which each person can turn off.
+- **In the browser:** [usage data](/docs/security/analytics), which each person can turn off, and the server's daily check-in.
 
 It does not send what a server Delio operates sends: no health report to the Admin, no team summary with members' addresses, no registration with Delio's connected-apps broker, no traffic through Delio's AI, voice or research hosts.
 
@@ -157,7 +157,7 @@ Traffic to the AI providers, engines and apps you set up is between your server 
 
 ## Planned
 
-- A released server installer that puts `update.sh` in place, so `update` works without a manual step.
+- Choosing an update window from your Delio account. Today you hold updates with your policy file.
 - Backups to storage of yours outside the server (a bucket). Today a backup is a Docker volume on the same server.
 - A pause switch in Settings.
 - Signed connector images, checked on your server before a connector is replaced.

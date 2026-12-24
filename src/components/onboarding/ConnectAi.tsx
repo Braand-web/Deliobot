@@ -8,6 +8,7 @@ import { useConnectAiPlace, useConnectAiSteps, useDialogOpened } from "@/lib/con
 import { t } from "@/lib/i18n";
 import { engineDisplayName } from "@/lib/engine-name";
 import { aiChoices, aiWorks, firstAis, organisationSignIn, signInFollows } from "@/lib/onboarding";
+import { claudeSignInWay } from "@/lib/claude-sign-in";
 import { api, type InstanceInfo } from "@/state/store";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { freeFallback } from "../../../shared/ai-ranking";
@@ -66,7 +67,7 @@ export function ConnectAi({ hosted = false, tested, onChoose }: { hosted?: boole
     try {
       const d = await api(fresh ? "/api/instances?fresh=1" : "/api/instances", { signal: AbortSignal.timeout(10_000) });
       if (request !== latestRequest.current) return;
-      dispatch({ type: "instances", instances: d.instances ?? [] });
+      dispatch({ type: "instances", instances: d.instances ?? [], claudeSignIn: claudeSignInWay(d.claudeSignIn) });
       setFailed(false);
     } catch {
       if (request === latestRequest.current) setFailed(true);

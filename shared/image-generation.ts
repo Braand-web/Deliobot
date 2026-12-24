@@ -15,11 +15,15 @@ export const IMAGE_DEFAULT_MODELS: Record<ImageProvider, string> = {
   openai: "gpt-image-2", xai: "grok-imagine-image-2.0", gemini: "gemini-2.5-flash-image", openrouter: "google/gemini-2.5-flash-image", higgsfield: "nano_banana_pro", fal: "auto", custom: "",
 };
 
+/** OpenAI shut these down: `gpt-image-1` on 2026-10-23, `gpt-image-1-mini` on 2026-12-01. A saved id is treated as unset. */
+export const RETIRED_OPENAI_IMAGE_MODELS = ["gpt-image-1", "gpt-image-1-mini"] as const;
+
 /** What Settings' Test learns about a provider; no image is made. */
 export type ImageProviderTest =
   | { ok: true; check: "authentication" | "models"; freeTier?: boolean }
   | { ok: false; reason: "no_key" | "no_url" | "not_connected" | "rejected" | "unreachable" | "unexpected"; status?: number }
-  | { ok: false; reason: "model_missing"; model: string };
+  /** `protocol_missing`: ModelGo has the model, but not on its unified image API. */
+  | { ok: false; reason: "model_missing" | "protocol_missing"; model: string };
 
 export interface ImageModelChoice {
   id: string;
@@ -32,11 +36,13 @@ export const IMAGE_MODEL_CHOICES: Record<ImageProvider, readonly ImageModelChoic
     { id: "gpt-image-2.6-sunburst", name: "GPT Image 2.6 Sunburst" },
     { id: "gpt-image-2.6-flare", name: "GPT Image 2.6 Flare" },
     { id: "gpt-image-2", name: "GPT Image 2" },
-    { id: "gpt-image-1", name: "GPT Image 1" },
-    { id: "gpt-image-1-mini", name: "GPT Image 1 Mini" },
   ],
   xai: [{ id: "grok-imagine-image-2.0", name: "Grok Imagine Image 2.0" }],
-  gemini: [{ id: "gemini-2.5-flash-image", name: "Nano Banana (Gemini 2.5 Flash Image)" }],
+  gemini: [
+    { id: "gemini-2.5-flash-image", name: "Nano Banana (Gemini 2.5 Flash Image)" },
+    { id: "gemini-3.1-flash-image", name: "Nano Banana 2 (Gemini 3.1 Flash Image)" },
+    { id: "gemini-3-pro-image", name: "Nano Banana Pro (Gemini 3 Pro Image)" },
+  ],
   openrouter: [
     { id: "google/gemini-2.5-flash-image", name: "Google: Nano Banana (Gemini 2.5 Flash Image)" },
     { id: "google/gemini-3.1-flash-image", name: "Google: Nano Banana 2 (Gemini 3.1 Flash Image)" },

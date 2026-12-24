@@ -14,11 +14,13 @@ import { PHONE_NO_PHONE_TEXT, PHONE_PLACE_PROMPT } from "./instructions.ts";
 import { PHONE_JOB_TIMEOUT_MS, PHONE_SEND_TIMEOUT_MS, type PhoneJobs } from "./jobs.ts";
 import type { PhoneRecord, PhoneRegistry } from "./registry.ts";
 import { phoneRpc, type PhoneRefusal, type PhoneTarget, type PhoneToolsList } from "./rpc.ts";
-import { PHONE_TOOLS, type PhoneToolResult } from "./tools.ts";
+import type { ReadLocation } from "./desktop-location.ts";
+import { phoneErrorResult, PHONE_TOOLS, type PhoneToolResult } from "./tools.ts";
 
 type TurnCapability = { botId: string; threadId: string; generation: string };
 
 export interface PhoneHostDeps {
+  desktopLocation?: ReadLocation;
   registry: PhoneRegistry;
   jobs: PhoneJobs;
   dataDir: string;
@@ -74,6 +76,7 @@ export function createPhoneHost(deps: PhoneHostDeps): PhoneHost {
     if (owner === null) return false;
     const grants = phoneAppsFor(bot);
     const granted = (Object.keys(grants) as PhoneCapability[]).filter((cap) => grants[cap]);
+    if (deps.desktopLocation && grants.location) return true;
     return phonesOf(owner).some((phone) => granted.some((cap) => allows(phone, cap)));
   };
   const prompt = (bot: PhoneBot, owner: string | null) => (owner === null ? "" : phoneSystemPrompt(bot, phonesOf(owner).map(({ registration }) => registration)));
@@ -95,11 +98,42 @@ export function createPhoneHost(deps: PhoneHostDeps): PhoneHost {
     withheld: (bot, owner) => (owner !== null && mounts(bot, owner) ? phoneWithheldPrompt(bot, phonesOf(owner).map(({ registration }) => registration)) : ""),
     toolListing: () => (registry.list(null, () => false).length === 0 ? null : { phone: PHONE_TOOLS.map(({ name, description }) => ({ name, description })) }),
     async handle(body, capability, assertActive) {
+      // Re-read the live bot and the turn's owner on every call, so a permission change wins over a request
+      // authenticated under the old one.
+      const authorize = (name: string) => {
+        const bot = deps.bot(capability.botId);
+        if (!bot) return { ok: false as const, text: GONE_TEXT };
+        const owner = deps.turnOwner(capability);
+        const phones = owner === null ? [] : phonesOf(owner);
+        const verdict = owner === null ? denied(name, NOT_OWNER_TEXT, "phone:not-owner", "chat.notice.phone.notOwner")
+          : phones.length === 0 ? denied(name, PHONE_NO_PHONE_TEXT, "phone:no-phone", "chat.notice.phone.noPhone")
+            : phoneAccess(bot, merged(phones), name);
+        for (const row of verdict.rows) {
+          appendDecision(deps.dataDir, { threadId: capability.threadId, botId: bot.id, botName: bot.name, tool: row.tool, decision: row.decision, source: "connector-scope", rule: row.rule, ...(row.summary ? { summary: row.summary, summaryCode: row.summaryCode, summaryParams: row.summaryParams } : {}) });
+        }
+        return verdict.ok ? { ok: true as const } : { ok: false as const, text: verdict.text };
+      };
+      const locationBot = () => {
+        const bot = deps.bot(capability.botId);
+        return bot && phoneAppsFor(bot).location && deps.active(capability) ? bot : null;
+      };
+      const read = deps.desktopLocation;
+      const owner = deps.turnOwner(capability);
+      const requester = read && owner !== null && locationBot();
       return phoneRpc(body as { method?: unknown; params?: unknown }, {
         assertActive,
-        // Re-read the live bot and the turn's owner on every call, so a permission change wins over a request
-        // authenticated under the old one.
-        authorize: (name) => {
+        authorize,
+        desktopLocation: requester && read ? async () => {
+          const requesterName = requester.name;
+          const point = await read(requesterName);
+          assertActive();
+          if (!point || deps.turnOwner(capability) !== owner || locationBot()?.name !== requesterName) {
+            return phoneErrorResult("Desktop location was not shared.");
+          }
+          return { content: [{ type: "text", text: JSON.stringify(point) }], structuredContent: point };
+        } : undefined,
+        // The tool list is part of the cached prefix, so it stays the same on owner and non-owner turns; authorize still decides every call.
+        listable: (name) => {
           const bot = deps.bot(capability.botId);
           if (!bot) return { ok: false, text: GONE_TEXT };
           const owner = deps.turnOwner(capability);
@@ -135,7 +169,7 @@ export function createPhoneHost(deps: PhoneHostDeps): PhoneHost {
             return Boolean(bot && current && current.owner === owner && phoneAccess(bot, current.registration.capabilities, name).ok);
           };
           const outcome = await jobs.request(phone.key, name, args, {
-            active, timeoutMs: isOutboundTool(name) ? PHONE_SEND_TIMEOUT_MS : PHONE_JOB_TIMEOUT_MS,
+            active, timeoutMs: isOutboundTool(name) || name === "PHONE_RUN_SHORTCUT" ? PHONE_SEND_TIMEOUT_MS : PHONE_JOB_TIMEOUT_MS,
             offlineText: `${phone.name} is offline. Open the Delio app on it.`, online: () => registry.online(phone.key),
           });
           if (outcome.ok) registry.used(phone.key);

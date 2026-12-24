@@ -697,6 +697,8 @@ services:
       ODB_PHONE_RELAY:
       # The licence, when .env sets it. A license.key in the data folder is read first, and again while the server runs.
       ODB_LICENSE_KEY:
+      # Raises the most bots one workspace holds from 100, up to 10000, when .env sets it.
+      ODB_MAX_WORKSPACE_BOTS:
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q opendeliobot"]
       interval: 30s
@@ -743,6 +745,14 @@ write_caddyfile() {
 	# through unchanged: the receiver routes on /hooks/<id>.
 	handle /hooks/* {
 		reverse_proxy unix//run/opendeliobot/hooks.sock
+	}
+
+	# The embedded platform's admin route provisions tenants: never from the
+	# internet. The server refuses it through any proxy too unless
+	# ODB_PLATFORM_ADMIN_ORIGIN names an admin origin this edge does not serve.
+	@platform_admin path_regexp ^/api/bots/[^/]+/bot-api/platform/?$
+	handle @platform_admin {
+		respond 404
 	}
 
 	handle {

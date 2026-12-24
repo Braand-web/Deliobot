@@ -8,7 +8,7 @@ import type { AcpMcpServer } from "./turn-mcp.ts";
 const HARNESS = "http://127.0.0.1:8799";
 const agents = { command: process.execPath, args: [SPAWNED_PROXIES.agents], env: { ODB_HARNESS_URL: HARNESS, ODB_COMMS_TOKEN: "comms", ODB_BOT_ID: "b1", ODB_THREAD_ID: "t1", ODB_AGENTS_DEFER_TOOLS: "1", ELECTRON_RUN_AS_NODE: "1" } };
 const browser = { command: process.execPath, args: [SPAWNED_PROXIES.harnessMcp, "browser"], env: { ODB_HARNESS_URL: HARNESS, ODB_MCP_TOKEN_BROWSER: "browse", ODB_TOOL_LIMIT: "12" } };
-const odb = { command: process.execPath, args: [SPAWNED_PROXIES.permission, "/tmp/perm.sock"], env: {}, alwaysLoad: true };
+const odb = { command: process.execPath, args: ["/app/some-other-proxy.js", "/tmp/perm.sock"], env: {}, alwaysLoad: true };
 const phone = { command: process.execPath, args: ["/app/phone-proxy.js"], env: { ODB_HARNESS_URL: HARNESS, ODB_PHONE_TOKEN: "p" } };
 const settings = (header: string) => JSON.parse(Buffer.from(header, "base64url").toString("utf8"));
 

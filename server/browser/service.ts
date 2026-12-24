@@ -14,7 +14,7 @@ import { BrowserLanes } from "../browser-lane.ts";
 import { BROWSER_CALL_DEFAULTS, type BrowserTiming } from "../browser-runtime.ts";
 import { SecretHolds, type SecretHold } from "../browser-secret-hold.ts";
 import { scrubBrowserResult } from "../browser-tool-shape.ts";
-import type { FillLoginDeps } from "../login-fill.ts";
+import type { LoginBrowserInput } from "../login-fill.ts";
 import type { Backend, OpenedBrowser } from "./backends.ts";
 import type { CdpBrowser } from "./cdp/browser.ts";
 import type { Download } from "./cdp/downloads.ts";
@@ -30,6 +30,7 @@ import { fillDisplay, resizeDisplay } from "./desktop/window.ts";
 import { installedExtensions } from "./extensions.ts";
 import { HealthShown, pageHealthLine } from "./health.ts";
 import type { HoldLimits } from "./hold.ts";
+import { loginFrames } from "./login-frames.ts";
 import { errorResult, shapeResult, textResult, withParts, type ToolResult } from "./shape.ts";
 import { TabRegistry, type Tab } from "./tabs.ts";
 import { parseToolCall, RESTART_TOOL, TOOL_LIST } from "./tools.ts";
@@ -67,7 +68,7 @@ export interface BrowserServiceOptions {
   idleMs(): number;
   /** A running turn holds this session between browser calls too. */
   held?(session: string): boolean;
-  scrub?: (text: string) => string;
+  scrub?: (text: string, botId?: string) => string;
   /** What the egress gate of this profile's browser refused since it was last asked, as one line. */
   egressNotice?: (key: string) => string | null;
   /** Releases the loopback egress gate opened for this profile once its browser is no longer running. */
@@ -157,6 +158,9 @@ function reopenedNote(reopened: NonNullable<Reopened>, temporary: boolean): stri
   return `Your browser sat unused and was closed; this call opened it again.${temporary ? " It is a temporary browser, so its sign-ins are gone too." : pages}${refs}`;
 }
 
+/** How long after a person's last input in the panel the cookie jar is saved. */
+const PERSON_COOKIE_SETTLE_MS = 5_000;
+
 export class BrowserService {
   readonly #options: Required<Pick<BrowserServiceOptions, "callBudgetMs" | "laneWaitMs" | "takeoverMs" | "capacityWaitMs">> & BrowserServiceOptions;
   readonly #profiles = new Map<string, ProfileState>();
@@ -166,7 +170,7 @@ export class BrowserService {
     if (!profile) return Promise.resolve(false);
     return this.#lanes.run(profile.key, () => profile.control.agent(null, clear), this.#options.laneWaitMs).then((ran) => ran !== null);
   });
-  readonly #scrub: (text: string) => string;
+  readonly #scrub: (text: string, botId?: string) => string;
   readonly #lastCookieSnapshot = new Map<string, number>();
 
   constructor(options: BrowserServiceOptions) {
@@ -225,7 +229,6 @@ export class BrowserService {
 
   async #open(profile: ProfileState, epoch: number): Promise<Running> {
     const fresh = profile.fresh;
-    profile.fresh = false;
     rmSync(profile.downloadDir, { recursive: true, force: true });
     mkdirSync(profile.downloadDir, { recursive: true, mode: 0o700 });
     const backend = this.#options.backend(profile.key);
@@ -264,10 +267,27 @@ export class BrowserService {
     };
     run.offs.push(browser.onPage((page) => adopt(page, "agent")));
     run.offs.push(browser.onPageClosed((page) => {
+      this.#holds.drop(profile.session, page.targetId);
       if (profile.tabs.remove(page.targetId)) profile.hub.tabsChanged();
     }));
     if (browser.downloads) run.offs.push(browser.downloads.onChange((download) => profile.hub.downloaded(download)));
-    if (opened.onPersonInput) run.offs.push(opened.onPersonInput(() => { profile.lastUsed = Date.now(); }));
+    if (opened.onPersonInput) {
+      // A sign-in the person types in the panel reaches the cookie jar only through a later bot call or a clean close, and
+      // Chrome dying first loses it. Save shortly after their input settles, when the login has set its cookies.
+      let settle: ReturnType<typeof setTimeout> | undefined;
+      run.offs.push(() => clearTimeout(settle));
+      run.offs.push(opened.onPersonInput(() => {
+        profile.lastUsed = Date.now();
+        if (profile.temporary || this.#options.backend(profile.key).kind !== "local") return;
+        clearTimeout(settle);
+        settle = setTimeout(() => {
+          if (run.closing || profile.stopping || profile.run !== run || !run.browser.connected) return;
+          this.#lastCookieSnapshot.set(profile.key, Date.now());
+          void snapshotCookies(run.browser, this.#options.dataDir, profile.key, undefined, () => !run.closing && !profile.stopping && this.#profiles.get(profile.key) === profile).catch(() => undefined);
+        }, PERSON_COOKIE_SETTLE_MS);
+        settle.unref?.();
+      }));
+    }
     // A display the person resized goes back to its usual size when they hand the browser back, as the page does.
     const display = opened.display;
     if (display) run.offs.push(profile.control.onChange(() => {
@@ -302,6 +322,7 @@ export class BrowserService {
       await Promise.resolve(this.#options.releaseEgress?.(profile.key, { forget: profile.temporary })).catch(() => undefined);
       throw error;
     }
+    profile.fresh = false;
     profile.run = run;
     profile.lastUsed = Date.now();
     void opened.exited.then(() => this.#exited(profile, run));
@@ -324,6 +345,7 @@ export class BrowserService {
     if (profile.run !== run) return;
     for (const off of run.offs) off();
     profile.run = null;
+    this.#holds.drop(profile.session);
     profile.tabs.clear();
     this.#lastCookieSnapshot.delete(profile.key);
     if (run.closing) return;
@@ -365,7 +387,10 @@ export class BrowserService {
         }
         await opening?.catch(() => undefined);
       } finally {
-        if (profile.run === run) profile.run = null;
+        if (profile.run === run) {
+          this.#holds.drop(profile.session);
+          profile.run = null;
+        }
         profile.tabs.clear();
         if (reopened) profile.reopened = reopened;
         if (run || opening || erase) {
@@ -484,7 +509,7 @@ export class BrowserService {
 
   // Bot calls.
 
-  async agentRpc(target: BrowserTarget, method: "tools/list" | "tools/call", params: unknown, beforeDispatch?: () => void): Promise<unknown> {
+  async agentRpc(target: BrowserTarget, method: "tools/list" | "tools/call", params: unknown, beforeDispatch?: () => void, botId?: string): Promise<unknown> {
     if (method === "tools/list") return { tools: TOOL_LIST.map((tool) => ({ ...tool })) };
     if (method !== "tools/call") throw new Error("Unsupported browser method.");
     const profile = this.profile(target);
@@ -495,7 +520,7 @@ export class BrowserService {
     const started = performance.now();
     let result: ToolResult | null;
     try {
-      const work = () => this.#call(profile, params, deadline, beforeDispatch);
+      const work = () => this.#call(profile, params, deadline, beforeDispatch, botId);
       const call = name === RESTART_TOOL || profile.control.uncertain ? work() : this.#lanes.run(profile.key, work, this.#options.laneWaitMs);
       result = await this.#withinBudget(profile, name, call, deadline);
     } finally {
@@ -504,12 +529,13 @@ export class BrowserService {
     }
     const final = result ?? errorResult(LANE_BUSY);
     this.#options.onTiming?.({ session: profile.session, tool: name, outcome: final.isError ? "error" : "ok", totalMs: performance.now() - started, inFlight: profile.control.agents, chars: final.content.reduce((sum, part) => sum + (part.type === "text" ? part.text.length : 0), 0) });
+    const scrub = (text: string) => this.#scrub(text, botId);
     if (profile.reopened && profile.run) {
       const note = reopenedNote(profile.reopened, profile.temporary);
       profile.reopened = null;
-      return scrubBrowserResult({ ...final, content: [{ type: "text", text: note }, ...final.content] }, this.#scrub);
+      return scrubBrowserResult({ ...final, content: [{ type: "text", text: note }, ...final.content] }, scrub);
     }
-    return scrubBrowserResult(final, this.#scrub);
+    return scrubBrowserResult(final, scrub);
   }
 
   /** Work that outlasts the budget goes on, so its outcome is unknown: the call counts as lost until a probe answers. */
@@ -524,7 +550,7 @@ export class BrowserService {
     return profile.control.lostCall === null ? errorResult(BROWSER_STUCK) : lostCallResult(call);
   }
 
-  async #call(profile: ProfileState, params: unknown, deadline: number, beforeDispatch?: () => void): Promise<ToolResult> {
+  async #call(profile: ProfileState, params: unknown, deadline: number, beforeDispatch?: () => void, botId?: string): Promise<ToolResult> {
     const name = toolNameOf(params);
     const control = profile.control;
     if (name === RESTART_TOOL) {
@@ -558,7 +584,7 @@ export class BrowserService {
     if (paneTab && run.opened.personControl?.held(paneTab.page.targetId) && !readsDuringHold(parsed.call)) return errorResult(PERSON_HOLDS_TAB);
     control.call = parsed.call.name;
     try {
-      const result = await executeTool(this.#context(profile, run, deadline), parsed.call);
+      const result = await executeTool(this.#context(profile, run, deadline, botId), parsed.call);
       if (
         !profile.temporary &&
         !run.closing &&
@@ -609,7 +635,7 @@ export class BrowserService {
     }
   }
 
-  #context(profile: ProfileState, run: Running, deadline: number): ToolContext {
+  #context(profile: ProfileState, run: Running, deadline: number, botId?: string): ToolContext {
     return {
       control: profile.control,
       tabs: profile.tabs,
@@ -621,7 +647,7 @@ export class BrowserService {
       closeBrowser: () => this.#stop(profile, null),
       pointer: (tab) => profile.hub.pointer(tab),
       paused: (tab, work) => profile.hub.paused(tab, work),
-      health: (tab) => this.#health(profile, tab),
+      health: (tab) => this.#health(profile, tab, botId),
       secretOnPage: (tab) => this.#holds.refuses(profile.session, async () => tab.page.url(), tab.page.targetId),
       saveScreenshot: (data, pageUrl) => this.#saveScreenshot(profile, data, pageUrl),
       downloads: () => run.browser.downloads?.list() ?? [],
@@ -629,10 +655,10 @@ export class BrowserService {
     };
   }
 
-  #health(profile: ProfileState, tab: Tab): string | null {
+  #health(profile: ProfileState, tab: Tab, botId?: string): string | null {
     let shown = profile.shown.get(tab);
     if (!shown) profile.shown.set(tab, shown = new HealthShown());
-    const line = pageHealthLine(tab.page.takeHealth(), { pageUrl: tab.page.url(), loaderId: tab.page.lifecycle.loaderId, shown });
+    const line = pageHealthLine(tab.page.takeHealth(), { pageUrl: tab.page.url(), loaderId: tab.page.lifecycle.loaderId, shown }, botId);
     const gate = this.#options.egressNotice?.(profile.key) ?? null;
     return [line, gate].filter(Boolean).join(" ") || null;
   }
@@ -713,7 +739,7 @@ export class BrowserService {
   // Preview frames and fill_login.
 
   /** Never starts a browser, and never while a bot call, a person or a filled secret is on it. */
-  async previewFrame(session: string): Promise<{ png: string; format: "jpeg" }> {
+  async previewFrame(session: string, audience?: "room"): Promise<{ png: string; format: "jpeg" }> {
     const profile = this.#bySession(session);
     const tab = profile?.run ? profile.active() : null;
     if (!profile || !tab) throw new Error("the browser has no open page to picture");
@@ -723,9 +749,13 @@ export class BrowserService {
     if (tab.page.dialogs.pending) throw new Error("a dialog is open on the page");
     return profile.control.agent(tab, async () => {
       if (tab.page.dialogs.pending) throw new Error("a dialog is open on the page");
-      if (await tab.page.secrets.present(tab.page.frames)) throw new Error("a filled secret is on the page");
-      const shot = await profile.hub.paused(tab, () => tab.page.screenshot({ format: "jpeg", quality: 80 }));
-      return { png: shot.data.toString("base64"), format: "jpeg" as const };
+      const capture = async () => {
+        if (await tab.page.secrets.present(tab.page.frames)) throw new Error("a filled secret is on the page");
+        const shot = await profile.hub.paused(tab, () => tab.page.screenshot({ format: "jpeg", quality: 80 }));
+        return { png: shot.data.toString("base64"), format: "jpeg" as const };
+      };
+      // fill_login types without arming page.secrets, so room viewers also wait out its hold.
+      return audience === "room" ? this.#holds.roomFrame(profile.session, capture) : capture();
     });
   }
 
@@ -736,9 +766,11 @@ export class BrowserService {
       await this.running(profile);
       return profile.control.agent(null, async () => {
         const tab = profile.active();
-        const filled = await fn();
-        if (filled.held) this.#holds.hold(profile.session, { ...filled.held, ...(tab ? { tab: tab.page.targetId } : {}) });
-        return filled;
+        return this.#holds.typing(profile.session, async () => {
+          const filled = await fn();
+          if (filled.held && (!tab || profile.tabs.byPage(tab.page))) this.#holds.hold(profile.session, { ...filled.held, ...(tab ? { tab: tab.page.targetId } : {}) });
+          return filled;
+        });
       });
     }, this.#options.laneWaitMs);
     if (outcome === null) throw new Error(LANE_BUSY);
@@ -746,21 +778,21 @@ export class BrowserService {
   }
 
   /** fill_login's reads and typing, on the tab in front. */
-  loginDeps(target: BrowserTarget): Pick<FillLoginDeps, "engine" | "insertText" | "press" | "click"> {
+  loginDeps(target: BrowserTarget): LoginBrowserInput {
     const profile = this.profile(target);
+    const original = profile.run ? profile.active() : null;
     const tab = () => {
-      const active = profile.run ? profile.active() : null;
-      if (!active) throw new Error("The browser has no page open.");
-      return active;
+      if (!original || profile.active() !== original) throw new Error("The login tab is no longer active.");
+      return original;
     };
     return {
       engine: async (args) => {
-        const active = profile.run ? profile.active() : null;
-        if (!active) return null;
-        if (args[0] === "get" && args[1] === "url") return { url: active.page.url() };
-        if (args[0] === "eval" && typeof args[1] === "string") return { result: await active.page.evaluate(args[1]) };
+        if (!original) return null;
+        if (args[0] === "get" && args[1] === "url") return { url: original.page.url() };
+        if (args[0] === "eval" && typeof args[1] === "string") return { result: await original.page.evaluate(args[1]) };
         return null;
       },
+      frames: () => loginFrames(tab().page),
       insertText: (text) => tab().page.keyboard.insertText(text),
       press: async (key) => { await tab().page.press(key); },
       click: async (selector) => { await tab().page.click({ selector }); },

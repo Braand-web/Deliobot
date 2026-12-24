@@ -25,5 +25,11 @@ describe("sentinel paths", () => {
     expect(isInside("/d/odb-sentinel", "/d/odb", "linux")).toBe(false);
     expect(isInside("/d", "/d/odb", "linux")).toBe(false);
     expect(isInside("C:\\d\\odb\\x", "C:\\d\\odb", "win32")).toBe(true);
+    // A name that merely begins with two dots is a child; only ".." itself, or a step through it, leaves the folder.
+    expect(isInside("/d/odb/..notes", "/d/odb", "linux")).toBe(true);
+    expect(isInside("C:\\d\\odb\\..notes", "C:\\d\\odb", "win32")).toBe(true);
+    expect(isInside("/d/odb/..", "/d/odb", "linux")).toBe(false);
+    expect(isInside("/d/odb/../odb-other/x", "/d/odb", "linux")).toBe(false);
+    expect(isInside("C:\\d\\odb\\..\\x", "C:\\d\\odb", "win32")).toBe(false);
   });
 });

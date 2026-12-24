@@ -58,6 +58,15 @@ export function listenHost(server: Server, env: NodeJS.ProcessEnv = process.env)
   return "0.0.0.0";
 }
 
+/** What the start log says about the listener: the address it actually bound. A loopback listener names its loopback
+ * address; the LAN listener (ODB_LAN=1) binds every interface, so the line says that rather than claiming loopback. */
+export function listenLine(host: string, port: number): string {
+  if (host === "127.0.0.1") return `opendeliobot server on http://127.0.0.1:${port}`;
+  if (host === "0.0.0.0") return `opendeliobot server on every interface on port ${port} (this network only, not encrypted)`;
+  const bracketed = host.includes(":") ? `[${host}]` : host;
+  return `opendeliobot server on http://${bracketed}:${port}`;
+}
+
 /** With ODB_LAN=1, the address other devices on this network use, read afresh for each link; else null. */
 export function lanUrl(port: number, env: NodeJS.ProcessEnv = process.env, addresses: () => ReachableAddresses = reachableAddresses): string | null {
   if (env.ODB_LAN !== "1") return null;

@@ -11,9 +11,9 @@ import { CORE_TOOLS, OWN_SWITCH_TOOLS, serverTurnedOff, TOOL_GROUP_MEMBERS, tool
 
 /** Every host switch on: a Chief's Delio on a server with a cloud computer, images, hosting and research. */
 const FULLEST = {
-  ODB_BOT_ID: "bot-full", ODB_SKILL_AUTHORING_ENABLED: "1", ODB_SHARED_COMPUTERS_ENABLED: "1", ODB_VOICE_NOTES: "1", ODB_CHIEF_OF_STAFF: "1",
-  ODB_COMPUTER_SELECTION: "1", ODB_X_RESEARCH: "1", ODB_RESEARCH: "1", ODB_TEAM_PEOPLE: "1", ODB_IMAGE_GENERATION: "1", ODB_APP_HOSTING: "1",
-  ODB_MEETINGS: "1", ODB_DELIO: "1", ODB_CODER: "1", ODB_TEAM_BOARD: "1", ODB_MEDIA_HUB: "1",
+  ODB_BOT_ID: "bot-full", ODB_SKILL_AUTHORING_ENABLED: "1", ODB_SHARED_COMPUTERS_ENABLED: "1", ODB_VOICE_NOTES: "1", ODB_SPEECH: "1", ODB_CHIEF_OF_STAFF: "1",
+  ODB_COMPUTER_SELECTION: "1", ODB_X_RESEARCH: "1", ODB_RESEARCH: "1", ODB_TEAM_PEOPLE: "1", ODB_IMAGE_GENERATION: "1", ODB_VIDEO_GENERATION: "1", ODB_APP_HOSTING: "1",
+  ODB_MEETINGS: "1", ODB_DELIO: "1", ODB_CODER: "1", ODB_TEAM_BOARD: "1", ODB_MEDIA_HUB: "1", ODB_HINDSIGHT: "1",
 };
 const listed = (env: Record<string, string>) => availableTools(catalogProfileFromEnv(env));
 const names = (env: Record<string, string>) => listed(env).map((tool) => tool.name);
@@ -52,7 +52,16 @@ describe("tool groups on the agents server", () => {
     for (const tool of ["show_html", "publish_page", "unpublish_page", "publish_app", "check_app_hosting", "join_meeting", "post_meeting_notes", "generate_image"]) {
       expect(left).not.toContain(tool);
     }
-    expect(left).toEqual(expect.arrayContaining(["show_widget", "memory_update", "x_search", "message_person", "app_settings"]));
+    expect(left).toEqual(expect.arrayContaining(["show_widget", "memory_update", "propose_team_memory", "x_search", "message_person", "app_settings"]));
+  });
+
+  it("hides propose_team_memory along with personal memory tools when memoryEnabled is false", () => {
+    const off = names({ ...FULLEST, ODB_MEMORY_ENABLED: "0" });
+    expect(off).not.toContain("memory_update");
+    expect(off).not.toContain("memory_log");
+    expect(off).not.toContain("propose_team_memory");
+    const on = names({ ...FULLEST, ODB_MEMORY_ENABLED: "1" });
+    expect(on).toContain("propose_team_memory");
   });
 
   it("is the same list for a variable naming no group, an unknown one or none", () => {

@@ -39,9 +39,9 @@ describe("what the credit's engine is made of", () => {
     const configs = cloudCreditInstanceConfig(credential, parseCreditModels(MODELS));
     expect(Object.keys(configs)).toEqual([CLOUD_CREDIT_INSTANCE]);
     const entry = configs[CLOUD_CREDIT_INSTANCE]!;
-    expect(entry).toEqual({ driver: "openai-compat", displayName: "Trial credit · Claude",
-      config: { url: RELAY, apiKeyEnv: "OPENDELIOBOT_TRIAL_CREDIT_KEY", provider: "", model: "claude-haiku-4-5", managedModels: ["claude-haiku-4-5", "claude-sonnet-5"] },
-      environment: { OPENDELIOBOT_TRIAL_CREDIT_KEY: TOKEN } });
+    expect(entry).toEqual({ driver: "openai-compat", displayName: "Trial credit · Claude", icon: { kind: "preset", preset: "anthropic" },
+      config: { url: RELAY, apiKeyEnv: "DELIOBOT_TRIAL_CREDIT_KEY", provider: "", model: "claude-haiku-4-5", managedModels: ["claude-haiku-4-5", "claude-sonnet-5"] },
+      environment: { DELIOBOT_TRIAL_CREDIT_KEY: TOKEN } });
     expect(JSON.stringify(configs)).not.toMatch(/ANTHROPIC|claudeAgent|codex|\/messages/);
     expect(OpenAICompatDriver.decodeConfig(entry.config)).toEqual({ url: RELAY, apiKeyEnv: "OPENDELIOBOT_TRIAL_CREDIT_KEY",
       model: "claude-haiku-4-5", managedModels: ["claude-haiku-4-5", "claude-sonnet-5"], key: undefined, provider: undefined });

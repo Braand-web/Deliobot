@@ -1,6 +1,8 @@
 // Per-department people roster, default group markers, and inter-department coordination policy.
 // Pure data types & helpers shared across server, desktop/web frontend, and phone protocol.
 
+import type { MausColor } from "./wire.ts";
+
 export interface DepartmentPerson {
   /** Stable identifier: lowercased email when present, otherwise a normalized id/slug. */
   id: string;
@@ -16,7 +18,17 @@ export interface DepartmentPerson {
 
 export type DepartmentCoordinationMode = "all" | "chiefs";
 
+/** How bots in different departments reach each other on their own: every bot, only through each department's Chief, or
+ * not at all. A person's own messages, the rooms people make and a person's own Delio are never limited by it. */
+export type DepartmentReach = "open" | "chiefs" | "closed";
+export const DEPARTMENT_REACHES: readonly DepartmentReach[] = ["open", "chiefs", "closed"];
+
 export interface DepartmentCoordination {
+  /** Absent: "open", which is how every team worked before departments could be walled. */
+  reach?: DepartmentReach;
+  /** The Chief coordinates: on top of `reach`, a bot hands work only to a Chief of Staff or a person's own Delio, and those
+   * to any bot, inside a department and outside any. Absent: off. An app that does not know it shows `reach` alone. */
+  coordinator?: boolean;
   /** When true, bots in linked departments can coordinate across department boundaries even when departments have different audiences/people. */
   enabled: boolean;
   /** "all": any non-personal bot in linked departments may coordinate; "chiefs": department Chiefs (or solo/lead bots) bridge departments. */
@@ -30,6 +42,7 @@ export interface DepartmentMetaSnapshot {
   members: Record<string, DepartmentPerson[]>;
   /** Workspace-level inter-department coordination policy. */
   coordination: DepartmentCoordination;
+
 }
 
 export type DefaultGroupKind = "team" | "department";
@@ -112,7 +125,8 @@ export function normalizeDepartmentCoordination(raw?: Partial<DepartmentCoordina
   const enabled = raw?.enabled === true;
   const mode: DepartmentCoordinationMode = raw?.mode === "chiefs" ? "chiefs" : "all";
   const links = normalizeDepartmentLinks(raw?.links);
-  return links.length > 0 ? { enabled, mode, links } : { enabled, mode };
+  const reach = DEPARTMENT_REACHES.find((value) => value === raw?.reach);
+  return { ...(reach ? { reach } : {}), ...(raw?.coordinator === true ? { coordinator: true } : {}), enabled, mode, ...(links.length > 0 ? { links } : {}) };
 }
 
 /** Whether two distinct named departments are linked for inter-department coordination. */
@@ -137,7 +151,9 @@ export interface CoordinationBotLike {
   defaultBot?: unknown;
 }
 
-/** Whether two non-personal bots in different departments may bridge across department boundaries under `coordination`. */
+/** Whether two non-personal bots shared with different people may still reach each other under `coordination`: in
+ * linked departments, or a Chief of Staff and a bot of its own department. Two other bots of one department shared with
+ * different people stay apart. */
 export function canCoordinateAcrossDepartments(
   from: CoordinationBotLike,
   target: CoordinationBotLike,
@@ -145,7 +161,9 @@ export function canCoordinateAcrossDepartments(
 ): boolean {
   if (from.id === target.id || from.hidden || target.hidden) return false;
   if (from.defaultBot || target.defaultBot) return false;
-  if (!departmentsLinked(coordination, from.section, target.section)) return false;
+  const own = departmentSectionKey(from.section);
+  const sameDepartment = Boolean(coordination?.enabled && own && own === departmentSectionKey(target.section) && (from.chiefOfStaff || target.chiefOfStaff));
+  if (!sameDepartment && !departmentsLinked(coordination, from.section, target.section)) return false;
   if (coordination?.mode === "chiefs") {
     return Boolean(from.chiefOfStaff) || Boolean(target.chiefOfStaff);
   }
@@ -162,12 +180,16 @@ export function filterDepartmentMeta(
     if (visibleSections.has(section) && list.length > 0) members[section] = list;
   }
   const links = meta.coordination.links?.filter(([a, b]) => visibleSections.has(a) && visibleSections.has(b));
+
   return {
     members,
     coordination: {
+      ...(meta.coordination.reach ? { reach: meta.coordination.reach } : {}),
+      ...(meta.coordination.coordinator ? { coordinator: true } : {}),
       enabled: meta.coordination.enabled,
       mode: meta.coordination.mode,
       ...(links && links.length > 0 ? { links } : {}),
     },
+
   };
 }

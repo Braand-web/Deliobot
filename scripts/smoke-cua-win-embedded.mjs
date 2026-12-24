@@ -37,13 +37,14 @@ if (!createBackgroundExecutable(readFileSync(binary)).equals(readFileSync(backgr
 // library lookup to exactly this path; verify the redirect is present, or the
 // packaged app would fall back to node_modules paths that do not exist.
 const bundledSource = readFileSync(bundle, "utf8");
-if (!bundledSource.includes("OPENDELIOBOT_CUA_SDK_LIBRARY")) {
-  console.error("staged cua-sdk.mjs lacks the OPENDELIOBOT_CUA_SDK_LIBRARY resolver patch — re-run pnpm build:cua:win");
+if (!bundledSource.includes("DELIOBOT_CUA_SDK_LIBRARY")) {
+  console.error("staged cua-sdk.mjs lacks the DELIOBOT_CUA_SDK_LIBRARY resolver patch — re-run pnpm build:cua:win");
   process.exit(1);
 }
 
-process.env.OPENDELIOBOT_CUA_SDK_LIBRARY = dll;
-process.env.CUA_DRIVER_RS_TELEMETRY_ENABLED = "0";
+process.env.DELIOBOT_CUA_SDK_LIBRARY = dll;
+process.env.CUA_DRIVER_RS_TELEMETRY_ENABLED = "false";
+process.env.CUA_DRIVER_RS_UPDATE_CHECK = "false";
 const watchdog = setTimeout(() => {
   console.error("smoke:cua-win timed out");
   process.exit(1); // Closing the host also closes the daemon's parent-liveness pipe.

@@ -55,6 +55,8 @@ async function boot(asCloud: boolean) {
     cwd: join(SERVER_DIR, ".."),
     env: {
       PATH: process.env.PATH, HOME: home, USERPROFILE: home, ODB_DATA_DIR: dataDir, ODB_PORT: String(port), ODB_WEBHOOK_PORT: String(port + 1),
+      // The run's shared compile cache (server/testing/setup.ts): five starts need not compile the server five times.
+      ...(process.env.NODE_COMPILE_CACHE ? { NODE_COMPILE_CACHE: process.env.NODE_COMPILE_CACHE } : {}),
       ...(asCloud ? { ODB_CLOUD_ROLE: "home", ODB_CLOUD_MACHINE_ID: MACHINE_ID, ODB_CLOUD_ADMIN_URL: "https://cloud.example.test",
         ODB_CLOUD_BOOTSTRAP_SECRET: secret, ODB_PUBLIC_URL: `https://${HOST}` } : {}),
     },

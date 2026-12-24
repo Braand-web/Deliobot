@@ -1,21 +1,16 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { removeTempDir } from "../../testing/cleanup.ts";
-import { appArmorProfile, BrowserHostError, diagnoseLaunchFailure, hostSetupOf, LIBRARIES_COMMAND, missingLibraries, SANDBOX_STEPS_URL, sandboxBlocked, sandboxDisabled, USERNS_RESTRICTION } from "./host-setup.ts";
+import { BrowserHostError, diagnoseLaunchFailure, hostSetupOf, LIBRARIES_COMMAND, missingLibraries, sandboxDisabled, SANDBOX_STEPS_URL, sandboxRefused } from "./host-setup.ts";
 
 const folders: string[] = [];
 afterAll(async () => { for (const folder of folders) await removeTempDir(folder); });
 
 describe("host setup", () => {
-  it("pins the AppArmor exemption to one root-owned executable", () => {
-    const profile = appArmorProfile("/opt/OpenDeliobot/resources/chrome/chrome");
-    expect(profile).toContain("profile opendeliobot-chrome /opt/OpenDeliobot/resources/chrome/chrome flags=(unconfined)");
-    expect(profile).toContain("userns,");
-    for (const path of ["/opt/**/chrome", "/home/a/chrome", "relative/chrome", "/opt/a b/chrome"]) expect(() => appArmorProfile(path)).toThrow();
-  });
 
   it("names the sandbox when Chrome says it has none, and never turns it off by itself", async () => {
     const diagnosis = await diagnoseLaunchFailure({ executable: "/opt/chrome", output: "[0101/000000.000:FATAL:zygote_host_impl_linux.cc] No usable sandbox! ...", platform: "darwin", exists: () => false });
@@ -28,12 +23,34 @@ describe("host setup", () => {
     expect(SANDBOX_STEPS_URL.endsWith("/docs/deploy-vps.md#ubuntu-2404-browser-sandbox")).toBe(true);
     const viewer = readFileSync(new URL("../../../src/lib/browser-stream-client.ts", import.meta.url), "utf8");
     expect(viewer).toContain(`"${SANDBOX_STEPS_URL}"`);
-    expect(viewer).toContain(`"${LIBRARIES_COMMAND}"`);
-    expect(LIBRARIES_COMMAND).toBe("sudo opendeliobot browser install --with-deps");
+    expect(viewer).toContain(JSON.stringify(LIBRARIES_COMMAND));
+    expect(LIBRARIES_COMMAND).toBe('sudo env "PATH=$PATH" opendeliobot browser install --with-deps');
     expect(new BrowserHostError("libraries", ["libnss3.so"]).message).toContain(LIBRARIES_COMMAND);
     expect(await diagnoseLaunchFailure({ executable: "/opt/chrome", output: "something else", platform: "darwin" })).toBeNull();
     expect(sandboxDisabled({})).toBe(false);
     expect(sandboxDisabled({ ODB_BROWSER_SANDBOX: "0" })).toBe(true);
+    expect(sandboxRefused("[0101/000000.000:FATAL:zygote_host_impl_linux.cc] No usable sandbox! ...")).toBe(true);
+    expect(sandboxRefused("Failed to move to new namespace: Operation not permitted")).toBe(true);
+    // Root alone is the container signature, not a blocked sandbox.
+    expect(sandboxRefused("Running as root without --no-sandbox is not supported")).toBe(false);
+  });
+
+  it.skipIf(process.platform === "win32")("gives a libraries command that finds an opendeliobot installed only on the user's own PATH, under sudo's reset PATH", () => {
+    const folder = mkdtempSync(join(tmpdir(), "odb-libraries-command-"));
+    folders.push(folder);
+    const own = join(folder, "own-bin");
+    const system = join(folder, "system-bin");
+    mkdirSync(own);
+    mkdirSync(system);
+    const script = (name: string, body: string) => { writeFileSync(name, `#!/bin/sh\n${body}\n`); chmodSync(name, 0o755); };
+    // sudo with Debian's secure_path: the command runs with a PATH that leaves out the user's own bin folder.
+    script(join(system, "sudo"), `exec env -i PATH=/usr/bin:/bin "$@"`);
+    script(join(own, "opendeliobot"), `echo "ran $*"`);
+    const output = execFileSync("/bin/sh", ["-c", LIBRARIES_COMMAND], { encoding: "utf8", env: { PATH: `${system}:${own}:/usr/bin:/bin` } });
+    expect(output.trim()).toBe("ran browser install --with-deps");
+    const message = new BrowserHostError("libraries", ["libnss3.so"]).message;
+    expect(message).toContain("as the user that runs Deliobot");
+    expect(message).toContain("root's home folder");
   });
 
   it("tells a container's operator how to run the browser without Chrome's sandbox, which cannot start there", async () => {
@@ -69,11 +86,4 @@ describe("host setup", () => {
     expect(await diagnoseLaunchFailure({ executable: chrome, output: "", platform: "linux", env })).toMatchObject({ kind: "libraries", libraries: ["libnss3.so"] });
   });
 
-  it("sees a blocked sandbox only where user namespaces are restricted and no profile is installed", () => {
-    const read = (path: string) => (path === USERNS_RESTRICTION ? "1\n" : "");
-    expect(sandboxBlocked({ platform: "linux", read, exists: () => false })).toBe(true);
-    expect(sandboxBlocked({ platform: "linux", read, exists: () => true })).toBe(false);
-    expect(sandboxBlocked({ platform: "linux", read: () => "0", exists: () => false })).toBe(false);
-    expect(sandboxBlocked({ platform: "darwin", read, exists: () => false })).toBe(false);
-  });
 });

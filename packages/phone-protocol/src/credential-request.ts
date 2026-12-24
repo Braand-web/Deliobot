@@ -1,3 +1,4 @@
+import { MODELGO_URL } from "./modelgo.ts";
 /**
  * Credentials an agent may ask the person to provide through an inline
  * card. The id is the entire authority surface: agents never choose a
@@ -76,17 +77,17 @@ export const CREDENTIAL_TARGETS = {
     placeholder: "sk-or-v1-…",
     helpUrl: "https://openrouter.ai/keys",
   },
-  falApiKey: {
-    label: "fal.ai API key",
-    description: "Makes images and videos with the models on fal.ai.",
-    placeholder: "Paste your fal.ai key",
-    helpUrl: "https://fal.ai/dashboard/keys",
-  },
   mistralApiKey: {
     label: "Mistral API key",
     description: "Runs Mistral models with your own key.",
     placeholder: "Paste your Mistral API key",
     helpUrl: "https://console.mistral.ai/api-keys",
+  },
+  minimaxApiKey: {
+    label: "MiniMax API key",
+    description: "Runs MiniMax models with your own key.",
+    placeholder: "Paste your MiniMax API key",
+    helpUrl: "https://platform.minimax.io/api-key",
   },
   cerebrasApiKey: {
     label: "Cerebras API key",
@@ -106,7 +107,12 @@ export const CREDENTIAL_TARGETS = {
     placeholder: "Paste your Greenference API key",
     helpUrl: "https://greenference.com/dashboard/tokens",
   },
-
+  modelgoApiKey: {
+    label: "ModelGo API key",
+    description: "Runs ModelGo models with your own key.",
+    placeholder: "Paste your ModelGo API key",
+    helpUrl: MODELGO_URL,
+  },
   metaApiKey: {
     label: "Meta API key",
     description: "Runs Meta's models with your own key.",
@@ -127,7 +133,7 @@ export type LoginCredentialTargetId = "onePasswordToken";
 export type ConfigCredentialTargetId = Exclude<CredentialTargetId, LoginCredentialTargetId>;
 /** AI provider keys: refused where Admin manages the models, and typed only in the computer's own app or a desktop paired to it, never on a phone. */
 export const PROVIDER_CREDENTIAL_TARGETS = [
-  "openaiApiKey", "anthropicApiKey", "openrouterApiKey", "falApiKey", "mistralApiKey", "cerebrasApiKey", "groqApiKey", "greenferenceApiKey", "metaApiKey", "deepseekApiKey",
+  "openaiApiKey", "anthropicApiKey", "openrouterApiKey", "mistralApiKey", "minimaxApiKey", "cerebrasApiKey", "groqApiKey", "greenferenceApiKey", "modelgoApiKey", "metaApiKey", "deepseekApiKey",
 ] as const satisfies readonly ConfigCredentialTargetId[];
 export type DesktopCredentialSlot = ConfigCredentialTargetId;
 export type CredentialConfig = {
@@ -140,11 +146,12 @@ export type CredentialConfig = {
   openai?: { key?: string };
   anthropic?: { key?: string; everyClaudeBot?: boolean };
   openrouter?: { key?: string };
-  fal?: { key?: string };
   mistral?: { key?: string };
+  minimax?: { key?: string };
   cerebras?: { key?: string };
   groq?: { key?: string };
   greenference?: { key?: string };
+  modelgo?: { key?: string };
   meta?: { key?: string };
   deepseek?: { key?: string };
   /** Not in the settings file: the server fills it from its login store. */
@@ -207,16 +214,18 @@ export function credentialConfigPatch(id: ConfigCredentialTargetId, value: strin
       return { anthropic: { key: value, everyClaudeBot: false } };
     case "openrouterApiKey":
       return { openrouter: { key: value } };
-    case "falApiKey":
-      return { fal: { key: value } };
     case "mistralApiKey":
       return { mistral: { key: value } };
+    case "minimaxApiKey":
+      return { minimax: { key: value } };
     case "cerebrasApiKey":
       return { cerebras: { key: value } };
     case "groqApiKey":
       return { groq: { key: value } };
     case "greenferenceApiKey":
       return { greenference: { key: value } };
+    case "modelgoApiKey":
+      return { modelgo: { key: value } };
     case "metaApiKey":
       return { meta: { key: value } };
     case "deepseekApiKey":
@@ -250,16 +259,18 @@ export function credentialIsConfigured(config: CredentialConfig, id: CredentialT
       return Boolean(config.anthropic?.key);
     case "openrouterApiKey":
       return Boolean(config.openrouter?.key);
-    case "falApiKey":
-      return Boolean(config.fal?.key);
     case "mistralApiKey":
       return Boolean(config.mistral?.key);
+    case "minimaxApiKey":
+      return Boolean(config.minimax?.key);
     case "cerebrasApiKey":
       return Boolean(config.cerebras?.key);
     case "groqApiKey":
       return Boolean(config.groq?.key);
     case "greenferenceApiKey":
       return Boolean(config.greenference?.key);
+    case "modelgoApiKey":
+      return Boolean(config.modelgo?.key);
     case "metaApiKey":
       return Boolean(config.meta?.key);
     case "deepseekApiKey":

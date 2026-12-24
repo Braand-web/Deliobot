@@ -7,6 +7,7 @@ export const WORKSPACE_CREDENTIALS = [
   { section: "fal", field: "key", name: "falApiKey", env: "ODB_FAL_KEY" },
   { section: "delio", field: "token", name: "delioToken", env: "ODB_DELIO_TOKEN" },
   { section: "mistral", field: "key", name: "mistralApiKey", env: "MISTRAL_API_KEY" },
+  { section: "minimax", field: "key", name: "minimaxApiKey", env: "ODB_MINIMAX_API_KEY" },
   { section: "cerebras", field: "key", name: "cerebrasApiKey", env: "CEREBRAS_API_KEY" },
   { section: "groq", field: "key", name: "groqApiKey", env: "ODB_GROQ_API_KEY" },
   { section: "greenference", field: "key", name: "greenferenceApiKey", env: "ODB_GREENFERENCE_API_KEY" },
@@ -29,6 +30,7 @@ export const WORKSPACE_CREDENTIALS = [
   { section: "live", field: "key", name: "openaiLiveKey", env: "ODB_OPENAI_LIVE_KEY" },
   { section: "treg", field: "key", name: "tregApiKey", env: "ODB_TREG_KEY" },
   { section: "postiz", field: "key", name: "postizApiKey", env: "ODB_POSTIZ_API_KEY" },
+  { section: "hindsight", field: "key", name: "hindsightApiKey", env: "ODB_HINDSIGHT_API_KEY" },
   { section: "opencodeGo", field: "apiKey", name: "opencodeGoApiKey", env: "OPENCODE_API_KEY" },
 ];
 

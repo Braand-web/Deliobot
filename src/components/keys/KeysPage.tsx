@@ -5,12 +5,13 @@ import { type ConfigStatus } from "@/state/store";
 import { cn } from "@/lib/cn";
 import { scrollParent, scrollWithin } from "@/lib/scroll-within";
 import { t } from "@/lib/i18n";
-import { OwnAiLocked } from "@/components/OwnAiLocked";
-import { ownAiLocked, useDelioAccount } from "@/lib/delio-account";
 import { LiveProviderSettings } from "../LiveProviderSettings";
+import { VoiceCallPauseSetting } from "../VoiceCallPauseSetting";
+import { LiveDefaultVoiceSetting, ReadAloudDefaultVoiceSetting } from "../VoiceDefaultsSetting";
 import { VoiceEveryReplySetting } from "../VoiceEveryReplySetting";
 import { VoicePlaybackRateSetting } from "../VoicePlaybackRateSetting";
 import { VoiceHearingSetting } from "../VoiceHearingSetting";
+import { MicrophoneSetting } from "../MicrophoneSetting";
 import { BuiltInCustomHeaders } from "../OpenAiCompatCustomHeaders";
 import { BuiltInReplyWait, LmStudioServer, OtherOpenAiCompatServers } from "../OpenAiCompatServers";
 import { OllamaServer } from "../OllamaServer";
@@ -18,6 +19,8 @@ import { KEY_CATALOG, KEY_SECTIONS, keyHidden, keyMatches, savedState, type KeyE
 import { finishKeyFocus, useKeyFocus, type KeyFocusRequest } from "./key-focus";
 import { AnthropicEveryClaudeBot, OpenAiCompatUrl, OpenCodeProviderKeys, VoiceServerUrl } from "./KeyPanels";
 import { VpsConnection } from "./VpsServersPanel";
+import { ComposioSignIn } from "./ComposioSignIn";
+import { ComposioUsers } from "./ComposioUsers";
 import { KEY_CONTENT, KEY_ROW, KeyRow, MaskedKey, RowHeading, type KeyStatus } from "./KeyRow";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 
@@ -36,6 +39,7 @@ const EXTRAS: Partial<Record<KeyId, () => ReactNode>> = {
   anthropic: () => <AnthropicEveryClaudeBot />,
   openaiCompat: () => <><OpenAiCompatUrl /><BuiltInReplyWait /><BuiltInCustomHeaders /><OtherOpenAiCompatServers /></>,
   liveKey: () => <LiveProviderSettings />,
+  composio: () => <><ComposioSignIn /><ComposioUsers /></>,
 };
 
 function connected(entry: KeyEntry, config: ConfigStatus | null | undefined): boolean {
@@ -112,9 +116,13 @@ function KeySection({ id, rows, open, onToggle }: { id: KeySectionId; rows: KeyE
       </button>
       <div id={bodyId} hidden={!open} className="flex flex-col gap-0.5 border-t border-hairline/40 px-1 py-1.5 in-data-[settings-look=simple]:border-t-[0.5px] in-data-[settings-look=simple]:border-(--settings-edge)">
         {rows.map((entry) => <KeyCatalogRow key={entry.id} entry={entry} visible={open} />)}
+        {id === "voice" && <ReadAloudDefaultVoiceSetting />}
+        {id === "voice" && <LiveDefaultVoiceSetting />}
         {id === "voice" && <VoicePlaybackRateSetting />}
+        {id === "voice" && <VoiceCallPauseSetting />}
         {id === "voice" && <VoiceEveryReplySetting />}
         {id === "voice" && <VoiceHearingSetting />}
+        {id === "voice" && <MicrophoneSetting />}
       </div>
     </section>
   );
@@ -135,8 +143,6 @@ function landOn(page: HTMLElement | null, request: KeyFocusRequest, section: Key
 /** `bare`: inside AI's Other services, every section is a fold row in one card; `exclude`: sections listed elsewhere
  * (AI providers are AI's own Providers list), unless a search or a link asks for a key in one. */
 export function KeysPage({ bare = false, exclude = [] }: { bare?: boolean; exclude?: KeySectionId[] } = {}) {
-  // The plan does not include the person's own AI, so the AI providers' keys give way to the plans.
-  const locked = ownAiLocked(useDelioAccount());
   const state = useStoreSelector((s) => ({ config: s.config }), sameFields);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<ReadonlySet<KeySectionId>>(() => new Set(
@@ -181,7 +187,7 @@ export function KeysPage({ bare = false, exclude = [] }: { bare?: boolean; exclu
         {/* The key rows inside lead with their provider's mark, so every row of this card keeps the 32 px slot column
             (empty on the fold rows), and the card has one text edge and one divider inset (§6.5). */}
         <SettingsRows icons>
-          {sections.map(({ id, rows: sectionRows }) => id === "ai" && locked ? <OwnAiLocked key={id} /> : (() => {
+          {sections.map(({ id, rows: sectionRows }) => {
             const section = KEY_SECTIONS.find((candidate) => candidate.id === id)!;
             const count = sectionRows.filter((entry) => connected(entry, state.config)).length;
             return (
@@ -189,13 +195,17 @@ export function KeysPage({ bare = false, exclude = [] }: { bare?: boolean; exclu
                 value={count > 0 ? t("keys.section.connected", { count }) : undefined} open={open.has(id)} onToggle={() => toggle(id)}>
                 <div data-keys-section={id} className="flex flex-col gap-0.5 py-1.5">
                   {sectionRows.map((entry) => <KeyCatalogRow key={entry.id} entry={entry} visible={open.has(id)} />)}
+                  {id === "voice" && <ReadAloudDefaultVoiceSetting />}
+                  {id === "voice" && <LiveDefaultVoiceSetting />}
                   {id === "voice" && <VoicePlaybackRateSetting />}
+                  {id === "voice" && <VoiceCallPauseSetting />}
                   {id === "voice" && <VoiceEveryReplySetting />}
                   {id === "voice" && <VoiceHearingSetting />}
+                  {id === "voice" && <MicrophoneSetting />}
                 </div>
               </SettingsFoldRow>
             );
-          })())}
+          })}
         </SettingsRows>
       </div>
     );
@@ -225,7 +235,7 @@ export function KeysPage({ bare = false, exclude = [] }: { bare?: boolean; exclu
       </div>
       {sections.length === 0 ? (
         <p data-keys-empty className="px-1 text-[13px] leading-[18px] text-ink-secondary">{t("keys.search.none", { query: query.trim() })}</p>
-      ) : sections.map(({ id, rows: sectionRows }) => id === "ai" && locked ? <OwnAiLocked key={id} /> : (
+      ) : sections.map(({ id, rows: sectionRows }) => (
         <KeySection
           key={id}
           id={id}

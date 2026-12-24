@@ -41,7 +41,8 @@ export function departmentChoices(members: readonly { name: string; section?: st
 
 export type MentionRowDetail =
   | { kind: "bot"; title: string }
-  | { kind: "everyone"; count: number }
+  | { kind: "everyone" }
+  | { kind: "app" }
   | { kind: "team"; count: number }
   | { kind: "all"; count: number };
 
@@ -50,9 +51,9 @@ export function mentionRowDescription(detail: MentionRowDetail): string {
     case "bot":
       return detail.title.trim();
     case "everyone":
-      return detail.count === 1
-        ? t("composer.mention.everyoneOne")
-        : t("composer.mention.everyoneMany", { count: detail.count });
+      return t("composer.mention.everyoneRoom");
+    case "app":
+      return t("composer.mention.appUse");
     case "team":
       return detail.count === 1 ? t("composer.mention.teamOne") : t("composer.mention.teamMany", { count: detail.count });
     case "all":

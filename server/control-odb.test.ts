@@ -258,7 +258,7 @@ describe("control-odb isolated verification loop", () => {
     try {
       const doctor = await runControlOdb(["doctor"], { env }) as any;
       expect(doctor.ok).toBe(true);
-      expect(doctor.availableEngines).toEqual(["claude"]);
+      expect(doctor.availableEngines).toEqual(["claude", "grokBuild"]);
 
       const created = await runControlOdb(["new-bot", "--name", "Verification Probe"], { env }) as any;
       const botId = created.bot.id as string;

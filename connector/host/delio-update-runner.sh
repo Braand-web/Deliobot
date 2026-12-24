@@ -12,7 +12,7 @@ set -u
 DIR="${DELIO_UPDATE_DIR:-/var/lib/delio/update}"
 INSTALL_DIR="${DELIO_INSTALL_DIR:-/opt/opendeliobot}"
 REQUEST="$DIR/request"
-FLOOR=0.0.0
+FLOOR=0.1.193
 VERSION_LABEL=org.opencontainers.image.version
 
 [ -f "$REQUEST" ] || exit 0

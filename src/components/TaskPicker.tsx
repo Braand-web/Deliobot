@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Activity, Check, ChevronDown, FolderInput, Pin, PinOff, Search, SquarePen, Trash2 } from "lucide-react";
+import { Activity, Check, ChevronDown, FolderInput, Pin, PinOff, Search, SquarePen, TextCursorInput, Trash2 } from "lucide-react";
 import type { Bot, BotProject, Group, Task } from "@/state/store";
 import { useStoreRef } from "@/state/store-ref";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
@@ -70,7 +70,7 @@ function TaskUsage({ usage }: { usage: Task["usage"] }) {
 
 type PickerTask = Pick<Task, "threadId" | "title" | "createdAt" | "updatedAt" | "pinned" | "busy" | "activity" | "unread" | "projectId" | "openedBy" | "closedBy" | "archivedAt" | "snoozedUntil" | "waitingForTeammates"> & { usage?: Task["usage"] };
 
-export function groupThreadTasks(tasks: PickerTask[], projects: BotProject[], query: string) {
+export function groupThreadTasks<T extends Pick<PickerTask, "title" | "projectId">>(tasks: readonly T[], projects: readonly BotProject[], query: string) {
   const needle = query.trim().toLowerCase();
   return [...projects, { id: "", name: t("folder.none") } as BotProject].map((project) => {
     const members = tasks.filter((task) => project.id ? task.projectId === project.id : !projects.some((item) => item.id === task.projectId));
@@ -244,7 +244,7 @@ function ConversationTaskPicker({
             data-working-elsewhere={workingElsewhere}
             aria-label={t("task.workingElsewhere", { count: workingElsewhere })}
             title={t("task.workingElsewhere", { count: workingElsewhere })}
-            className="size-1.5 shrink-0 animate-pulse rounded-full bg-accent"
+            className="size-1.5 shrink-0 animate-pulse motion-reduce:animate-none rounded-full bg-accent"
           />
         )}
         <ChevronDown size={12} className="shrink-0 @max-4xl/chathead:hidden" />
@@ -380,7 +380,7 @@ function ConversationTaskPicker({
                       title={t("task.renameTitle")}
                       className="rounded-md p-1 text-ink-secondary opacity-0 hover:bg-menu-hover hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 touch:opacity-70"
                     >
-                      <SquarePen size={14} />
+                      <TextCursorInput size={14} />
                     </button>
                   )}
                   {bot && onMove && (bot.projects?.length ?? 0) > 0 && <label title={t("folder.move")} className="relative rounded-md p-1 text-ink-secondary opacity-0 hover:bg-menu-hover hover:text-ink focus-within:opacity-100 group-hover:opacity-100 touch:opacity-70">

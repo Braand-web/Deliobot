@@ -18,8 +18,8 @@ import { useStoreRef } from "@/state/store-ref";
 import { sameFields, useStoreActions, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { openKeySettings } from "./keys/key-focus";
 
-type Choice = "claude" | "codex" | "opencode" | "grok";
-type ChoiceKind = "claudeAgent" | "codex" | "opencodeGo" | "grokAgent";
+type Choice = "claude" | "codex" | "opencode" | "grok" | "superGrok";
+type ChoiceKind = "claudeAgent" | "codex" | "opencodeGo" | "grokBuild" | "grokAgent";
 
 export function cloudEngine(instances: readonly InstanceInfo[], driverKind: ChoiceKind): InstanceInfo | undefined {
   return instances.find((instance) => instance.driverKind === driverKind && instance.access !== "custom" && !instance.readOnly);
@@ -45,8 +45,12 @@ export function useCloudEngineChoices() {
     ...(cloudEngine(instances, "opencodeGo")
       ? [{ id: "opencode" as const, driverKind: "opencodeGo" as const, label: t("cloudSignIn.opencode"), hint: t("cloudSignIn.opencodeHint") }]
       : []),
+    ...(cloudEngine(instances, "grokBuild")?.snapshot.state === "available"
+      ? [{ id: "grok" as const, driverKind: "grokBuild" as const, label: t("cloudSignIn.grokBuild"), hint: t("cloudSignIn.grokBuildHint") }]
+      : []),
+    // The official grok CLI on a SuperGrok sign-in, offered where it is installed.
     ...(cloudEngine(instances, "grokAgent")?.snapshot.state === "available"
-      ? [{ id: "grok" as const, driverKind: "grokAgent" as const, label: t("cloudSignIn.grok"), hint: t("cloudSignIn.grokHint") }]
+      ? [{ id: "superGrok" as const, driverKind: "grokAgent" as const, label: t("cloudSignIn.superGrok"), hint: t("cloudSignIn.superGrokHint") }]
       : []),
   ];
   const live = useEngineLiveCheck(choices.flatMap((choice) => cloudEngine(instances, choice.driverKind) ?? []));
@@ -197,10 +201,6 @@ export function CloudEngineSignIn() {
 
   return (
     <main data-cloud-sign-in className="relative flex h-full min-w-0 flex-1 flex-col overflow-y-auto bg-app">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(55%_100%_at_50%_0%,color-mix(in_oklab,var(--color-accent)_9%,transparent),transparent)]"
-      />
       <div className="stagger relative mx-auto flex w-full max-w-[540px] flex-col px-6 pb-12 pt-[clamp(48px,10vh,112px)]">
         <div className="animate-rise flex flex-col items-center text-center" style={staggerIndex(0)}>
           <DelioAvatar color="green" state={face} motion={motion.kind} motionKey={motion.key} size={64} label={productName()} />

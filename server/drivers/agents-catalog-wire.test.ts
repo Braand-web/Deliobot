@@ -39,6 +39,7 @@ function profiles(): Record<string, Profile> {
               ODB_SKILL_AUTHORING_ENABLED: flag(skills),
               ODB_SHARED_COMPUTERS_ENABLED: flag(shared),
               ODB_VOICE_NOTES: flag(voice),
+              ODB_SPEECH: flag(voice),
               ODB_CHIEF_OF_STAFF: flag(chief),
               ODB_COMPUTER_SELECTION: "1",
             },
@@ -63,10 +64,17 @@ function profiles(): Record<string, Profile> {
   // A chat that can never pick its computer: its Works on is Off, or it works on its team's computer. A room is one too.
   all["default+no-computer-pick"] = { env: { ...all.default!.env, ODB_COMPUTER_SELECTION: "0" } };
   for (const name of ["default", "non-chief"]) all[`${name}+room`] = { env: { ...all[name]!.env, ODB_COMPUTER_SELECTION: "0", ODB_ROOM: "1" } };
+  // A room thread a meeting was held in mounts meeting_work.
+  all["default+room+meeting"] = { env: { ...all["default+room"]!.env, ODB_ROOM_MEETING: "1" } };
   all["default+images"] = { env: { ...all.default!.env, ODB_IMAGE_GENERATION: "1" } };
   // The plan's included app hosting reaches only a Cloud home the Admin wired for it; the fullest profile carries it.
   all["skills+shared+voice+x+team+images+hosting"] = { env: { ...all["skills+shared+voice+x+team+images"]!.env, ODB_APP_HOSTING: "1" } };
   all["default+hosting"] = { env: { ...all.default!.env, ODB_APP_HOSTING: "1" } };
+  // generate_video is mounted only while a video key is saved; the fullest profile carries it.
+  all["skills+shared+voice+x+team+images+hosting+video"] = { env: { ...all["skills+shared+voice+x+team+images+hosting"]!.env, ODB_VIDEO_GENERATION: "1", ODB_HINDSIGHT: "1" } };
+  all["default+video"] = { env: { ...all.default!.env, ODB_VIDEO_GENERATION: "1" } };
+  // The three Hindsight tools are mounted only in a one-to-one chat whose bot has Hindsight memory here.
+  all["default+hindsight"] = { env: { ...all.default!.env, ODB_HINDSIGHT: "1" } };
   // Every Team Cloud bot has the three board tools, in a chat and in a room. The Team profiles without them, the fullest
   // one among them, still pin the rest of the list but no longer ship as they are: see the Gemini check below.
   all["skills+shared+voice+x+team+board"] = { env: { ...all["skills+shared+voice+x+team"]!.env, ODB_TEAM_BOARD: "1" } };
@@ -86,13 +94,15 @@ const CHIEF_SKILLS_TARGET = " A Chief of Staff may switch teammates' skills in o
 const TEAMWORK_TOOLS = ["list_room_targets", "coordinate_bots", "assignment_status", "list_bots", "list_rooms", "list_threads", "close_thread", "start_thread", "post_to_room"];
 const DELIO_TOOLS = ["list_unread_notifications", "mark_notifications_read"];
 const BOARD_TOOLS = ["board_add", "board_list", "board_update"];
+const ROOM_ONLY_TOOLS = ["room_plan"];
+const MEETING_ONLY_TOOLS = ["meeting_work"];
 /** Delio's tools may make its list at most this much longer than the same Chief's without them. */
 const DELIO_ADDS = 0.02;
 const RESEARCH_TOOLS = ["x_search", "research_search", "research_endpoint", "research_call"];
 /** Only on the person's own Cloud: never on the fullest profile, a Team Cloud's. */
 const OWN_CLOUD_TOOLS = ["ask_for_computer"];
 /** The fullest profile, checked in whole; every other one is pinned by tool names, bytes and sha256. */
-const FULL = "skills+shared+voice+x+team+images+hosting";
+const FULL = "skills+shared+voice+x+team+images+hosting+video";
 
 /** Bytes when the budget was last set; a profile may move at most 2% either way (lower it to lock in a win). */
 const BUDGET_BASELINE: Record<string, number> = {
@@ -211,14 +221,14 @@ describe("agents proxy tools/list golden", () => {
     expect(wire).toBe(JSON.stringify(golden));
   });
 
-  it("offers the three wait tools right after the trigger tools in every chat, with or without a wait, and none in a room", () => {
+  it("offers the wait and event tools right after the trigger tools in every chat, with or without a wait, and none in a room", () => {
     for (const [name, wire] of Object.entries(wires)) {
       const names = toolsOf(wire).map((tool) => tool.name);
       const at = names.indexOf("delete_trigger");
       expect(at, name).toBeGreaterThan(-1);
-      const waits = PROFILES[name]!.env.ODB_ROOM === "1" ? [] : ["wait_until", "list_waits", "cancel_wait"];
+      const waits = PROFILES[name]!.env.ODB_ROOM === "1" ? [] : ["wait_until", "list_waits", "cancel_wait", "automation_event"];
       expect(names.slice(at + 1, at + 1 + waits.length), name).toEqual(waits);
-      expect(names.filter((tool) => /wait/.test(tool) && tool !== "assignment_status"), name).toEqual(waits);
+      expect(names.filter((tool) => (/wait/.test(tool) || tool === "automation_event") && tool !== "assignment_status"), name).toEqual(waits);
     }
   });
 
@@ -235,6 +245,8 @@ describe("agents proxy tools/list golden", () => {
         if (profile.env.ODB_DELIO === "1" && DELIO_TOOLS.includes(tool.name)) continue;
         if (profile.env.ODB_TEAMMATE_SKILLS === "0" && tool.name === "skill_manage") continue;
         if (profile.env.ODB_TEAM_BOARD === "1" && BOARD_TOOLS.includes(tool.name)) continue;
+        if (profile.env.ODB_ROOM === "1" && ROOM_ONLY_TOOLS.includes(tool.name)) continue;
+        if (profile.env.ODB_ROOM_MEETING === "1" && MEETING_ONLY_TOOLS.includes(tool.name)) continue;
         expect(JSON.stringify(tool), `${name}: ${tool.name}`).toBe(full.get(tool.name));
       }
     }
@@ -300,8 +312,8 @@ describe("agents proxy tools/list golden", () => {
     }
   });
 
-  it("fits a Team Cloud's real fullest list, the board tools included, under Gemini's list budget with every name kept", async () => {
-    const tools = toolsOf(await toolsListWire(PROXY_SOURCE, { ...PROFILES[FULL]!.env, ODB_TEAM_BOARD: "1" })) as Array<Tool & { inputSchema?: unknown }>;
+  it("fits a Team Cloud's real fullest list (no Hindsight tools: a Team Cloud has none), the board tools included, under Gemini's list budget with every name kept", async () => {
+    const tools = toolsOf(await toolsListWire(PROXY_SOURCE, { ...PROFILES[FULL]!.env, ODB_TEAM_BOARD: "1", ODB_HINDSIGHT: "0" })) as Array<Tool & { inputSchema?: unknown }>;
     for (const tool of BOARD_TOOLS) expect(tools.map((one) => one.name)).toContain(tool);
     const gemini = toolSchemaProfile("gemini")!;
     const fitted = fitToolListForBudget(tools, gemini);
@@ -314,6 +326,24 @@ describe("agents proxy tools/list golden", () => {
     expect(names(wires["default+images"]!).filter((tool) => tool !== "generate_image" && tool !== "edit_image")).toEqual(names(wires.default!));
     for (const [name, profile] of Object.entries(PROFILES)) {
       expect(names(wires[name]!).includes("generate_image"), name).toBe(profile.env.ODB_IMAGE_GENERATION === "1");
+    }
+  });
+
+  it("mounts generate_video only when a video key is saved, and adds nothing else", () => {
+    const names = (wire: string) => toolsOf(wire).map((tool) => tool.name);
+    expect(names(wires["default+video"]!).filter((tool) => tool !== "generate_video")).toEqual(names(wires.default!));
+    for (const [name, profile] of Object.entries(PROFILES)) {
+      expect(names(wires[name]!).includes("generate_video"), name).toBe(profile.env.ODB_VIDEO_GENERATION === "1");
+    }
+  });
+
+  it("mounts the Hindsight tools only where the bot has Hindsight memory, and adds nothing else", () => {
+    const names = (wire: string) => toolsOf(wire).map((tool) => tool.name);
+    const HINDSIGHT = ["hindsight_recall", "hindsight_reflect", "hindsight_retain"];
+    expect(names(wires["default+hindsight"]!).filter((tool) => !HINDSIGHT.includes(tool))).toEqual(names(wires.default!));
+    expect(names(wires["default+hindsight"]!)).toEqual(expect.arrayContaining(HINDSIGHT));
+    for (const [name, profile] of Object.entries(PROFILES)) {
+      expect(names(wires[name]!).includes("hindsight_recall"), name).toBe(profile.env.ODB_HINDSIGHT === "1");
     }
   });
 
@@ -408,8 +438,11 @@ describe("agents proxy tools/list golden", () => {
     const names = (name: string) => toolsOf(wires[name]!).map((tool) => tool.name);
     expect(names("default+no-computer-pick")).toEqual(names("default").filter((tool) => tool !== "select_computer"));
     for (const name of ["default", "non-chief"]) {
-      expect(names(`${name}+room`), name).toEqual(names(name).filter((tool) => !["select_computer", "wait_until", "list_waits", "cancel_wait", "check_back", "burst", "rename_thread", "set_main_thread", "chat_folders"].includes(tool)));
+      const expected = names(name).filter((tool) => !["select_computer", "wait_until", "list_waits", "cancel_wait", "automation_event", "check_back", "swarm", "set_main_thread", "chat_folders"].includes(tool))
+        .flatMap((tool) => tool === "react" ? [tool, ...ROOM_ONLY_TOOLS] : [tool]);
+      expect(names(`${name}+room`), name).toEqual(expected);
     }
+    expect(names("default+room+meeting")).toEqual(names("default+room").flatMap((tool) => tool === "room_plan" ? [tool, ...MEETING_ONLY_TOOLS] : [tool]));
     for (const [name, profile] of Object.entries(PROFILES)) {
       expect(names(name).includes("select_computer"), name).toBe(profile.env.ODB_COMPUTER_SELECTION === "1");
       expect(names(name).includes("show_widget"), name).toBe(true);

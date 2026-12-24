@@ -6,6 +6,7 @@ import type { SendTurnInput } from "../../contracts.ts";
 import type { ServerText } from "../../../shared/server-text.ts";
 import type { AcpConfig } from "./core.ts";
 import type { AcpHost } from "./host.ts";
+import type { PromptTokenUsage } from "./prompt-usage.ts";
 
 /** The `clientInfo` of every ACP initialize this app sends to an engine: its own name, never another editor's. */
 export const ACP_CLIENT_INFO = { name: "opendeliobot", version: "0.0.0" } as const;
@@ -39,9 +40,13 @@ export interface AcpDriverHooks {
   /** Whether the driver answers this permission request with "allow" itself, with no card: for an agent that asks
    * about actions the turn's approval level already covers. Never consulted for a question or a never-list command. */
   allowsAlone?(instanceId: string, turn: { approvalMode?: string; approvalModeNow?: () => string; cwd?: string }, toolCall: { kind?: unknown; rawInput?: unknown; locations?: unknown }): boolean;
-  /** Called before each session/prompt. The check it returns gets that prompt's result and names the failure the agent
-   * reported as an ordinary reply, which then fails the turn. Neither may throw. */
-  promptOutcome?(instanceId: string, sessionId: string): Promise<(result: unknown) => Promise<Error | undefined>>;
+  /** Called before each session/prompt, with the model the session is set to run. The check it returns gets that
+   * prompt's result and names the failure the agent reported as an ordinary reply, which then fails the turn. Neither may throw. */
+  promptOutcome?(instanceId: string, sessionId: string, model?: string): Promise<(result: unknown) => Promise<Error | undefined>>;
+  /** For an agent whose prompt result carries no usage: called before each session/prompt with the session's env. The
+   * check it returns gets that prompt's result and returns the tokens the agent recorded for it elsewhere, or null. The
+   * context count is used only when the agent sent no usage_update during the turn. Neither may throw. */
+  promptTokens?(env: Record<string, string | undefined>, sessionId: string): Promise<(result: unknown) => Promise<(PromptTokenUsage & { contextTokens?: number }) | null>>;
   /** The failure a turn's thrown error stands for, in the person's words (a usage limit with its reset), or undefined to
    * keep the error as it is. Must not throw. */
   reportedFailure?(error: unknown): Error | undefined;

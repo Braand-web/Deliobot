@@ -5,7 +5,9 @@ import { t } from "@/lib/i18n";
 import { memoInLocale } from "@/lib/locale-memo";
 import type { LocaleKey } from "@/locales";
 import { formatDuration } from "@/lib/usage-trace";
+import { api } from "@/state/api";
 import type { Message } from "@/state/store";
+import { KEPT_FILES_MS, type DigestFiles } from "../../shared/digest";
 import { traceRootId } from "../../shared/usage-trace";
 import { EXCERPT_SUMMARY_HEADER } from "../../shared/wire";
 import { TraceDialog } from "./lazy-screens";
@@ -17,34 +19,65 @@ const WORK_KEY: Record<"noFiles" | "oneFile" | "files", Record<"oneTool" | "tool
   files: { oneTool: "chat.digestChipOneTool", tools: "chat.digestChip" },
 };
 const one = (count: number | string) => String(count) === "1";
+const link = "shrink-0 text-accent hover:underline";
 
-/** Puts a coder-mode turn's folder back as it was before it, after the person confirms. */
-function UndoButton({ message, botId, threadId }: { message: Message; botId: string; threadId: string }) {
-  const [state, setState] = useState<"idle" | "busy" | "error">("idle");
-  const [error, setError] = useState("");
-  if (!message.undo) return null;
-  const undo = () => {
-    if (!window.confirm(t("chat.coderUndoConfirm"))) return;
-    setState("busy");
-    api(`/api/bots/${encodeURIComponent(botId)}/threads/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(message.id)}/undo`, { method: "POST" })
-      .then(() => setState("idle"))
-      .catch((caught: unknown) => { setError(caught instanceof Error ? caught.message : String(caught)); setState("error"); });
+function PutBackFiles({ botId, threadId, turnId, files, onError }: { botId: string; threadId: string; turnId: string; files: DigestFiles; onError: (error: string | null) => void }) {
+  const [step, setStep] = useState<"idle" | "confirm" | "working">("idle");
+  const [answered, setAnswered] = useState<{ back: boolean; files: DigestFiles } | null>(null);
+  if (answered !== null && answered.files !== files) setAnswered(null);
+  const back = answered?.files === files ? answered.back : files.putBack === true;
+  const run = async (undo: boolean) => {
+    setStep("working");
+    onError(null);
+    try {
+      await api(`/api/bots/${botId}/turns/${turnId}/put-back-files`, { method: "POST", body: JSON.stringify({ threadId, ...(undo ? { undo: true } : {}) }) });
+      setAnswered({ back: !undo, files });
+    } catch (e) {
+      onError(e instanceof Error ? e.message : String(e));
+    }
+    setStep("idle");
   };
   return (
-    <span className="inline-flex items-center gap-2">
-      <button type="button" data-coder-undo disabled={state === "busy"} onClick={undo} className="inline-flex shrink-0 items-center gap-1 text-accent hover:underline disabled:opacity-50">
-        <Undo2 size={12} aria-hidden="true" />{t("chat.coderUndo")}
-      </button>
-      {state === "error" && <span className="text-danger">{error}</span>}
+    <span className="flex flex-wrap items-center gap-x-2 text-[12px] text-ink-secondary" data-testid="put-back-files">
+      {step === "idle" && !back && <button type="button" className={link} onClick={() => setStep("confirm")}>{t("chat.putBackFiles")}</button>}
+      {step === "confirm" && (
+        <>
+          <span>{t("chat.putBackFilesConfirm")}</span>
+          <button type="button" className={link} onClick={() => void run(false)} data-testid="put-back-files-confirm">{t("chat.putBackFilesYes")}</button>
+          <button type="button" className={link} onClick={() => setStep("idle")}>{t("files.cancel")}</button>
+        </>
+      )}
+      {step === "working" && <span>{t("chat.putBackFilesWorking")}</span>}
+      {step === "idle" && back && (
+        <>
+          <span>{t("chat.putBackFilesDone")}</span>
+          <button type="button" className={link} onClick={() => void run(true)}>{t("approval.applied.undo")}</button>
+        </>
+      )}
     </span>
   );
 }
 
-/** `undoIn` is "botId/threadId" when the turn can be undone; `undoOnly` shows just that button (tool rows hidden). */
-export const DigestChip = memoInLocale(function DigestChip({ message, undoIn, undoOnly }: { message: Message; undoIn?: string; undoOnly?: boolean }) {
-  const [undoBot, undoThread] = undoIn?.split("/") ?? [];
-  const undo = undoBot && undoThread ? { botId: undoBot, threadId: undoThread, only: Boolean(undoOnly) } : undefined;
+/** The latest step again: its files go back as they were before it, then the person's request runs again. */
+export function canRedoFiles(digest: NonNullable<Message["digest"]>): digest is NonNullable<Message["digest"]> & { files: DigestFiles } {
+  return Boolean(digest.files?.kept && !digest.files.truncated && (digest.files.putBack || Date.now() - digest.at <= KEPT_FILES_MS));
+}
+
+export function RedoStep({ onRedo, filesBack }: { onRedo: () => void; filesBack: boolean }) {
+  const [confirming, setConfirming] = useState(false);
+  if (!confirming) return <button type="button" className={`${link} text-[12px]`} onClick={() => setConfirming(true)} data-testid="redo-step">{t("chat.redoStep")}</button>;
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 text-[12px] text-ink-secondary">
+      <span>{t(filesBack ? "chat.redoStepAgainConfirm" : "chat.redoStepConfirm")}</span>
+      <button type="button" className={link} onClick={() => { setConfirming(false); onRedo(); }} data-testid="redo-step-confirm">{t("chat.redoStepYes")}</button>
+      <button type="button" className={link} onClick={() => setConfirming(false)}>{t("files.cancel")}</button>
+    </span>
+  );
+}
+
+export const DigestChip = memoInLocale(function DigestChip({ message, canPutBack = false, onRedo }: { message: Message; canPutBack?: boolean; onRedo?: () => void }) {
   const [tracing, setTracing] = useState(false);
+  const [putBackError, setPutBackError] = useState<string | null>(null);
   const digest = message.digest;
   if (!digest) return null;
   if (undo?.only) return message.undo ? <div className="flex justify-start text-[12px]"><UndoButton message={message} botId={undo.botId} threadId={undo.threadId} /></div> : null;
@@ -57,7 +90,7 @@ export const DigestChip = memoInLocale(function DigestChip({ message, undoIn, un
   ].filter(Boolean).join(" · ");
   if (!label) return null;
   return (
-    <div className="flex justify-start" data-testid="digest-chip">
+    <div className="flex flex-wrap items-center justify-start gap-x-3 gap-y-1" data-testid="digest-chip">
       <span
         title={message.text ?? t("chat.digestTitle")}
         className="ui-chip max-w-[min(520px,100%)] border border-hairline/40 bg-panel text-ink-secondary"
@@ -69,6 +102,13 @@ export const DigestChip = memoInLocale(function DigestChip({ message, undoIn, un
         </button>
         {undo && <UndoButton message={message} botId={undo.botId} threadId={undo.threadId} />}
       </span>
+      {canPutBack && canRedoFiles(digest) && (
+        <>
+          <PutBackFiles botId={digest.botId} threadId={digest.threadId} turnId={digest.turnId} files={digest.files} onError={setPutBackError} />
+          {onRedo && <RedoStep onRedo={onRedo} filesBack={digest.files.putBack === true} />}
+        </>
+      )}
+      {canPutBack && putBackError && <span role="alert" className="text-[12px] text-ink-secondary">{putBackError}</span>}
       {tracing && <TraceDialog id={traceRootId(digest.threadId, digest.turnId)} at={digest.at} onClose={() => setTracing(false)} />}
     </div>
   );
