@@ -479,8 +479,8 @@ describe("an unattended run only its owner can fix", () => {
   it("lets a recurring routine's next scheduled run do the work a usage limit stopped, when it comes within one interval of the reset", async () => {
     const h = harness();
     const limit = "Your Claude 5-hour limit is used up. It resets soon. This is Claude's limit, not your Delio plan. For now, switch this bot to another AI or Claude account.";
-    const hourly = h.manager.create({ name: "Price check", prompt: "Check the price", botId: "maus-1", schedule: { type: "interval", everyMinutes: 60, anchorAt: START } });
-    const daily = h.manager.create({ name: "Brief", prompt: "Write the brief", botId: "maus-2", schedule: { type: "daily", time: "09:00", weekdays: [0, 1, 2, 3, 4, 5, 6] } });
+    const hourly = h.manager.create({ name: "Price check", prompt: "Check the price", botId: "delio-1", schedule: { type: "interval", everyMinutes: 60, anchorAt: START } });
+    const daily = h.manager.create({ name: "Brief", prompt: "Write the brief", botId: "delio-2", schedule: { type: "daily", time: "09:00", weekdays: [0, 1, 2, 3, 4, 5, 6] } });
     await h.advance(60 * MINUTE);
     const scheduled = [hourly, daily].map((routine) => h.runs().find((run) => run.routineId === routine.id)!);
     for (const run of scheduled) {
@@ -532,7 +532,7 @@ describe("an unattended run only its owner can fix", () => {
     const run = await h.start(h.routine("delio-1").id);
     h.fail("thread-1", "You've hit your weekly limit · resets Oct 12 at 2:30pm (Asia/Calcutta)", { stopReason: "quota" });
     expect(h.run(run.id).status).toBe("failed");
-    const far = await h.start(h.routine("maus-2").id);
+    const far = await h.start(h.routine("delio-2").id);
     h.fail(far.threadId!, "Your Claude weekly limit is used up.", { stopReason: "quota", limitResetsAt: START + 13 * 3_600_000 });
     expect(h.run(far.id).status).toBe("failed");
     const action = "This bot's AI reached its usage limit. Its routines work again once it resets, or choose another AI for this bot now.";

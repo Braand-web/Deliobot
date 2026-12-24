@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { BOX_ENV_NAMES, BOX_ENV_NEVER, BOX_ENV_ODB_NAMES, BOX_ENV_ODB_PREFIXES, boxEnvironment, boxEnvironmentAllows, instanceEnvNames, spawnAllowEnv } from "./env.ts";
+import { BOX_ENV_NAMES, BOX_ENV_NEVER, BOX_ENV_ODB_NAMES, BOX_ENV_ODB_PREFIXES, boxEnvironment, boxEnvironmentAllows, instanceEnvNames, } from "./env.ts";
 
 /** Every other `ODB_` name the server's code knows: decided to stay on the server, never in a bot's environment. A name
  * ending in `_` is a family (`ODB_CLOUD_*`). */

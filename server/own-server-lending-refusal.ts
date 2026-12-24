@@ -13,8 +13,8 @@ export function ownServerLendingRefusal(lent: ReadonlyArray<{ name: string; plat
   if (!named.online) {
     const offlineFor = Math.max(1, Math.round((Date.now() - named.lastSeenAt) / 60_000));
     return {
-      unavailable: `This conversation can't use ${theirs}: it is lent but has been offline for ${offlineFor} min — OpenDelio on it is closed, or the ${device} is asleep or off. Only a conversation the person started themselves, with their own message, can use it once it is back. Tell them so in one sentence with the say field, and don't use another place instead unless they ask.`,
-      say: `Your ${device} is lent but has been offline for ${offlineFor} min. Open OpenDelio on that ${device}; it reconnects by itself.`,
+      unavailable: `This conversation can't use ${theirs}: it is lent but has been offline for ${offlineFor} min — Deliobot on it is closed, or the ${device} is asleep or off. Only a conversation the person started themselves, with their own message, can use it once it is back. Tell them so in one sentence with the say field, and don't use another place instead unless they ask.`,
+      say: `Your ${device} is lent but has been offline for ${offlineFor} min. Open Deliobot on that ${device}; it reconnects by itself.`,
     };
   }
   return {

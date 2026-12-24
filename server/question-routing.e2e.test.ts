@@ -289,7 +289,7 @@ describe("Ask for approval: a question only the person may authorize waits for t
       { key: "DQ1-L-ASKED", match: ["yours to answer", "DQ1-JOB"], steps: [{ arguments: { bot_ids: [dachs.id], message: "Kurz und freundlich." } }], reply: "DQ1-L-ASKED: weitergegeben." });
     script(dachs.id,
       { key: "DQ1-B2", match: ["DQ1-BRIEF", "@Fuchs answered"], reply: "DQ1-B2: erledigt." },
-      { key: "DQ1-B", match: ["DQ1-BRIEF"], timeoutMs: 120_000, steps: [{ server: "ogb", tool: "ask_user", arguments: { question } }],
+      { key: "DQ1-B", match: ["DQ1-BRIEF"], timeoutMs: 120_000, steps: [{ server: "odb", tool: "ask_user", arguments: { question } }],
         reply: `Geprüft.\nNEEDS INPUT: ${question}` });
     const before = (await notes()).length;
     await say(fuchs, inbox, "DQ1-JOB: Lass Dachs den Abschlusstext prüfen.");

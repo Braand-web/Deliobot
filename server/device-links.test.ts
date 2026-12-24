@@ -339,7 +339,7 @@ describe("Remove for a lent computer", () => {
     expect(home.live.has("owner")).toBe(true);
     expect(home.computers.known(PERSON)).toEqual([]);
     expect((await forget(id)).status).toBe(404);
-    const again = await fetch(`${home.base}/api/shared-computers/connect`, { method: "POST", headers: { authorization: "Bearer session-other", "content-type": "application/json", "x-omb-computer-secret": secret },
+    const again = await fetch(`${home.base}/api/shared-computers/connect`, { method: "POST", headers: { authorization: "Bearer session-other", "content-type": "application/json", "x-odb-computer-secret": secret },
       body: JSON.stringify({ id, name: "Ash's MacBook", environmentId: "11111111-1111-4111-8111-111111111111", folders: [], terminal: false, computer: false }) });
     expect(again.status).toBe(401);
   });

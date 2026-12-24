@@ -12,7 +12,7 @@ const server = (refusal: unknown) => vi.fn((sent: { updateBotDefault?: boolean }
 describe("a Switch AI pick that also asks for the bot's model", () => {
   it("is saved as asked when the server takes it, without its fallback", async () => {
     const save = vi.fn(() => Promise.resolve("saved")), kept = vi.fn();
-    await expect(saveOrChatAlone({ ...pick, orChatAlone: { ask: false, name: "Maus" } }, save, kept)).resolves.toBe("saved");
+    await expect(saveOrChatAlone({ ...pick, orChatAlone: { ask: false, name: "Delio" } }, save, kept)).resolves.toBe("saved");
     expect(save.mock.calls).toEqual([[pick]]);
     expect(kept).not.toHaveBeenCalled();
   });
@@ -22,9 +22,9 @@ describe("a Switch AI pick that also asks for the bot's model", () => {
     ["only the bot's switch needed Ask", false, {}],
   ])("switches the chat alone when the bot's model is refused, keeping Ask only when %s", async (_when, ask, reset) => {
     const save = server(roomRound()), kept = vi.fn();
-    await expect(saveOrChatAlone({ ...pick, orChatAlone: { ask, name: "Maus" } }, save, kept)).resolves.toBe("saved");
+    await expect(saveOrChatAlone({ ...pick, orChatAlone: { ask, name: "Delio" } }, save, kept)).resolves.toBe("saved");
     expect(save.mock.calls[1]).toEqual([{ modelSelection: pick.modelSelection, updateBotDefault: false, ...reset }]);
-    expect(kept).toHaveBeenCalledWith({ type: "notice", notice: expect.objectContaining({ kind: "note", text: expect.stringContaining("Maus") }) });
+    expect(kept).toHaveBeenCalledWith({ type: "notice", notice: expect.objectContaining({ kind: "note", text: expect.stringContaining("Delio") }) });
   });
 
   it.each([
@@ -32,7 +32,7 @@ describe("a Switch AI pick that also asks for the bot's model", () => {
     ["the room-round refusal through the desktop's Ask bridge", new Error("Error invoking remote method 'approvals:set-trusted-mode': Error: Stop work in the selected scope before switching its permissions")],
   ])("takes %s for a refusal", async (_what, refusal) => {
     const save = server(refusal), kept = vi.fn();
-    await saveOrChatAlone({ ...pick, orChatAlone: { ask: true, name: "Maus" } }, save, kept);
+    await saveOrChatAlone({ ...pick, orChatAlone: { ask: true, name: "Delio" } }, save, kept);
     expect(save).toHaveBeenCalledTimes(2);
     expect(kept).toHaveBeenCalledTimes(1);
   });
@@ -42,7 +42,7 @@ describe("a Switch AI pick that also asks for the bot's model", () => {
     try {
       expect(t("serverError.model.botBusy")).not.toContain("the bot is working");
       const save = server(new Error("Error invoking remote method 'approvals:set-trusted-mode': Error: the bot is working — stop it before changing models")), kept = vi.fn();
-      await expect(saveOrChatAlone({ ...pick, orChatAlone: { ask: true, name: "Maus" } }, save, kept)).resolves.toBe("saved");
+      await expect(saveOrChatAlone({ ...pick, orChatAlone: { ask: true, name: "Delio" } }, save, kept)).resolves.toBe("saved");
       expect(save).toHaveBeenCalledTimes(2);
       expect(kept).toHaveBeenCalledTimes(1);
     } finally {
@@ -55,7 +55,7 @@ describe("a Switch AI pick that also asks for the bot's model", () => {
     ["a refusal of the model itself", new ApiError("model \"x\" is not offered", 400)],
   ])("passes on %s without a chat-alone save", async (_what, failure) => {
     const save = server(failure), kept = vi.fn();
-    await expect(saveOrChatAlone({ ...pick, orChatAlone: { ask: true, name: "Maus" } }, save, kept)).rejects.toBe(failure);
+    await expect(saveOrChatAlone({ ...pick, orChatAlone: { ask: true, name: "Delio" } }, save, kept)).rejects.toBe(failure);
     expect(save).toHaveBeenCalledTimes(1);
     expect(kept).not.toHaveBeenCalled();
   });

@@ -21,7 +21,7 @@ const posts = (action: string) => api.mock.calls.filter(([path]) => String(path)
 describe("a room meeting from this window", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.stubGlobal("window", { ogb: { speechStop: vi.fn(async () => {}) } });
+    vi.stubGlobal("window", { odb: { speechStop: vi.fn(async () => {}) } });
     api.mockReset();
     api.mockResolvedValue({});
     endCall();

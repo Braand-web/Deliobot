@@ -66,14 +66,14 @@ function homeBridge(view: HomeView): HomeBridge {
 beforeEach(() => {
   setLocale("en");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }));
-  Object.assign(window, { ogb: { rail: { drawsFrame: vi.fn(async () => {}), tabs: vi.fn(async () => {}) },
+  Object.assign(window, { odb: { rail: { drawsFrame: vi.fn(async () => {}), tabs: vi.fn(async () => {}) },
     workspaces: { places: vi.fn(async () => ({ places: [], add: { cloud: false, link: false, address: false }, beside: true, tabs: true })), onChanged: vi.fn(() => () => {}),
       state: vi.fn(async () => ({ local: true, name: "This computer" })) } } });
   host = document.createElement("div"); document.body.append(host);
 });
 afterEach(async () => {
   await act(async () => root?.unmount()); root = null; host.remove();
-  delete (window as { ogb?: unknown }).ogb;
+  delete (window as { odb?: unknown }).odb;
   vi.unstubAllGlobals();
 });
 

@@ -83,7 +83,7 @@ export function createTriggerRecipeRoutes(deps: TriggerRecipeRouteDeps): RouteHa
     const target = typeof body.target === "string" ? body.target.trim().slice(0, MAX_TARGET) : "";
     if (recipe.targetRequired && !target) return json(res, 400, { error: `${recipe.targetKey} is required.` });
     const prompt = typeof body.prompt === "string" ? body.prompt.slice(0, MAX_PROMPT) : "";
-    const runOn = body.runOn === "cloud" ? "cloud" : "maus";
+    const runOn = body.runOn === "cloud" ? "cloud" : "delio";
     const instructions = recipePrompt(recipe, target, prompt);
 
     if (recipe.kind === "webhook") {

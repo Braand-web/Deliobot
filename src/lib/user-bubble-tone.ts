@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { contrastRatio, fromOklch, toOklch } from "./color-contrast";
-import { MAUS_COLORS, type MausColor } from "./mascot";
+import { DELIO_COLORS, type DelioColor } from "./mascot";
 
 const WHITE = "#ffffff";
 const INK = "#101410";
@@ -30,8 +30,8 @@ function brightestCarrying(ink: string, c: number, h: number): string {
 }
 
 /** The saturated fill a bot's own button wears (bot-button.ts): white ink, or dark ink on a yellow kept bright. */
-export function userBubbleTone(color: MausColor): UserBubbleTone {
-  const palette = MAUS_COLORS[color];
+export function userBubbleTone(color: DelioColor): UserBubbleTone {
+  const palette = DELIO_COLORS[color];
   const { c, h } = toOklch(palette);
   if (h >= YELLOW_HUES.from && h <= YELLOW_HUES.to) return { background: fromOklch({ l: 0.8, c: c * 1.1, h: h + 2 }), ink: INK };
   const turn = h < 90 ? -8 : h >= 270 ? -12 : 12;
@@ -40,6 +40,6 @@ export function userBubbleTone(color: MausColor): UserBubbleTone {
 
 /** The person's bubble in the bot's colour. The stylesheet mixes this hue softly into the thread's surface
  * (`.user-bubble-colored`), since only it knows the skin. */
-export function userBubbleStyle(color: MausColor): CSSProperties {
-  return { "--bubble-hue": MAUS_COLORS[color] } as CSSProperties;
+export function userBubbleStyle(color: DelioColor): CSSProperties {
+  return { "--bubble-hue": DELIO_COLORS[color] } as CSSProperties;
 }

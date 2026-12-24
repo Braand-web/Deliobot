@@ -42,7 +42,7 @@ it("opening My Cloud from the app needs no click and no code to type", async () 
 
 it("connecting to a computer of the person's own says what changed for a moment, then opens it", async () => {
   vi.useFakeTimers();
-  vi.stubGlobal("window", { ogb: { workspaces: {} } });
+  vi.stubGlobal("window", { odb: { workspaces: {} } });
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ environmentId: "e1", label: "Studio Mac mini", platform: "darwin", version: "0.1.193", capabilities: { remoteSessions: true, selfUpdate: "operator" } }) }));
   f.pair.mockResolvedValue({ ok: true });
   render(code);
@@ -118,7 +118,7 @@ it("names a wrong kind of code instead of letting it be sent as a wrong one", ()
 });
 
 it("opens the phone app at this server with the code filled in", () => {
-  expect(openInAppLink("https://delio.example.com", "7kq2m9xdh4tp")).toBe("opendeliobot://pair?address=https%3A%2F%2Fdelio.example.com&code=7KQ2-M9XD-H4TP");
+  expect(openInAppLink("https://delio.example.com", "7kq2m9xdh4tp")).toBe("opendeliobot://pair?address=https%3A%2F%2Fmaus.example.com&code=7KQ2-M9XD-H4TP");
   expect(openInAppLink("http://192.168.1.20:8799", "")).toBe("opendeliobot://pair?address=http%3A%2F%2F192.168.1.20%3A8799");
 });
 

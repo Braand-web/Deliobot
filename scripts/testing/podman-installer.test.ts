@@ -24,7 +24,7 @@ afterEach(() => {
 /** Each stand-in logs its call to $FAKE/<name>.log and answers from FAKE_ settings and files in $FAKE. */
 const STUBS: Record<string, string> = {
   uname: 'case "$1" in -m) echo "${FAKE_ARCH:-x86_64}" ;; *) echo Linux ;; esac',
-  id: 'case "$1" in -u) echo 1000 ;; -un) echo maus-tester ;; *) echo 1000 ;; esac',
+  id: 'case "$1" in -u) echo 1000 ;; -un) echo delio-tester ;; *) echo 1000 ;; esac',
   sleep: ":",
   ss: ":",
   loginctl: 'echo "${FAKE_LINGER:-yes}"',

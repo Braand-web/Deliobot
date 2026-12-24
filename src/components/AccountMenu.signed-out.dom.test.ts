@@ -11,14 +11,14 @@ let host: HTMLDivElement, root: Root | null = null;
 
 async function mount(view: { active: { id: string; email: string } | null; accounts: unknown[] }) {
   const accounts = { list: vi.fn(async () => view), onChanged: () => () => {}, signOut: vi.fn(), addCancel: vi.fn(async () => {}) };
-  Object.assign(window, { ogb: { accounts } });
+  Object.assign(window, { odb: { accounts } });
   root = createRoot(host);
   await act(async () => { root!.render(createElement(AccountsSheet, { onClose: () => {} })); });
   await act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); });
 }
 
 beforeEach(() => { setLocale("en"); host = document.createElement("div"); document.body.append(host); });
-afterEach(async () => { await act(async () => root?.unmount()); root = null; host.remove(); delete (window as { ogb?: unknown }).ogb; });
+afterEach(async () => { await act(async () => root?.unmount()); root = null; host.remove(); delete (window as { odb?: unknown }).odb; });
 
 it("signed out, the sheet offers Sign in, which opens the email step; it is no empty pill", async () => {
   await mount({ active: null, accounts: [] });

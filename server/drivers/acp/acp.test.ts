@@ -22,7 +22,6 @@ import { openCodePromptUnreachedModel } from "./opencode-go.ts";
 import { GeminiAgentDriver } from "./gemini.ts";
 import { KimiAgentDriver } from "./kimi.ts";
 import { DroidAgentDriver } from "./droid.ts";
-import { CursorAgentDriver } from "./cursor.ts";
 import { QwenAgentDriver } from "./qwen.ts";
 import { antigravityUpdateFilter } from "../antigravity.ts";
 import { removeTempDir } from "../../testing/cleanup.ts";
@@ -222,19 +221,6 @@ describe("ACP decodeConfig", () => {
       win32: expect.stringContaining("factory.ai/cli"),
     });
     expect(DroidAgentDriver.install?.signInCommand).toBe("droid");
-  });
-  it("cursor defaults to its unambiguous binary and declares cross-platform setup", () => {
-    expect(CursorAgentDriver.decodeConfig(undefined)).toEqual({
-      cli: "cursor-agent",
-      fullAuto: false,
-      workspace: undefined,
-    });
-    expect(CursorAgentDriver.install?.command).toMatchObject({
-      darwin: expect.stringContaining("cursor.com/install"),
-      linux: expect.stringContaining("cursor.com/install"),
-      win32: expect.stringContaining("cursor.com/install"),
-    });
-    expect(CursorAgentDriver.install?.signInCommand).toBe("cursor-agent login");
   });
   it("fullAuto only when explicitly true", () => {
     expect(GrokAgentDriver.decodeConfig({ fullAuto: "yes" }).fullAuto).toBe(false);

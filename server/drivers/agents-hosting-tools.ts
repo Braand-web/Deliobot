@@ -6,8 +6,7 @@ import type { Json } from "./agents-client.ts";
 export const HOSTING_TOOL_NAMES: ReadonlySet<string> = new Set(["publish_app", "check_app_hosting"]);
 
 export async function callHostingTool(name: string, args: Json, context: ToolCallContext): Promise<ToolCallResult> {
-  const actions = new Set(["delete", "rollback", "protect", "unprotect", "domain", "promote"]);
-  const input = name === "check_app_hosting" ? { ...args, action: "status" } : { ...args, action: typeof args.action === "string" && actions.has(args.action) ? args.action : "publish" };
+  const input = name === "check_app_hosting" ? { ...args, action: "status" } : { ...args, action: args.action === "delete" ? "delete" : "publish" };
   const { ok, body } = await context.client.apiResponse("/api/internal/apps/publish", { method: "POST", body: JSON.stringify(input) });
   return ok ? { text: JSON.stringify(body) } : { text: String(body.error ?? "Included hosting did not answer. Try again shortly."), isError: true };
 }
@@ -18,18 +17,15 @@ export const HOSTING_TOOL_DEFINITIONS = [
   {
     name: "publish_app",
     description:
-      "Put a site or app you built online on the hosting the person's plan includes (static files; a build script runs first). The link is public at once: publish only after the person agreed; a page or report goes through publish_page. Publishing again keeps the link; preview gives a separate link, promote makes it live, rollback restores one. protect/unprotect sets or removes a password (shown once); domain sets their domain (empty removes it); delete takes it down, only when asked. Otherwise offer their own Netlify (publish-to-netlify skill).",
+      "Put a site or simple app you built online on the hosting the person's Cloud plan includes: static files, no account or token. The link is public at once: publish only after the person saw or was told what it is and said yes; a page or report to share goes through publish_page instead. The same project published again keeps its link. action delete takes the app down for good, only when the person asks. Follow the publish-to-netlify skill; when the plan can't take the app, offer the person's own Netlify account.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
       properties: {
-        action: { type: "string", enum: ["publish", "promote", "rollback", "protect", "unprotect", "domain", "delete"], description: "Default publish." },
-        path: { type: "string", description: "The folder to publish: one with index.html at its top, or a project with a build script. A relative path is looked for in your shared bot folder first (sites/<app>), so every conversation names the same app." },
+        action: { type: "string", enum: ["publish", "delete"], description: "publish (default) or delete." },
+        path: { type: "string", description: "The folder to publish: the built output, with index.html at its top. A relative path is looked for in your shared bot folder first (sites/<app>), so every conversation names the same app." },
         project: PROJECT,
         title: { type: "string", maxLength: 120, description: "publish: what the app is, in a few words." },
-        domain: { type: "string", maxLength: 253, description: "domain: like www.example.com." },
-        preview: { type: "boolean" },
-        version: { type: "integer", minimum: 1, description: "rollback: which one, from check_app_hosting." },
       },
       required: ["path"],
     },
@@ -37,7 +33,7 @@ export const HOSTING_TOOL_DEFINITIONS = [
   {
     name: "check_app_hosting",
     description:
-      "Read the plan's included app hosting: how many of its apps and this month's publishes are in use (\"3 of 10\") and its size limits. Without path, also the projects already published from your folders: look there before starting a new one. With path, how the app published from that folder is doing, and its kept versions. Changes nothing.",
+      "Read the plan's included app hosting: how many of its apps and this month's publishes are in use (\"3 of 10\") and its size limits. Without path, also the projects already published from your folders: look there before starting a new one. With path, how the app published from that folder is doing. Changes nothing.",
     inputSchema: {
       type: "object",
       additionalProperties: false,

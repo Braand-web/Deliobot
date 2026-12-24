@@ -8,7 +8,7 @@ import type { CloudUsage } from "../../electron/cloud-home.mjs";
 import type { UpgradePopupView } from "@/lib/cloud-popup";
 import { setLocale } from "@/lib/i18n";
 
-vi.mock("./Avatar", async original => ({ ...await original<typeof import("./Avatar")>(), MausAvatar: () => null }));
+vi.mock("./Avatar", async original => ({ ...await original<typeof import("./Avatar")>(), DelioAvatar: () => null }));
 import { CloudOfferPopup } from "./CloudOfferPopup";
 import { CloudUpgradePopup } from "./CloudUpgradePopup";
 import { otherDialogOpen } from "./notice-dialogs";

@@ -233,10 +233,10 @@ describe("resumable chunked V2 workspace backups", () => {
         chunk_index: number; kind: "core" | "bulk"; entries_count: number; files_count: number; dirs_count: number; plain_bytes: number;
       }>;
       const index = validateV2Index({
-        format: "openmaus.workspace-backup",
+        format: "opendelio.workspace-backup",
         archiveVersion: 2,
         summary: {
-          format: "openmaus.workspace-backup",
+          format: "opendelio.workspace-backup",
           version: 1,
           id: randomUUID(),
           createdAt: new Date().toISOString(),
@@ -701,10 +701,10 @@ describe("resumable chunked V2 workspace backups", () => {
         ],
       });
       const index: V2Index = {
-        format: "openmaus.workspace-backup",
+        format: "opendelio.workspace-backup",
         archiveVersion: 2,
         summary: {
-          format: "openmaus.workspace-backup",
+          format: "opendelio.workspace-backup",
           version: 1,
           id: jobId,
           createdAt: new Date().toISOString(),
@@ -766,10 +766,10 @@ describe("resumable chunked V2 workspace backups", () => {
       });
       expect(chunkRec.directories).toBe(0);
       const index: V2Index = {
-        format: "openmaus.workspace-backup",
+        format: "opendelio.workspace-backup",
         archiveVersion: 2,
         summary: {
-          format: "openmaus.workspace-backup",
+          format: "opendelio.workspace-backup",
           version: 1,
           id: jobId,
           createdAt: new Date().toISOString(),
@@ -866,10 +866,10 @@ describe("resumable chunked V2 workspace backups", () => {
         ],
       });
       const fakeIndex: V2Index = {
-        format: "openmaus.workspace-backup",
+        format: "opendelio.workspace-backup",
         archiveVersion: 2,
         summary: {
-          format: "openmaus.workspace-backup",
+          format: "opendelio.workspace-backup",
           version: 1,
           id: mismatchJob,
           createdAt: new Date().toISOString(),

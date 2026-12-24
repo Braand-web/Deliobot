@@ -14,7 +14,7 @@ import { PUBLIC_WEB_TOOL_DEFINITION } from "./agents-public-web-tool.ts";
 import { APP_SETTINGS_TOOL_DEFINITION } from "./agents-app-settings-tool.ts";
 import { THREAD_POST_TOOL_DEFINITION } from "./agents-thread-post-tool.ts";
 import { REACTION_TOOL_DEFINITION } from "./agents-reaction-tool.ts";
-import { ROOM_PLAN_TOOL_DEFINITION, ROOM_PLAN_TOOL_NAMES } from "./agents-room-plan-tool.ts";
+import { ROOM_PLAN_TOOL_DEFINITION } from "./agents-room-plan-tool.ts";
 import { MEETING_WORK_TOOL_DEFINITION, MEETING_WORK_TOOL_NAMES } from "./agents-meeting-work-tool.ts";
 import { RENAME_THREAD_TOOL_DEFINITION } from "./agents-thread-title-tool.ts";
 import { CHAT_FOLDERS_TOOL_DEFINITION } from "./agents-chat-folders-tool.ts";
@@ -26,11 +26,10 @@ import { IMAGE_TOOL_DEFINITIONS, IMAGE_TOOL_NAMES } from "./agents-image-tools.t
 import { MEDIA_HUB_TOOL_DEFINITIONS, MEDIA_HUB_TOOL_NAMES } from "./agents-media-hub-tools.ts";
 import { VIDEO_TOOL_DEFINITIONS, VIDEO_TOOL_NAMES } from "./agents-video-tools.ts";
 import { MUSIC_TOOL_DEFINITIONS, MUSIC_TOOL_NAMES } from "./agents-music-tools.ts";
-import { VIDEO_TOOL_DEFINITIONS, VIDEO_TOOL_NAMES } from "./agents-video-tools.ts";
 import { SPEECH_TOOL_DEFINITIONS, SPEECH_TOOL_NAMES } from "./agents-speech-tools.ts";
 import { HOSTING_TOOL_DEFINITIONS, HOSTING_TOOL_NAMES } from "./agents-hosting-tools.ts";
 import { MEETING_TOOL_DEFINITIONS, MEETING_TOOL_NAMES } from "./agents-meeting-tools.ts";
-import { HINDSIGHT_TOOL_DEFINITIONS, HINDSIGHT_TOOL_NAMES } from "./agents-hindsight-tools.ts";
+import { HINDSIGHT_TOOL_DEFINITIONS } from "./agents-hindsight-tools.ts";
 import { DELIO_TOOL_DEFINITIONS } from "./agents-delio-tools.ts";
 import { CODER_TOOL_DEFINITIONS } from "./agents-coder-tools.ts";
 import { PERSON_TOOL_DEFINITIONS } from "./agents-person-tools.ts";
@@ -114,8 +113,8 @@ const TRIGGER_FIELDS_SCHEMA = {
   run_on: {
     type: "string",
     // "box" is Boat's historical run_on destination id (agents wire contract).
-    enum: ["maus", "box"],
-    description: "maus (default) uses configured computer INCLUDING a self-hosted VPS, box uses cloud.",
+    enum: ["delio", "box"],
+    description: "delio (default) uses configured computer INCLUDING a self-hosted VPS, box uses cloud.",
   },
   timeout_minutes: { type: "integer", minimum: 5, maximum: 240, description: "Run limit, 5 to 240." },
   clear_timeout: { type: "boolean", description: "Remove the limit." },

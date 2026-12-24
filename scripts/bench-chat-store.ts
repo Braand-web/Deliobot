@@ -18,7 +18,7 @@ function medianMs(run: () => unknown) {
 
 const directory = mkdtempSync(join(tmpdir(), "omb-chat-store-"));
 process.env.HOME = process.env.USERPROFILE = directory;
-process.env.OMB_DATA_DIR = join(directory, "data");
+process.env.ODB_DATA_DIR = join(directory, "data");
 const db = await import("../server/message-db.ts");
 const { Store } = await import("../server/store.ts");
 

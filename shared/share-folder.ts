@@ -31,7 +31,7 @@ export const SHARE_FOLDER_MAX_FILES = 300;
 export const SHARE_FOLDER_MAX_BYTES = PACKAGE_MAX_BYTES + 1024 * 1024;
 export const MANIFEST_NAMES = { bot: "bot.md", department: "team.md" } as const satisfies Record<TemplateScope, string>;
 /** Older shapes a folder or repository may hold instead of bot.md or team.md. */
-const LEGACY_MARKDOWN = "botmrr.md", LEGACY_MANIFEST = "team.delioteam.json";
+const LEGACY_MARKDOWN = "botmrr.md", LEGACY_MANIFEST = "team.mausteam.json";
 
 const PICTURE_TYPES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" } as const;
 const PICTURE_EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
@@ -47,7 +47,7 @@ export function isSkillFilePath(path: string): boolean {
 
 export type ShareFolder =
   | { kind: "package"; scope: TemplateScope; document: PackageDocument }
-  /** A legacy team.delioteam.json, parsed by the server's team manifest reader. */
+  /** A legacy team.mausteam.json, parsed by the server's team manifest reader. */
   | { kind: "manifest"; manifest: unknown };
 
 const refuse = (message: string) => new PackageFormatError("invalid", message);

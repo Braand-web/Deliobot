@@ -614,7 +614,7 @@ describe("the last step, by whether a bot can answer on this Cloud", () => {
   it("with a bot on an AI that is signed out here, says it is set up even while another AI is ready, and Connect opens Settings → AI", async () => {
     fixture.state.instances = [claude, codex, credit];
     fixture.state.bots = [
-      { id: "b1", threadId: "t1", name: "Maus", modelSelection: on("trial") },
+      { id: "b1", threadId: "t1", name: "Delio", modelSelection: on("trial") },
       { id: "b2", threadId: "t2", name: "Ada", chiefOfStaff: true, modelSelection: on("claude") },
     ];
     render();
@@ -630,7 +630,7 @@ describe("the last step, by whether a bot can answer on this Cloud", () => {
     expectReady();
     // A hidden bot on a signed-out AI is no one's to answer.
     fixture.state = { ...fixture.state, instances: [claude, codex, credit], bots: [
-      { id: "b1", threadId: "t1", name: "Maus", hidden: true, modelSelection: on("claude") },
+      { id: "b1", threadId: "t1", name: "Delio", hidden: true, modelSelection: on("claude") },
       { id: "b2", threadId: "t2", name: "Ada", chiefOfStaff: true, modelSelection: on("trial") },
     ] };
     render();

@@ -254,7 +254,7 @@ describe("scheduled Auto Local VM", () => {
     let routineId: string | undefined;
     try {
       const { routine } = await api("POST", "/api/routines", { name: "Auto fixture", prompt: "Return a summary.",
-        botId: bot.id, runOn: "maus", schedule: { type: "once", at: Date.now() + 1_000 } });
+        botId: bot.id, runOn: "delio", schedule: { type: "once", at: Date.now() + 1_000 } });
       routineId = routine.id;
       const run = async () => (await api("GET", "/api/routines")).runs.find((row: any) => row.routineId === routineId);
       const started = await until(run, row => Boolean(row?.threadId));

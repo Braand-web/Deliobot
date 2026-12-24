@@ -43,9 +43,9 @@ export function routinePatch(desired: DesiredRoutine, existing: Rec): { patch: R
     patch.sameConversation = desired.sameConversation;
     changes.push(`same conversation ${desired.sameConversation ? "on" : "off"}`);
   }
-  if (desired.runOn !== undefined && (existing.runOn ?? "maus") !== desired.runOn) {
+  if (desired.runOn !== undefined && (existing.runOn ?? "delio") !== desired.runOn) {
     patch.runOn = desired.runOn;
-    changes.push(`run on ${existing.runOn ?? "maus"} → ${desired.runOn}`);
+    changes.push(`run on ${existing.runOn ?? "delio"} → ${desired.runOn}`);
   }
   if (desired.timeoutMinutes !== undefined && existing.timeoutMinutes !== desired.timeoutMinutes) {
     patch.timeoutMinutes = desired.timeoutMinutes;
@@ -247,7 +247,7 @@ export function exportRoutines(
       enabled: Boolean(routine.enabled),
       ...(routine.overlap === "queue" ? { overlap: "queue" } : {}),
       ...(routine.sameConversation ? { sameConversation: true } : {}),
-      ...(routine.runOn && routine.runOn !== "maus" ? { runOn: routine.runOn } : {}),
+      ...(routine.runOn && routine.runOn !== "delio" ? { runOn: routine.runOn } : {}),
       ...(routine.timeoutMinutes !== undefined ? { timeoutMinutes: routine.timeoutMinutes } : {}),
     });
   }

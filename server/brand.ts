@@ -1,5 +1,5 @@
-// White-label: a brand.json next to the data dir, applied with the `whitelabel` entitlement (this edition includes it; a server
-// without it reports what it found and keeps the default). Read on every request, so an edit shows on the next reload.
+// White-label: a brand.json next to the data dir, applied only with the `whitelabel` entitlement (an unlicensed server
+// reports what it found and keeps the default). Read on every request, so an edit shows on the next reload.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
@@ -38,8 +38,8 @@ export const brandSchema = z
 
 export type Brand = z.infer<typeof brandSchema>;
 
-export const DEFAULT_BRAND: Brand = { name: "OpenDeliobot" };
-/** The product's name wherever a person reads it. OpenDeliobot names only the open-source project and its repository. */
+export const DEFAULT_BRAND: Brand = { name: "Deliobot" };
+/** The product's name wherever a person reads it. Deliobot names only the open-source project and its repository. */
 export const PRODUCT_NAME = "Delio";
 
 export interface BrandStatus {

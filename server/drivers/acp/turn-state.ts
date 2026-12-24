@@ -45,9 +45,9 @@ export interface AcpTurn {
   runningTools: Set<string>;
   unkeyedToolIds: string[];
   endedToolIds: Set<string>;
-  /** OpenDeliobot's own computer/browser calls: their screenshots stay out of the chat. */
+  /** Deliobot's own computer/browser calls: their screenshots stay out of the chat. */
   ownScreenToolIds: Set<string>;
-  /** The servers OpenDeliobot mounted for this turn that carry its own computer/browser tools. */
+  /** The servers Deliobot mounted for this turn that carry its own computer/browser tools. */
   ownScreen: ReadonlySet<string>;
   /** What this turn's tool call notifications said, for a permission request that names only the call. */
   toolDetails: ToolCallDetails;

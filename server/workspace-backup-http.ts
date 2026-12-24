@@ -299,7 +299,7 @@ export function createWorkspaceBackupRoutes(options: {
         check(req, auth);
         const bytes = statSync(result.path).size, expiresAt = Date.now() + EXPIRES_MS;
         artifacts.set(result.id, { owner: owner(auth), kind: "download", path: result.path, summary: result.summary, expires: expiresAt, keepUntilExpiry });
-        return { id: result.id, filename: `OpenDeliobot-${result.summary.createdAt.slice(0, 10)}.ombbackup`, bytes, summary: result.summary, expiresAt };
+        return { id: result.id, filename: `Deliobot-${result.summary.createdAt.slice(0, 10)}.ombbackup`, bytes, summary: result.summary, expiresAt };
       } catch (error) {
         removeWorkspaceBackupJob(options.dataDir, result.id);
         throw error;

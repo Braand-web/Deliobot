@@ -53,7 +53,7 @@ it("keeps the typed code when a server has neither a public address nor a relay"
 });
 
 it("keeps the server's own link in the QR when it has a public address", async () => {
-  const panel = await showPhoneCode({ url: "https://maus.example.com/pair#code=ABCD-EFGH-IJKL", inviteUrl: RELAY_INVITE });
+  const panel = await showPhoneCode({ url: "https://delio.example.com/pair#code=ABCD-EFGH-IJKL", inviteUrl: RELAY_INVITE });
   expect(panel.querySelector("[data-pair-qr]")).not.toBeNull();
   expect(panel.querySelector("[data-pairing-code]")?.textContent).toBe("ABCD-EFGH-IJKL");
 });

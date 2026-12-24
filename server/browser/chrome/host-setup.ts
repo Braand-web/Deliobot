@@ -1,9 +1,9 @@
 // Ported from T3 Code's apps/server/src/preview/PreviewBrowserHost.ts,
 // Copyright 2026 T3 Tools Inc., used under the MIT License
 // (third_party/t3-code/LICENSE). Modified: plain TypeScript instead of Effect,
-// and ODB's command and environment names.
+// and OMB's command and environment names.
 //
-// ODB never turns Chrome's sandbox off by itself on a host. A host that cannot
+// OMB never turns Chrome's sandbox off by itself on a host. A host that cannot
 // give it one gets the manual setup steps instead (a container, that switch), and
 // only an operator's explicit ODB_BROWSER_SANDBOX=0 launches without it. The
 // computer container image (also run on a VPS) is the exception: it drops
@@ -17,7 +17,7 @@ import { existsSync } from "node:fs";
  * PATH, so an `opendeliobot` installed only for them (npm --prefix ~/.local) is found. */
 export const LIBRARIES_COMMAND = "sudo env \"PATH=$PATH\" opendeliobot browser install --with-deps";
 /** There is no command for the sandbox: an administrator allows one root-owned Chrome by hand. */
-export const SANDBOX_STEPS_URL = "https://github.com/Braand-web/Deliobot/blob/main/docs/deploy-vps.md#ubuntu-2404-browser-sandbox";
+export const SANDBOX_STEPS_URL = "https://github.com/milind-soni/Deliobot/blob/main/docs/deploy-vps.md#ubuntu-2404-browser-sandbox";
 
 /** What Chrome prints before aborting when it cannot sandbox itself. */
 export const NO_SANDBOX_SIGNATURE = "No usable sandbox";

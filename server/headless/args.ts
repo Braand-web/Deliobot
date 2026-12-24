@@ -275,7 +275,7 @@ export function serveReadyTimeoutMs(env: NodeJS.ProcessEnv): number {
   catch { return 60_000; }
 }
 
-/** The UI folder `serve` hands the server: a pre-set OMB_STATIC_DIR, else the bundled one. */
+/** The UI folder `serve` hands the server: a pre-set ODB_STATIC_DIR, else the bundled one. */
 export function uiDirectory(bundled: string | null, env: NodeJS.ProcessEnv = process.env): string | null {
-  return env.OMB_STATIC_DIR || bundled;
+  return env.ODB_STATIC_DIR || bundled;
 }

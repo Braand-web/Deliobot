@@ -52,8 +52,6 @@ export type BotUpdatePatch = Partial<
     | "checkWork"
     | "mcpServers"
     | "modelSelection"
-    | "media"
-    | "coder"
   >
 > & {
   computer?: Bot["computer"] | null;

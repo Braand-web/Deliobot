@@ -10,9 +10,9 @@ import { runControlOmb } from "../control-omb.ts";
 import { agentBrowser, sessionEnv, UI_TOOLS_DIR, type UiHandle } from "./control-omb-ui.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const forced = process.env.OMB_UI_E2E === "1";
+const forced = process.env.ODB_UI_E2E === "1";
 const enabled = forced || Boolean(resolveAgentBrowserBinary({ dataDir: UI_TOOLS_DIR, env: process.env }));
-if (!enabled) console.log("skipping chat reading-layout UI e2e: set OMB_UI_E2E=1 to install the pinned browser");
+if (!enabled) console.log("skipping chat reading-layout UI e2e: set ODB_UI_E2E=1 to install the pinned browser");
 
 const reply = [
   "# Reading fixture",
@@ -69,10 +69,10 @@ const measureExpression = `(() => {
       try { info = JSON.parse(stdout.slice(stdout.indexOf("{"))); return Boolean(info?.ui); } catch { return false; }
     }, { timeout: forced ? 600_000 : 180_000, interval: 250 }).toBe(true);
 
-    evidence = process.env.OMB_CHAT_LAYOUT_EVIDENCE_DIR
-      ? resolve(ROOT, process.env.OMB_CHAT_LAYOUT_EVIDENCE_DIR)
-      : process.env.OMB_UI_EVIDENCE_DIR
-        ? resolve(ROOT, process.env.OMB_UI_EVIDENCE_DIR, "chat-reading-layout")
+    evidence = process.env.ODB_CHAT_LAYOUT_EVIDENCE_DIR
+      ? resolve(ROOT, process.env.ODB_CHAT_LAYOUT_EVIDENCE_DIR)
+      : process.env.ODB_UI_EVIDENCE_DIR
+        ? resolve(ROOT, process.env.ODB_UI_EVIDENCE_DIR, "chat-reading-layout")
         : join(dirname(info!.logPath), "chat-reading-layout");
     mkdirSync(evidence, { recursive: true });
     const save = () => writeFileSync(join(evidence!, "receipt.json"), JSON.stringify(receipts, null, 2));

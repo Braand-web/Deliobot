@@ -33,10 +33,10 @@ const AUTH_FILES: Record<string, string> = { prod: "auth.json", staging: "auth.s
  * system prompt: the ACP runtime has to put it in the turn text. Read as the person's words, a coding agent carries
  * out the persona as a task — it fires skills named there (`/bro`) and streams its planning as the reply. Delimit
  * the two blocks and send an agent prompt as the last text block, where an agent weights instructions most. */
-const SYSTEM_OPEN = "<omb_assistant_instructions>";
-const SYSTEM_CLOSE = "</omb_assistant_instructions>";
-const REQUEST_OPEN = "<omb_person_message>";
-const REQUEST_CLOSE = "</omb_person_message>";
+const SYSTEM_OPEN = "<odb_assistant_instructions>";
+const SYSTEM_CLOSE = "</odb_assistant_instructions>";
+const REQUEST_OPEN = "<odb_person_message>";
+const REQUEST_CLOSE = "</odb_person_message>";
 
 export function commandCodePromptText(turn: SendTurnInput): string {
   return turn.system

@@ -6,7 +6,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 
 /** The servers main offers Make … my home for now, by id; read again when the places change. */
 export function useHomeOffers(): readonly string[] {
-  const workspaces = window.ogb?.workspaces;
+  const workspaces = window.odb?.workspaces;
   const [offers, setOffers] = useState<string[]>([]);
   useEffect(() => {
     if (!workspaces?.homeOffers) return;

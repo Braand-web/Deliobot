@@ -434,7 +434,7 @@ describe("connector MCP bridge", () => {
         }));
       });
     });
-    const lines = start({ OMB_CONNECTOR_UPSTREAM_URL: upstream });
+    const lines = start({ ODB_CONNECTOR_UPSTREAM_URL: upstream });
     const call = (id: number) => `${JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "COMPOSIO_GET_TOOL_SCHEMAS", arguments: { tool_slugs: ["GMAIL_FETCH_EMAILS"] } } })}\n`;
     child!.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05" } })}\n`);
     await nextJson(lines);
@@ -857,7 +857,7 @@ describe("connected-app tools by name", () => {
   it("refuses a Gmail send from anything but one bare address without sending it", async () => {
     const calls: any[] = [];
     const upstream = await upstreamFor(calls);
-    const lines = start({ OMB_CONNECTOR_UPSTREAM_URL: upstream, OMB_CONNECTOR_APP_TOOLS: JSON.stringify(["gmail.send_email"]) });
+    const lines = start({ ODB_CONNECTOR_UPSTREAM_URL: upstream, ODB_CONNECTOR_APP_TOOLS: JSON.stringify(["gmail.send_email"]) });
     child!.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "gmail_send_email", arguments: { to: "ada@example.test", subject: "Hi", body: "Hello", from: "Team <team@example.test>\r\nBcc: eve@example.test" } } })}\n`);
     const reply = await nextJson(lines);
     expect(reply).toMatchObject({ jsonrpc: "2.0", id: 5, result: { isError: true } });
@@ -929,7 +929,7 @@ describe("connected-app tools by name", () => {
         } }));
       });
     });
-    const lines = start({ OMB_CONNECTOR_UPSTREAM_URL: upstream });
+    const lines = start({ ODB_CONNECTOR_UPSTREAM_URL: upstream });
     const listReply = nextJson(lines);
     child!.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }) + "\n");
     await listReply;

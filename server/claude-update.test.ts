@@ -124,7 +124,7 @@ describe.skipIf(process.platform === "win32" || process.getuid?.() === 0)("the C
     const modules = join(prefix, "lib", "node_modules");
     const folder = join(modules, ...CLAUDE_CODE_PACKAGE.split("/"));
     const bin = join(prefix, "bin");
-    const path = process.env.OMB_EXTRA_PATH;
+    const path = process.env.ODB_EXTRA_PATH;
     try {
       mkdirSync(folder, { recursive: true });
       mkdirSync(bin);
@@ -132,11 +132,11 @@ describe.skipIf(process.platform === "win32" || process.getuid?.() === 0)("the C
       symlinkSync(join("..", "lib", "node_modules", CLAUDE_CODE_PACKAGE, "claude.sh"), join(bin, "claude"));
       if (!writable) for (const dir of [folder, join(folder, ".."), modules]) chmodSync(dir, 0o555);
       resetPathCacheForTests();
-      process.env.OMB_EXTRA_PATH = bin;
+      process.env.ODB_EXTRA_PATH = bin;
       await test({ root, prefix, bin });
     } finally {
-      if (path === undefined) delete process.env.OMB_EXTRA_PATH;
-      else process.env.OMB_EXTRA_PATH = path;
+      if (path === undefined) delete process.env.ODB_EXTRA_PATH;
+      else process.env.ODB_EXTRA_PATH = path;
       resetPathCacheForTests();
       for (const dir of [modules, join(folder, ".."), folder]) chmodSync(dir, 0o755);
       rmSync(root, { recursive: true, force: true });

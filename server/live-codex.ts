@@ -72,7 +72,7 @@ function until<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
 function openCodexVoiceProcess(input: LiveCodexCli, cwd: string, deadline: AbortSignal, disabledMcp: string[], onNotice: (note: VoiceNotice) => void, onExit: () => void) {
   const env: NodeJS.ProcessEnv = { ...process.env, ...input.environment, PATH: augmentedPath() };
   stripWorkspaceCredentialEnv(env);
-  for (const key of ["OPENAI_API_KEY", "OPENDELIOBOT_CODEX_API_KEY", "OPENDELIOBOT_CHATGPT_TOKEN"]) delete env[key];
+  for (const key of ["OPENAI_API_KEY", "DELIOBOT_CODEX_API_KEY", "DELIOBOT_CHATGPT_TOKEN"]) delete env[key];
   const args = ["app-server", ...GUEST_CONFINED_CODEX_ARGS, ...DISABLED_FEATURES.flatMap((name) => ["--disable", name])];
   if (disabledMcp.length) {
     const disabled = disabledMcp.map((name) => `${JSON.stringify(name)}={enabled=false}`).join(",");

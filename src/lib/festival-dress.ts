@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { FESTIVALS, festivalOf, type BotBodyId, type FestivalId } from "../../shared/bot-body";
-import type { MausColor } from "@/lib/mascot";
+import type { DelioColor } from "@/lib/mascot";
 
 /** Shared by every festival; the stored key keeps its Halloween name so a saved choice still applies. */
 export const DRESS_UP_KEY = "odb-halloween-dress";

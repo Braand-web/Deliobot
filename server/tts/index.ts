@@ -1,5 +1,6 @@
 import type { AppConfig } from "../config.ts";
-import { fishKeyOf, voiceCredential } from "../included-services.ts";
+import { voiceCredential } from "../included-services.ts";
+import { connectionKey } from "../media-connections.ts";
 import * as chatterbox from "./chatterbox.ts";
 import * as elevenlabs from "./elevenlabs.ts";
 import * as openai from "./openai.ts";
@@ -8,7 +9,6 @@ import * as fish from "./fish.ts";
 import * as gemini from "./gemini.ts";
 import * as deepseek from "./deepseek.ts";
 import * as systemVoices from "./system-voices.ts";
-import { OPENAI_VOICES } from "../../shared/openai-voice.ts";
 
 import * as cartesia from "./cartesia.ts";
 import { voiceProviders, type VoiceProvider } from "./config.ts";
@@ -30,41 +30,9 @@ export class NoVoiceConfigured extends Error {
 }
 
 const elevenLabs = (cfg: AppConfig) => voiceCredential(cfg.tts?.key);
+const geminiKey = (cfg: AppConfig) => connectionKey(cfg, "gemini");
 /** A bot's voice from another provider's catalog speaks in the workspace's DeepSeek voice. */
 const deepseekVoice = (cfg: AppConfig, voiceId?: string) => (deepseek.isDeepSeekVoice(voiceId) ? voiceId : cfg.tts?.voice ?? "");
-
-/** The provider Auto uses: the first one set up here, best first. OpenAI and Gemini have built-in voices; the others need one chosen. */
-export function autoVoiceProvider(cfg: AppConfig): VoiceProvider | null {
-  const voice = Boolean(cfg.tts?.voice?.trim());
-  if (elevenLabs(cfg) && voice) return "elevenlabs";
-  if (cfg.openai?.key) return "openai";
-  if (cfg.tts?.geminiKey) return "gemini";
-  if (fishKeyOf(cfg) && voice) return "fish";
-  if (cfg.xai?.key && voice) return "xai";
-  if (cfg.tts?.baseUrl?.trim() && voice) return "chatterbox";
-  if (systemVoices.systemVoicesAvailable() && voice) return "system";
-  return null;
-}
-
-/** On Auto, the configuration as the chosen provider sees it, with a voice that provider has: a voice of another provider never reaches it. */
-export function resolveAutoVoice(cfg: AppConfig): AppConfig {
-  if (cfg.tts?.provider !== "auto") return cfg;
-  const provider = autoVoiceProvider(cfg) ?? "elevenlabs";
-  const stored = cfg.tts.voice ?? "";
-  const voice = provider === "openai" ? ((OPENAI_VOICES as readonly string[]).includes(stored) ? stored : "marin")
-    : provider === "gemini" ? (gemini.isSupportedVoice(stored) ? stored : "Kore")
-    : stored;
-  return { ...cfg, tts: { ...cfg.tts, provider, voice } };
-}
-
-/** A bot's own voice on Auto, kept only when the chosen provider has it. */
-function autoVoiceId(cfg: AppConfig, voiceId: string | undefined): string | undefined {
-  if (!voiceId || cfg.tts?.provider !== "auto") return voiceId;
-  const provider = autoVoiceProvider(cfg);
-  if (provider === "openai") return (OPENAI_VOICES as readonly string[]).includes(voiceId) ? voiceId : undefined;
-  if (provider === "gemini") return gemini.isSupportedVoice(voiceId) ? voiceId : undefined;
-  return voiceId;
-}
 
 /**
  * Resolves the active voice synthesis provider from configuration.
@@ -72,8 +40,9 @@ function autoVoiceId(cfg: AppConfig, voiceId: string | undefined): string | unde
  * @returns The resolved VoiceProvider name.
  */
 export function voiceProvider(cfg: AppConfig): VoiceProvider {
-  const provider = resolveAutoVoice(cfg).tts?.provider;
-  return provider && provider !== "auto" && voiceProviders.includes(provider) ? provider : "elevenlabs";
+  const provider = cfg.tts?.provider;
+  if (provider && voiceProviders.includes(provider)) return provider;
+  return systemVoices.speaksWithoutPick() && !elevenLabs(cfg) ? "system" : "elevenlabs";
 }
 
 /**
@@ -81,17 +50,16 @@ export function voiceProvider(cfg: AppConfig): VoiceProvider {
  * @param cfg The application configuration.
  * @returns True if provider requirements are configured.
  */
-export function providerConfigured(original: AppConfig): boolean {
-  const cfg = resolveAutoVoice(original);
+export function providerConfigured(cfg: AppConfig): boolean {
   const provider = voiceProvider(cfg);
-  if (provider === "gemini") return Boolean(cfg.tts?.geminiKey);
+  if (provider === "gemini") return Boolean(geminiKey(cfg));
   if (provider === "cartesia") return Boolean(cfg.tts?.cartesiaKey);
   if (provider === "openai") return Boolean(cfg.openai?.key);
   if (provider === "deepseek") return Boolean(cfg.deepseek?.key);
   if (provider === "xai") return Boolean(cfg.xai?.key);
   if (provider === "system") return systemVoices.systemVoicesAvailable();
   if (provider === "chatterbox") return Boolean(cfg.tts?.baseUrl?.trim());
-  if (provider === "fish") return Boolean(fishKeyOf(cfg));
+  if (provider === "fish") return Boolean(cfg.tts?.fishKey);
   return Boolean(elevenLabs(cfg));
 }
 
@@ -100,19 +68,18 @@ export function providerConfigured(original: AppConfig): boolean {
  * @param cfg The application configuration.
  * @returns True if provider has both key and configured voice.
  */
-export function voiceConfigured(original: AppConfig): boolean {
-  const cfg = resolveAutoVoice(original);
+export function voiceConfigured(cfg: AppConfig): boolean {
   const provider = voiceProvider(cfg);
-  if (provider === "gemini") return Boolean(cfg.tts?.geminiKey && gemini.isSupportedVoice(cfg.tts?.voice));
+  if (provider === "gemini") return Boolean(geminiKey(cfg) && gemini.isSupportedVoice(cfg.tts?.voice));
   if (provider === "cartesia") return Boolean(cfg.tts?.cartesiaKey && cfg.tts?.voice);
   if (provider === "openai") return Boolean(cfg.openai?.key && cfg.tts?.voice);
   if (provider === "deepseek") return Boolean(cfg.deepseek?.key && deepseek.isDeepSeekVoice(cfg.tts?.voice));
   if (provider === "xai") return Boolean(cfg.xai?.key && cfg.tts?.voice);
   if (provider === "system") {
-    return systemVoices.systemVoicesAvailable() && Boolean(cfg.tts?.voice);
+    return systemVoices.systemVoicesAvailable() && (Boolean(cfg.tts?.voice) || systemVoices.speaksWithoutPick());
   }
   if (provider === "chatterbox") return Boolean(cfg.tts?.baseUrl?.trim() && cfg.tts?.voice);
-  if (provider === "fish") return Boolean(fishKeyOf(cfg) && cfg.tts?.voice);
+  if (provider === "fish") return Boolean(cfg.tts?.fishKey && cfg.tts?.voice);
   return Boolean(elevenLabs(cfg) && cfg.tts?.voice);
 }
 
@@ -122,21 +89,25 @@ export function voiceConfigured(original: AppConfig): boolean {
  * @param voiceId Optional override voice ID.
  * @returns True if ready to synthesize speech.
  */
-export function voiceReady(original: AppConfig, ownVoice?: string): boolean {
-  const cfg = resolveAutoVoice(original);
-  const voiceId = autoVoiceId(original, ownVoice);
+export function voiceReady(cfg: AppConfig, voiceId?: string): boolean {
   const provider = voiceProvider(cfg);
-  if (provider === "gemini") return Boolean(cfg.tts?.geminiKey && gemini.isSupportedVoice(voiceId || cfg.tts?.voice));
+  if (provider === "gemini") return Boolean(geminiKey(cfg) && gemini.isSupportedVoice(voiceId || cfg.tts?.voice));
   if (provider === "cartesia") return Boolean(cfg.tts?.cartesiaKey && (voiceId || cfg.tts?.voice));
   if (provider === "openai") return Boolean(cfg.openai?.key && (voiceId || cfg.tts?.voice));
   if (provider === "deepseek") return Boolean(cfg.deepseek?.key && deepseek.isDeepSeekVoice(deepseekVoice(cfg, voiceId)));
   if (provider === "xai") return Boolean(cfg.xai?.key && (voiceId || cfg.tts?.voice));
   if (provider === "system") {
-    return systemVoices.systemVoicesAvailable() && Boolean(voiceId || cfg.tts?.voice);
+    return systemVoices.systemVoicesAvailable() && (Boolean(voiceId || cfg.tts?.voice) || systemVoices.speaksWithoutPick());
   }
   if (provider === "chatterbox") return Boolean(cfg.tts?.baseUrl?.trim() && (voiceId || cfg.tts?.voice));
-  if (provider === "fish") return Boolean(fishKeyOf(cfg) && (voiceId || cfg.tts?.voice));
+  if (provider === "fish") return Boolean(cfg.tts?.fishKey && (voiceId || cfg.tts?.voice));
   return Boolean(elevenLabs(cfg) && (voiceId || cfg.tts?.voice));
+}
+
+/** generate_speech can speak: the bot's or the app's voice is ready, or this computer has voices of its own, whose default
+ * speaks when none is chosen. Voice notes stay with voiceReady alone. */
+export function speechReady(cfg: AppConfig, voiceId?: string, platform: string = process.platform): boolean {
+  return voiceReady(cfg, voiceId) || systemVoices.systemVoicesAvailable(platform);
 }
 
 /**
@@ -144,8 +115,7 @@ export function voiceReady(original: AppConfig, ownVoice?: string): boolean {
  * @param cfg The application configuration.
  * @returns An object describing the current voice configuration status.
  */
-export function describeVoice(original: AppConfig) {
-  const cfg = resolveAutoVoice(original);
+export function describeVoice(cfg: AppConfig) {
   const provider = voiceProvider(cfg);
   const included = provider === "elevenlabs" && elevenLabs(cfg)?.included === true;
   return {
@@ -153,7 +123,6 @@ export function describeVoice(original: AppConfig) {
     ready: voiceConfigured(cfg),
     voice: cfg.tts?.voice ?? "",
     provider,
-    ...(original.tts?.provider === "auto" ? { auto: true as const } : {}),
     baseUrl: cfg.tts?.baseUrl ?? "",
     model: provider === "gemini" ? (cfg.tts?.model || gemini.DEFAULT_GEMINI_MODEL) : provider === "chatterbox" ? (cfg.tts?.model ?? "") : "",
     ...(provider === "fish" ? {
@@ -163,6 +132,7 @@ export function describeVoice(original: AppConfig) {
     ...(included ? { included: true as const } : {}),
     ...(cfg.tts?.everyReply ? { everyReply: true as const } : {}),
     ...(cfg.tts?.playbackRate !== undefined ? { playbackRate: cfg.tts.playbackRate } : {}),
+    ...(cfg.tts?.callPauseMs !== undefined ? { callPauseMs: cfg.tts.callPauseMs } : {}),
     ...(cfg.tts?.hearWith === "elevenlabs" ? { hearWith: "elevenlabs" as const } : {}),
     ...(cfg.tts?.hearLanguage ? { hearLanguage: cfg.tts.hearLanguage } : {}),
   };
@@ -193,10 +163,9 @@ export async function listVoices(
   run?: systemVoices.Runner,
   search?: fish.VoiceSearch,
 ): Promise<elevenlabs.Voice[]> {
-  cfg = resolveAutoVoice(cfg);
   const provider = voiceProvider(cfg);
   if (provider === "cartesia") return cfg.tts?.cartesiaKey ? cartesia.listVoices(cfg.tts.cartesiaKey, search) : [];
-  if (provider === "gemini") return cfg.tts?.geminiKey ? gemini.listVoices() : [];
+  if (provider === "gemini") return geminiKey(cfg) ? gemini.listVoices() : [];
   if (provider === "openai") return cfg.openai?.key ? openai.listVoices() : [];
   if (provider === "deepseek") return cfg.deepseek?.key ? deepseek.listVoices() : [];
   if (provider === "xai") return cfg.xai?.key ? grok.listVoices(cfg.xai.key) : [];
@@ -206,7 +175,7 @@ export async function listVoices(
     return baseUrl ? chatterbox.listChatterboxVoices(baseUrl) : [];
   }
   if (provider === "fish") {
-    const key = fishKeyOf(cfg);
+    const key = cfg.tts?.fishKey;
     return key ? fish.listVoices(key, search) : [];
   }
   const credential = elevenLabs(cfg);
@@ -237,9 +206,7 @@ export async function addSharedVoice(cfg: AppConfig, publicOwnerId: string, voic
  * @param signal Cancels network speech requests when the listener stops playback.
  * @returns Synthesized audio buffer or stream promise.
  */
-export function speak(original: AppConfig, text: string, ownVoice?: string, run?: systemVoices.Runner, signal?: AbortSignal) {
-  const cfg = resolveAutoVoice(original);
-  const voiceId = autoVoiceId(original, ownVoice);
+export function speak(cfg: AppConfig, text: string, voiceId?: string, run?: systemVoices.Runner, signal?: AbortSignal) {
   const provider = voiceProvider(cfg);
   if (provider === "cartesia") {
     const key = cfg.tts?.cartesiaKey;
@@ -249,7 +216,7 @@ export function speak(original: AppConfig, text: string, ownVoice?: string, run?
     return cartesia.synthesize(text, voice, key, cfg.tts?.cartesiaModel, cfg.tts?.cartesiaLanguage, signal);
   }
   if (provider === "gemini") {
-    const key = cfg.tts?.geminiKey;
+    const key = geminiKey(cfg);
     if (!key) throw new NoVoiceConfigured("key", "Add a Gemini API key in Settings to use Gemini voice.");
     const voice = voiceId || cfg.tts?.voice;
     if (!voice) throw new NoVoiceConfigured("voice");
@@ -267,7 +234,7 @@ export function speak(original: AppConfig, text: string, ownVoice?: string, run?
   if (provider === "system") {
     const voice = voiceId || cfg.tts?.voice;
     if (!systemVoices.systemVoicesAvailable() && !run) throw new NoVoiceConfigured("key");
-    if (!voice) throw new NoVoiceConfigured("voice");
+    if (!voice && !systemVoices.speaksWithoutPick()) throw new NoVoiceConfigured("voice");
     return systemVoices.synthesizeSystem(text, voice, run);
   }
   if (provider === "chatterbox") {
@@ -283,7 +250,7 @@ export function speak(original: AppConfig, text: string, ownVoice?: string, run?
     return chatterbox.synthesizeChatterbox(text, voice, baseUrl, cfg.tts?.model, signal);
   }
   if (provider === "fish") {
-    const key = fishKeyOf(cfg);
+    const key = cfg.tts?.fishKey;
     if (!key) {
       throw new NoVoiceConfigured(
         "key",

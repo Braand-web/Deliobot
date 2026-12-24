@@ -170,13 +170,13 @@ describe("CLI startup lifecycle", () => {
     };
 
     it("keeps the tailnet listener beside a serve that landed on 8443", async () => {
-      expect(await startedWith(`https://${name}:8443`)).toMatchObject({ OMB_TAILNET_NAME: name, OMB_TAILNET_SERVED: `https://${name}:8443`, OMB_PUBLIC_URL: `https://${name}:8443` });
+      expect(await startedWith(`https://${name}:8443`)).toMatchObject({ ODB_TAILNET_NAME: name, ODB_TAILNET_SERVED: `https://${name}:8443`, ODB_PUBLIC_URL: `https://${name}:8443` });
     });
 
     it("leaves a serve on 443 HTTPS only", async () => {
       const started = await startedWith(`https://${name}`);
-      expect(started.OMB_TAILNET_NAME).toBeUndefined();
-      expect(started.OMB_TAILNET_SERVED).toBeUndefined();
+      expect(started.ODB_TAILNET_NAME).toBeUndefined();
+      expect(started.ODB_TAILNET_SERVED).toBeUndefined();
     });
   });
 

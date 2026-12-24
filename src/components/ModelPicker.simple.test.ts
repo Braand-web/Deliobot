@@ -273,7 +273,7 @@ describe("the model picker in Simple mode", () => {
       instanceId: "claude-local", displayName: "Claude Local",
     };
     fixture.instances = [claude(), signedOutGrok(), localClaude];
-    window.ogb = { remoteClient: { active: true } } as NonNullable<Window["ogb"]>;
+    window.odb = { remoteClient: { active: true } } as NonNullable<Window["odb"]>;
     try {
       const opened = open(bot());
       expect(group(opened, "grokBuild")!.body).toEqual({ kind: "signIn" });
@@ -282,7 +282,7 @@ describe("the model picker in Simple mode", () => {
       expect(ais).toContain('data-simple-ai="grokBuild"');
       expect(ais).not.toContain("data-simple-manage");
     } finally {
-      delete window.ogb;
+      delete window.odb;
     }
   });
 

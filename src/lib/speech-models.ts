@@ -7,7 +7,7 @@ export function useLocalVoiceAvailable(): boolean {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
     let live = true;
-    const bridge = typeof window === "undefined" ? undefined : window.ogb?.pointAndAsk?.voice;
+    const bridge = typeof window === "undefined" ? undefined : window.odb?.pointAndAsk?.voice;
     if (!bridge) return;
     asked ??= bridge("state").then((state) => state?.available === true, () => false);
     void asked.then((yes) => { if (live) setAvailable(yes); });

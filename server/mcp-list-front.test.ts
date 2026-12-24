@@ -77,8 +77,8 @@ describe("the saved answers on disk", () => {
 
   it("take credentials from credential-named settings, also inside JSON-valued ones", () => {
     const found = secretValues({
-      OMB_CONNECTOR_TOKEN: "tok-0123456789", OMB_CONNECTOR_UPSTREAM_HEADERS: JSON.stringify({ authorization: "Bearer hdr-0123456789" }),
-      OMB_GATE_UPSTREAM: JSON.stringify({ command: "x", env: { GITHUB_PERSONAL_ACCESS_TOKEN: "ghp_0123456789" } }), PATH: "/usr/bin:/bin",
+      ODB_CONNECTOR_TOKEN: "tok-0123456789", ODB_CONNECTOR_UPSTREAM_HEADERS: JSON.stringify({ authorization: "Bearer hdr-0123456789" }),
+      ODB_GATE_UPSTREAM: JSON.stringify({ command: "x", env: { GITHUB_PERSONAL_ACCESS_TOKEN: "ghp_0123456789" } }), PATH: "/usr/bin:/bin",
     });
     expect(found).toEqual(expect.arrayContaining(["tok-0123456789", "hdr-0123456789", "ghp_0123456789"]));
     expect(found).not.toContain("/usr/bin:/bin");

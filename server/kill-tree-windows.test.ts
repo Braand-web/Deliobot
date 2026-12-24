@@ -139,7 +139,7 @@ it("checks surviving captured workers even when the parent exits during interrup
   Object.assign(proc, { exitCode: 0 });
   mocks.execFile.mockImplementationOnce((_file, _args, _options, callback) => callback(new Error("denied"), "", ""));
   await expect(killCliTree(proc)).resolves.toBe(false);
-  expect(mocks.execFile.mock.calls[1]![2].env.OMB_CAPTURED_WORKERS).toBe("12346=" + stamp);
+  expect(mocks.execFile.mock.calls[1]![2].env.ODB_CAPTURED_WORKERS).toBe("12346=" + stamp);
   mocks.execFile.mockImplementationOnce((_file, _args, _options, callback) => callback(null, "stopped", ""));
   await expect(killCliTree(proc)).resolves.toBe(true);
   expect(proc.kill).not.toHaveBeenCalled();
@@ -155,7 +155,7 @@ it("keeps a snapshot taken while the parent was alive when it exits before the s
   await captureWindowsChildren(proc);
   mocks.execFile.mockImplementationOnce((_file, _args, _options, callback) => callback(null, "stopped", ""));
   await expect(killCliTree(proc)).resolves.toBe(true);
-  expect(mocks.execFile.mock.calls[1]![2].env.OMB_CAPTURED_WORKERS).toBe("12346=" + stamp);
+  expect(mocks.execFile.mock.calls[1]![2].env.ODB_CAPTURED_WORKERS).toBe("12346=" + stamp);
 });
 
 it("keeps the root's stop result when the snapshot could not be taken", async () => {

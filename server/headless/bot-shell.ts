@@ -2,7 +2,7 @@
 // Security: this keeps one bot from deleting or stopping the others by accident through the person's session. It is not
 // a boundary against a bot with Full access, which runs as the person and can read whatever they can.
 
-/** What OpenDeliobot's server puts in the environment of the engines it starts, and so of every bot's shell: the run tag
+/** What Deliobot's server puts in the environment of the engines it starts, and so of every bot's shell: the run tag
  * spawnCli gives each engine (engine-records.ts), the desktop app's mark on its server's children, and a turn's
  * per-turn capability. A person's terminal has none of them. */
 const TURN_VARIABLES = ["ODB_ENGINE_TAG", "ODB_COMMS_TOKEN", "ODB_HOOK_TOKEN_FILE", "ODB_HOOK_URL", "ODB_HARNESS_URL", "ODB_BOT_ID"] as const;

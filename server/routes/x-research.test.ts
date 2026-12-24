@@ -61,20 +61,20 @@ describe("X research internal routes", () => {
       credential: () => credential, botEnabled: () => on,
       client: (_credential, assertAllowed) => fakeClient({ search: vi.fn(async () => { assertAllowed(); pages += 1; on = false; assertAllowed(); return { posts: [], more: false }; }) }),
     });
-    expect(await callInternal(handler, { body: { query: "maus" } })).toMatchObject({ status: 403, body: { error: X_MESSAGES.botOff } });
+    expect(await callInternal(handler, { body: { query: "delio" } })).toMatchObject({ status: 403, body: { error: X_MESSAGES.botOff } });
     expect(pages).toBe(1);
     on = true;
     const replaced = createXResearchInternalRoutes({
       credential: () => credential, botEnabled: () => true,
-      client: (_credential, assertAllowed) => fakeClient({ search: vi.fn(async () => { credential = { ...included, token: "omb_xd_new" }; assertAllowed(); return { posts: [], more: false }; }) }),
+      client: (_credential, assertAllowed) => fakeClient({ search: vi.fn(async () => { credential = { ...included, token: "odb_xd_new" }; assertAllowed(); return { posts: [], more: false }; }) }),
     });
-    expect(await callInternal(replaced, { body: { query: "maus" } })).toMatchObject({ status: 403, body: { error: X_MESSAGES.keyChanged } });
+    expect(await callInternal(replaced, { body: { query: "delio" } })).toMatchObject({ status: 403, body: { error: X_MESSAGES.keyChanged } });
     credential = included;
     const removed = createXResearchInternalRoutes({
       credential: () => credential, botEnabled: () => true,
       client: (_credential, assertAllowed) => fakeClient({ search: vi.fn(async () => { credential = null; assertAllowed(); return { posts: [], more: false }; }) }),
     });
-    expect(await callInternal(removed, { body: { query: "maus" } })).toMatchObject({ status: 403, body: { error: X_MESSAGES.noKey } });
+    expect(await callInternal(removed, { body: { query: "delio" } })).toMatchObject({ status: 403, body: { error: X_MESSAGES.noKey } });
   });
 
   it("reads the credential on every call, so a plan that lapsed (the desktop cleared it) stops the next one", async () => {

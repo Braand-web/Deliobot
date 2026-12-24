@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { api, type ConfigStatus } from "@/state/store";
-import { acpPlanLinesEnabled, agentsToolBridgeEnabled, builtInBrowserEnabled, llmThreadTitlesEnabled, parallelRoomJobsEnabled, showToolCallsEnabled, skillAuthoringEnabled, skillsLibraryEnabled } from "@/lib/feature-flags";
+import { builtInBrowserEnabled, showToolCallsEnabled, skillAuthoringEnabled } from "@/lib/feature-flags";
 import { localeChoices } from "@/locales";
 import { activeLocale, activePackComplete, t } from "@/lib/i18n";
-import { replayTourPatch } from "@/lib/replay-tour";
+import { withTourReset } from "@/lib/guided-tour";
+import { completionPatch } from "@/lib/onboarding";
 import { updaterMessage, useUpdaterState } from "@/lib/updater";
 import { productName } from "../lib/brand";
 import { BrowserProfilesManager } from "./BrowserProfilesManager";
@@ -35,9 +36,7 @@ export function UpdatesRow({ title = t("settings.updates.title") }: { title?: st
         : s.status === "preparing"
           ? t("settings.updates.preparing")
           : s.status === "downloaded"
-            ? s.installMode === "download"
-              ? t("update.download.title", { app: productName(), version: s.version ?? "" })
-              : s.installMode === "handoff"
+            ? s.installMode === "handoff"
               ? t("settings.updates.readyInstall", { app: productName(), version: s.version ?? "" })
               : t("settings.updates.ready", { app: productName(), version: s.version ?? "" })
             : s.status === "installing"
@@ -66,9 +65,7 @@ export function UpdatesRow({ title = t("settings.updates.title") }: { title?: st
         {s.retryable === false
           ? t("settings.updates.quitReopen")
           : s.status === "downloaded"
-            ? s.installMode === "download"
-              ? t("update.download.action")
-              : s.installMode === "handoff"
+            ? s.installMode === "handoff"
               ? t("settings.updates.install")
               : t("settings.updates.restart")
             : s.status === "preparing"
@@ -164,7 +161,10 @@ function ReplayAppTourButton({ label = t("settings.welcome.appTour") }: { label?
           setFailed(false);
           void api("/api/config", {
             method: "PUT",
-            body: JSON.stringify(replayTourPatch(state.config?.onboarding)),
+            body: JSON.stringify({ onboarding: {
+              ...(!state.config?.onboarding?.completedAt ? completionPatch().onboarding : {}),
+              hintsSeen: withTourReset(state.config?.onboarding),
+            } }),
             signal: AbortSignal.timeout(10_000),
           })
             .then((config) => {
@@ -343,43 +343,6 @@ export function ToolCallsRow() {
         onClick={() => void toggle()}
         className="disabled:cursor-wait disabled:opacity-50"
       />
-    </SettingRow>
-  );
-}
-
-const FEATURE_SWITCHES = {
-  skillsLibrary: { enabled: skillsLibraryEnabled, title: "settings.features.skillsLibrary.title", subtitle: "settings.features.skillsLibrary.subtitle" },
-  parallelRoomJobs: { enabled: parallelRoomJobsEnabled, title: "settings.features.parallelRoomJobs.title", subtitle: "settings.features.parallelRoomJobs.subtitle" },
-  llmThreadTitles: { enabled: llmThreadTitlesEnabled, title: "settings.features.llmThreadTitles.title", subtitle: "settings.features.llmThreadTitles.subtitle" },
-  acpPlanLines: { enabled: acpPlanLinesEnabled, title: "settings.features.acpPlanLines.title", subtitle: "settings.features.acpPlanLines.subtitle" },
-  agentsToolBridge: { enabled: agentsToolBridgeEnabled, title: "settings.features.agentsToolBridge.title", subtitle: "settings.features.agentsToolBridge.subtitle" },
-} as const;
-
-/** One on/off row for a server feature switch that has no other control. */
-export function FeatureSwitchRow({ feature }: { feature: keyof typeof FEATURE_SWITCHES }) {
-  const features = useStoreSelector((s) => s.config), dispatch = useStoreDispatch();
-  const spec = FEATURE_SWITCHES[feature];
-  const enabled = spec.enabled(features);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const toggle = async () => {
-    if (saving) return;
-    setSaving(true);
-    setError("");
-    try {
-      const config: ConfigStatus = await api("/api/config", { method: "PATCH", body: JSON.stringify({ features: { [feature]: !enabled } }) });
-      dispatch({ type: "configStatus", config });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("settings.features.error"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <SettingRow title={t(spec.title)} subtitle={t(spec.subtitle)} message={error ? <p role="alert" className="text-danger">{error}</p> : null}>
-      <Switch checked={enabled} aria-label={t(spec.title)} disabled={saving} onClick={() => void toggle()} className="disabled:cursor-wait disabled:opacity-50" />
     </SettingRow>
   );
 }

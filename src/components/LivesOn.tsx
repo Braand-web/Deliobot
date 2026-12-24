@@ -23,12 +23,12 @@ import { useMoveToPlace } from "./MoveToPlace";
 import { ShortcutHint } from "./ShortcutHint";
 import { navigateThreadMenu } from "./BotProjects";
 
-const ogb = () => (typeof window === "undefined" || window.ogb?.remoteClient?.active ? undefined : window.ogb);
+const odb = () => (typeof window === "undefined" || window.odb?.remoteClient?.active ? undefined : window.odb);
 
 /** This page's place: My Cloud's own page (main says so for the two places together), this computer's (under a
  * workspace's own name), or none on any other place's page. */
 async function readPage(): Promise<PageOf> {
-  const workspaces = ogb()?.workspaces;
+  const workspaces = odb()?.workspaces;
   if (!workspaces) return null;
   const place = await workspaces.state().catch(() => null);
   if (place?.local) return { kind: "computer", name: place.profile ? place.profileName ?? null : null };
@@ -47,18 +47,18 @@ export function useLivingPlaces({ live = false }: { live?: boolean } = {}): Livi
   const [status, setStatus] = useState<ServerStatus[]>(knownStatus);
   useEffect(() => {
     let alive = true;
-    const environments = ogb()?.environments;
+    const environments = odb()?.environments;
     const read = () => {
       void readPage().then((next) => { knownPage = next; if (alive) setPage(next); });
       void environments?.state().then((next) => { knownSaved = next.environments; if (alive) setSaved(next.environments); }, () => {});
     };
     read();
-    const off = ogb()?.workspaces?.onChanged?.(read);
+    const off = odb()?.workspaces?.onChanged?.(read);
     window.addEventListener("focus", read);
     return () => { alive = false; off?.(); window.removeEventListener("focus", read); };
   }, []);
   useEffect(() => {
-    const environments = ogb()?.environments;
+    const environments = odb()?.environments;
     if (!live || !environments?.status) return;
     let alive = true;
     const read = () => void environments.status!().then((rows) => { knownStatus = rows; if (alive) setStatus(rows); }, () => {});
@@ -185,7 +185,7 @@ export function NewBotItems({ itemClass, advanced, onClose, onNewBot, onChoosing
     if (!how || busy) return;
     if (how.by === "here") { onClose(); onNewBot(); return; }
     if (how.by === "together") { onClose(); newBotInOtherPlace(); return; }
-    const there = ogb()?.environments?.newBotThere;
+    const there = odb()?.environments?.newBotThere;
     if (!there) return;
     setBusy(place.key); setFailed(null);
     // The window goes to that place: this page stays only if the switch didn't happen. A server of the one list makes it
@@ -245,7 +245,7 @@ export function LivesOnLine({ bot, align = "center" }: { bot: Bot; align?: "cent
   const [homeAsk, setHomeAsk] = useState<LivingPlace | null>(null);
   usePopoverDismiss(open, ref, () => setOpen(false));
   useEffect(() => {
-    const workspaces = ogb()?.workspaces;
+    const workspaces = odb()?.workspaces;
     if (!workspaces?.homeOffers) return;
     let alive = true;
     const read = () => void workspaces.homeOffers!().then((ids) => { if (alive) setOffers(Array.isArray(ids) ? ids : []); }, () => {});

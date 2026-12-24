@@ -44,7 +44,7 @@ beforeEach(() => {
   covered = false;
   document.elementFromPoint = (() => (covered ? document.body : document.querySelector("[data-pick-id]"))) as typeof document.elementFromPoint;
   const bridge: PointCapturesBridge = (callback) => { hear = callback; return () => { hear = null; }; };
-  (window as unknown as { ogb: unknown }).ogb = { pointCaptures: bridge };
+  (window as unknown as { odb: unknown }).odb = { pointCaptures: bridge };
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);

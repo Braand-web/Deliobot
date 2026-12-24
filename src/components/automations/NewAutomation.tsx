@@ -57,7 +57,7 @@ export function NewAutomation({ initialText = "", preferredBotId, onClose, onSet
   const [recipeError, setRecipeError] = useState<string | null>(null);
   const [result, setResult] = useState<{ verification: string; kind: string; triggerId: string } | null>(null);
   // A remote client may read the recipes but not create one, and cannot open the webhook it would make.
-  const recipesAllowed = window.ogb?.remoteClient?.active !== true;
+  const recipesAllowed = window.odb?.remoteClient?.active !== true;
   const dialogRef = useRef<HTMLDivElement>(null);
   useModalDialog(dialogRef, onClose);
   const bot = bots.find((candidate) => candidate.id === botId);

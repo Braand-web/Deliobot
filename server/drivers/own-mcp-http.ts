@@ -1,4 +1,4 @@
-// OpenDeliobot's own MCP servers (agents, browser, computer, data, email, device) reached by URL instead of a stdio proxy
+// Deliobot's own MCP servers (agents, browser, computer, data, email, device) reached by URL instead of a stdio proxy
 // process each: every engine process otherwise starts one Node helper per server, about 7 threads each, all counted
 // against a container's pids limit. The URL form is the endpoint those proxies forward to (routes/own-mcp-http.ts), with
 // the same capability token, so identity and permissions are the stdio form's. The Android phone tools (which run adb
@@ -14,7 +14,7 @@ import { acpOwnServersOverHttp, ownMcpOverHttp, type AcpMcpServer } from "./turn
  * that take the URL form by default included. */
 export const OWN_MCP_HTTP_ENV = "ODB_OWN_MCP_HTTP";
 
-/** Whether Claude, Codex and the ACP agents that do not take the URL form by default get OpenDeliobot's own servers by URL:
+/** Whether Claude, Codex and the ACP agents that do not take the URL form by default get Deliobot's own servers by URL:
  * only with ODB_OWN_MCP_HTTP=1, and not while the bot box is on, where their HTTP clients have not been checked. */
 export function ownMcpHttpEnabled(env: NodeJS.ProcessEnv = process.env, boxed: boolean = botBox.enabled()): boolean {
   return !boxed && env[OWN_MCP_HTTP_ENV] === "1";
@@ -37,7 +37,7 @@ export function loopbackUnproxied(env: Record<string, string | undefined>, http:
 
 type StdioMount = { command?: unknown; args?: unknown; env?: unknown; alwaysLoad?: unknown };
 
-/** One --mcp-config entry as Claude Code's HTTP form when it is one of OpenDeliobot's own stdio proxies (Claude Code 1.0.60,
+/** One --mcp-config entry as Claude Code's HTTP form when it is one of Deliobot's own stdio proxies (Claude Code 1.0.60,
  * 2.0.0, 2.1.257 and 2.1.325 checked: `type: "http"` with headers connects and lists tools), else null. `alwaysLoad` stays. */
 export function claudeOwnHttpMount(server: unknown): Record<string, unknown> | null {
   const mount = server as StdioMount | null;
@@ -46,7 +46,7 @@ export function claudeOwnHttpMount(server: unknown): Record<string, unknown> | n
   return http ? { type: "http", url: http.url, headers: http.headers, ...(mount.alwaysLoad === true ? { alwaysLoad: true } : {}) } : null;
 }
 
-/** Turns every one of OpenDeliobot's own proxies in a Claude --mcp-config into its HTTP form, when the setting is on;
+/** Turns every one of Deliobot's own proxies in a Claude --mcp-config into its HTTP form, when the setting is on;
  * true when any was. */
 export function claudeOwnMcpOverHttp(servers: Record<string, unknown>, enabled: boolean = ownMcpHttpEnabled()): boolean {
   if (!enabled) return false;
@@ -58,7 +58,7 @@ export function claudeOwnMcpOverHttp(servers: Record<string, unknown>, enabled: 
   return converted;
 }
 
-/** How an ACP engine's turn gets OpenDeliobot's own servers: `http` in every session, `advertised` in a session whose agent
+/** How an ACP engine's turn gets Deliobot's own servers: `http` in every session, `advertised` in a session whose agent
  * said in its `initialize` answer that it reaches MCP servers by URL (`agentCapabilities.mcpCapabilities.http`; the ACP spec
  * lets a client send an `http` server only to such an agent), else `stdio`. */
 export type AcpOwnMcpTransport = "http" | "advertised" | "stdio";
@@ -75,10 +75,10 @@ export function acpAgentTakesHttpMcp(init: unknown): boolean {
   return (init as { agentCapabilities?: { mcpCapabilities?: { http?: unknown } } } | null | undefined)?.agentCapabilities?.mcpCapabilities?.http === true;
 }
 
-/** The servers a session/new or session/load sends: under `advertised`, OpenDeliobot's own as this server's endpoints when
+/** The servers a session/new or session/load sends: under `advertised`, Deliobot's own as this server's endpoints when
  * the session's agent takes them, by its `initialize` answer or, for an agent that takes them without saying so, by
  * `takesUnadvertised`. Deciding here, after `initialize`, lets an agent's first session use the URL form too. An agent
- * with a session-wide budget for tool definitions (`toolBudget`, by its `initialize` answer) has every server OpenDeliobot
+ * with a session-wide budget for tool definitions (`toolBudget`, by its `initialize` answer) has every server Deliobot
  * serves or relays share it out, by URL or stdio alike. */
 export function acpSessionMcpServers(servers: AcpMcpServer[], transport: AcpOwnMcpTransport, init: unknown,
   takesUnadvertised?: (init: unknown) => boolean, toolBudget?: (init: unknown) => number | undefined, context?: SessionBudgetOptions): AcpMcpServer[] {

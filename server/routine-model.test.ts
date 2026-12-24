@@ -53,7 +53,7 @@ describe("a routine's own model", () => {
   it("refuses a model with no engine or model id, with both an effort and a variant, or on a room goal", () => {
     const { routines } = manager();
     const create = (modelSelection: unknown, target: "bot" | "room-goal" = "bot") =>
-      () => routines.create({ name: "Inbox sweep", prompt: "Sweep the inbox", botId: "maus-1", target, schedule: daily, modelSelection } as never);
+      () => routines.create({ name: "Inbox sweep", prompt: "Sweep the inbox", botId: "delio-1", target, schedule: daily, modelSelection } as never);
     expect(create({ instanceId: "codex", model: "astra", effort: "persistent" })).toThrow(/effort/);
     expect(create({ model: "claude-haiku-4-5" })).toThrow(/Choose a model/);
     expect(create({ instanceId: "claude", model: " " })).toThrow(/Choose a model/);

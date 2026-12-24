@@ -47,13 +47,13 @@ export function extractMcpImages(value: unknown): McpImageContent[] {
 
 const OWN_SCREEN_SERVERS: ReadonlySet<string> = new Set(["computer", "browser", "agents"]);
 
-/** The servers among a turn's mounts that OpenDeliobot gave its own computer and browser tools. */
+/** The servers among a turn's mounts that Deliobot gave its own computer and browser tools. */
 export function ownScreenMounts(mounted: Iterable<string>): Set<string> {
   return new Set([...mounted].filter((name) => OWN_SCREEN_SERVERS.has(name)));
 }
 
 /**
- * OpenDeliobot's own computer and browser tools, mounted by OpenDeliobot for this turn (`own`). The bot reads their
+ * Deliobot's own computer and browser tools, mounted by Deliobot for this turn (`own`). The bot reads their
  * screenshots; the chat gets none of them (the bot sends one with attach_file when asked). A same-named server from
  * the engine's own config or the project folder keeps its images.
  */

@@ -33,13 +33,13 @@ const bar = () => host.querySelector<HTMLElement>("[data-page-frame-bar]");
 
 beforeEach(() => {
   fixture.windowChrome = "mac-inset"; fixture.windowFrame = undefined; placesSay.tabs = true;
-  Object.assign(window, { ogb: { rail: { drawsFrame, tabs }, workspaces } });
+  Object.assign(window, { odb: { rail: { drawsFrame, tabs }, workspaces } });
   vi.clearAllMocks();
   host = document.createElement("div"); document.body.append(host);
 });
 afterEach(async () => {
   await act(async () => root?.unmount()); root = null; host.remove();
-  delete (window as { ogb?: unknown }).ogb;
+  delete (window as { odb?: unknown }).odb;
 });
 
 it("a page of this app's that isn't the app keeps the frame's top bar: it tells main it draws the frame, and where the tabs go", async () => {
@@ -94,18 +94,18 @@ it("with the frame turned off there is no bar, and main hears the page draws non
 });
 
 it("nothing on an older app, which has no tabs, in a window with a title bar of its own, or in a browser", async () => {
-  Object.assign(window, { ogb: { rail: { drawsFrame } } });
+  Object.assign(window, { odb: { rail: { drawsFrame } } });
   await mount();
   expect(bar()).toBeNull();
   expect(drawsFrame, "an older app keeps the window as that release made it").not.toHaveBeenCalled();
   await act(async () => root?.unmount());
-  Object.assign(window, { ogb: { rail: { drawsFrame, tabs } } });
+  Object.assign(window, { odb: { rail: { drawsFrame, tabs } } });
   fixture.windowChrome = "native";
   await mount();
   expect(bar()).toBeNull();
   expect(drawsFrame).not.toHaveBeenCalled();
   await act(async () => root?.unmount());
-  delete (window as { ogb?: unknown }).ogb;
+  delete (window as { odb?: unknown }).odb;
   await mount();
   expect(bar()).toBeNull();
   expect(host.querySelector("[data-own-page]")).not.toBeNull();

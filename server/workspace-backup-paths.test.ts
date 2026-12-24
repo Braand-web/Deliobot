@@ -7,17 +7,17 @@ const slashes = (value: unknown) => JSON.parse(JSON.stringify(value).replaceAll(
 describe("restoreWorkspacePaths", () => {
   it("moves working folders in the old Mac home folder to the new one", () => {
     const paths = restoreWorkspacePaths("/Users/old/.opendeliobot", "/Users/new/.opendeliobot");
-    const bot = { id: "bot", cwd: "/Users/old/maus/site", tasks: [
-      { threadId: "t", cwd: "/Users/old/maus/site", resumeCursors: { claude: "kept" } },
+    const bot = { id: "bot", cwd: "/Users/old/delio/site", tasks: [
+      { threadId: "t", cwd: "/Users/old/delio/site", resumeCursors: { claude: "kept" } },
       { threadId: "w", cwd: "/Users/old/.opendeliobot/task-workspaces/bot/w" },
     ] };
     paths.definitions(bot, "bot");
-    expect(slashes(bot)).toEqual({ id: "bot", cwd: "/Users/new/maus/site", tasks: [
-      { threadId: "t", cwd: "/Users/new/maus/site", resumeCursors: { claude: "kept" } },
+    expect(slashes(bot)).toEqual({ id: "bot", cwd: "/Users/new/delio/site", tasks: [
+      { threadId: "t", cwd: "/Users/new/delio/site", resumeCursors: { claude: "kept" } },
       { threadId: "w", cwd: "/Users/new/.opendeliobot/task-workspaces/bot/w" },
     ] });
-    expect(paths.text("Work in /Users/old/maus/site and /Users/old/.opendeliobot/files. Not /Users/older/x."))
-      .toBe("Work in /Users/new/maus/site and /Users/new/.opendeliobot/files. Not /Users/older/x.");
+    expect(paths.text("Work in /Users/old/delio/site and /Users/old/.opendeliobot/files. Not /Users/older/x."))
+      .toBe("Work in /Users/new/delio/site and /Users/new/.opendeliobot/files. Not /Users/older/x.");
     const message = { text: "hi", attachments: [{ path: "/Users/old/Desktop/a.png" }] };
     paths.message(message);
     expect(slashes(message.attachments[0]!.path)).toBe("/Users/new/Desktop/a.png");

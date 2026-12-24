@@ -88,7 +88,7 @@ describe("the guard reads code, not prose or strings", () => {
   });
   it("catches a platform- or environment-derived option", () => {
     expect(found(`spawn(cmd, args, { shell: process.platform === "win32" });`).length).toBe(1);
-    expect(found(`spawn(cmd, args, { shell: process.env.OMB_SHELL });`).length).toBe(1);
+    expect(found(`spawn(cmd, args, { shell: process.env.ODB_SHELL });`).length).toBe(1);
   });
   it("catches the name written as a quoted or computed string", () => {
     expect(found(`spawn(cmd, [], { "shell": true });`).length).toBe(1);
@@ -129,14 +129,14 @@ describe("the guard reads code, not prose or strings", () => {
 
   it("reads a process read in a conditional's condition", () => {
     expect(found(`spawn(c, [], { shell: process.platform === "win32" ? "cmd.exe" : false });`).length).toBe(1);
-    expect(found(`spawn(c, [], { shell: process .env.OMB_SHELL ? "bash" : false });`).length).toBe(1);
+    expect(found(`spawn(c, [], { shell: process .env.ODB_SHELL ? "bash" : false });`).length).toBe(1);
     // A condition that is only the literal true yields false in both branches, so it stays accepted.
     expect(found(`spawn(c, [], { shell: true ? false : false });`)).toEqual([]);
   });
   it("reads process.env and process.platform however the dots are spaced", () => {
-    expect(found(`spawn(c, [], { shell: process .env.OMB_SHELL });`).length).toBe(1);
+    expect(found(`spawn(c, [], { shell: process .env.ODB_SHELL });`).length).toBe(1);
     expect(found(`spawn(c, [], { shell: process . platform === "win32" });`).length).toBe(1);
-    expect(found(`spawn(c, [], { shell: (process.env.OMB_SHELL) });`).length).toBe(1);
+    expect(found(`spawn(c, [], { shell: (process.env.ODB_SHELL) });`).length).toBe(1);
   });
   it("does not refuse an option that evaluates to false", () => {
     expect(found(`spawn(c, [], { shell: false });`)).toEqual([]);

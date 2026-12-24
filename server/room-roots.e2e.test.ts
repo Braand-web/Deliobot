@@ -676,7 +676,7 @@ it("R9 a one-on-one goal step hands work to a teammate from its own root, and th
   expect(f.turns().map((record: any) => record.planKey)).toEqual(["C-STEP", "M0", "C1"]);
 }), hostTimeout(120_000));
 
-const goalNext = (next: string, instruction: string) => `<openmaus-goal>${JSON.stringify({ status: "continue", next, instruction })}</openmaus-goal>`;
+const goalNext = (next: string, instruction: string) => `<opendelio-goal>${JSON.stringify({ status: "continue", next, instruction })}</opendelio-goal>`;
 
 it.each(["direct", "routine", "stop", "held credential"])("a %s one-on-one goal never dispatches the stale instruction after delegation", (mode) => scenario(async (f) => {
   const mira = await f.bot("Mira", "Leadership");
@@ -704,7 +704,7 @@ it.each(["direct", "routine", "stop", "held credential"])("a %s one-on-one goal 
   try {
     if (mode === "routine") {
       const created = await f.api("POST", "/api/routines", { name: "Review", prompt, target: "room-goal", botId: lead.id,
-        runOn: "maus", schedule: { type: "once", at: Date.now() + 60_000 }, durationMinutes: 30 });
+        runOn: "delio", schedule: { type: "once", at: Date.now() + 60_000 }, durationMinutes: 30 });
       const started = await f.api("POST", `/api/routines/${created.body.routine.id}/run`);
       runId = started.body.run.id;
       await expect.poll(async () => (await run()).threadId).toBeTruthy();
@@ -722,8 +722,8 @@ it.each(["direct", "routine", "stop", "held credential"])("a %s one-on-one goal 
     }
     await stream.until(frame => frame.kind === "runtime" && frame.event.threadId === threadId && frame.event.text === visibleReport);
     const events = stream.frames.filter(frame => frame.kind === "runtime" && frame.event.threadId === threadId);
-    expect.soft(JSON.stringify(events)).not.toContain("openmaus-goal");
-    expect.soft(JSON.stringify(await f.messages(threadId))).not.toContain("openmaus-goal");
+    expect.soft(JSON.stringify(events)).not.toContain("opendelio-goal");
+    expect.soft(JSON.stringify(await f.messages(threadId))).not.toContain("opendelio-goal");
     expect.soft(f.turns().map((turn: Row) => turn.planKey)).toEqual(["delegate", "verify", "resume"]);
     expect.soft(await card()).toMatchObject({ status: "completed", turnCount: 1, detail: "Verified and delivered." });
     if (runId) expect.soft(await run()).toMatchObject({ status: "completed", output: "Verified and delivered." });

@@ -1,4 +1,4 @@
-import { OPEN_WEB_PROMPT, SIGN_IN_PROMPT } from "../system-prompt.ts";
+import { SIGN_IN_PROMPT } from "../system-prompt.ts";
 
 /** What a bot may still do while a person holds its browser (dispatch.ts HOLD_READ_TOOLS and readsDuringHold). */
 const HOLD_PROMPT = " While a person controls your browser, only these work, on the tab in front: agent_browser_status, agent_browser_snapshot, agent_browser_screenshot of the visible page (no ref, selector or fullPage), agent_browser_read without url, and agent_browser_tabs with action list. Everything else waits until they hand it back; then take a new snapshot.";

@@ -36,7 +36,7 @@ const menu = async (bot: Record<string, unknown> = ROVER) => { await act(async (
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  window.ogb = { placeMove: page } as never;
+  window.odb = { placeMove: page } as never;
   localStorage.setItem(ADVANCED_MODE_KEY, "0");
   state.now = { on: true, places: [{ ...MINI, state: "ready" }], moves: [] };
   state.facts = { bot: { id: "rover", name: "Rover" }, to: MINI, ai: null, folder: null };
@@ -44,7 +44,7 @@ beforeEach(() => {
   resetPlaceMovesForTest();
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
-afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); delete (window as { ogb?: unknown }).ogb; localStorage.clear(); });
+afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); delete (window as { odb?: unknown }).odb; localStorage.clear(); });
 
 it("the bot's menu offers Move to each server that takes one bot, and the confirm says what main read before it opened", async () => {
   state.facts = { bot: { id: "rover", name: "Rover" }, to: MINI, ai: { name: "Claude", kind: "claudeAgent" }, folder: "~/code/app" };
@@ -95,7 +95,7 @@ it("with the switch off, or in a browser, nothing shows", async () => {
   state.now = { on: false, places: [], moves: [] };
   await menu();
   expect(all("[data-item]")).toEqual([]);
-  delete (window as { ogb?: unknown }).ogb;
+  delete (window as { odb?: unknown }).odb;
   resetPlaceMovesForTest();
   await act(async () => root.render(createElement(Notes)));
   expect(q("[data-row-move-note]")).toBeNull();

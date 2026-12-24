@@ -11,12 +11,13 @@ import type { Bot, InstanceInfo } from "@/state/store";
 
 const fixture = vi.hoisted(() => ({
   advanced: false,
+  instances: [] as InstanceInfo[],
   api: vi.fn(async (..._args: unknown[]) => ({}) as unknown),
 }));
 vi.mock("@/state/store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/state/store")>()),
   useStore: () => ({
-    state: { instances: [claude], bots: [], modelVariantSessions: {}, config: {} },
+    state: { instances: fixture.instances, bots: [], modelVariantSessions: {}, config: {} },
     dispatch: vi.fn(),
     refreshInstances: () => Promise.resolve(),
     refreshModels: () => Promise.resolve(),
@@ -31,6 +32,11 @@ const claude: InstanceInfo = {
   instanceId: "claude", driverKind: "claudeAgent", displayName: "Claude", access: "subscription",
   snapshot: { state: "available", version: "2.1.300", authenticated: true },
   models: { default: "claude-sonnet-5", options: [{ id: "claude-sonnet-5", label: "Claude Sonnet 5" }] },
+};
+const student: InstanceInfo = {
+  ...claude, instanceId: "student", driverKind: "codex", displayName: "student",
+  snapshot: { ...claude.snapshot, authenticated: true, chatgptPlan: true, billing: "subscription" },
+  models: { default: "gpt-fixture", options: [{ id: "gpt-fixture", label: "GPT fixture" }] },
 };
 const scout: Bot = {
   id: "scout", threadId: "thread-scout", name: "Scout", title: "", description: "", notifications: true,
@@ -62,6 +68,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   fixture.advanced = false;
+  fixture.instances = [claude];
   remember([usage(38)]);
   document.documentElement.dataset.reducedMotion = "true";
   vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => {});

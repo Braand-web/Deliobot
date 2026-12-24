@@ -387,7 +387,7 @@ describe("additive portable team backups", () => {
     expect(roomMessage).toMatchObject({ text: "Room answer", from: { botId: importedScout.id }, peerPost: { unattended: true } });
     expect(result.routines.every((routine) => !routine.enabled && routine.nextRunAt === null)).toBe(true);
     expect(result.routines.find((routine) => routine.target === "room-goal")).toMatchObject({ botId: importedChief.id, groupId: result.groups[0].id });
-    expect(result.routines.find((routine) => routine.target === "room-message")).toMatchObject({ botId: importedChief.id, groupId: result.groups[0].id, runOn: "maus" });
+    expect(result.routines.find((routine) => routine.target === "room-message")).toMatchObject({ botId: importedChief.id, groupId: result.groups[0].id, runOn: "delio" });
     expect(importedChief.tasks!.find((task) => task.title === "Second conversation")!.openedBy)
       .toEqual({ botId: importedScout.id, name: scout.name, kind: "pair", at: 99 });
     expect(importedChief.tasks!.find((task) => task.title === "Opened by a deleted bot")).not.toHaveProperty("openedBy");

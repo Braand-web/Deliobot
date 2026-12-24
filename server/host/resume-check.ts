@@ -76,7 +76,7 @@ export function createResumeCheck(deps: ResumeCheckDeps) {
 export function codexSessionRoute(config: unknown, auth?: string | null): CodexSessionRoute {
   const raw = config as { endpoint?: unknown; managed?: unknown } | undefined;
   return {
-    routedProvider: raw?.endpoint ? "openmaus_endpoint" : raw?.managed ? "openmaus_company" : undefined,
+    routedProvider: raw?.endpoint ? "opendelio_endpoint" : raw?.managed ? "opendelio_company" : undefined,
     plan: auth === "browser-pkce",
   };
 }

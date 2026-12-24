@@ -179,7 +179,6 @@ export function connectorSetup(
   return managedHost && !managedComposioBrokerOff() ? "service-unavailable" : "needs-setup";
 }
 
-
 function trustedAuthUrl(value: string | undefined, slug: string): string {
   if (!value) throw new Error(`Connected-apps service returned no authorization link for ${slug}`);
   const url = new URL(value);
@@ -202,6 +201,17 @@ export function normalizeAccountAlias(value: string | null | undefined): string 
 
 function validAccountId(value: string | undefined): value is string {
   return Boolean(value && ACCOUNT_ID.test(value));
+}
+
+/** What a Session lists, less the accounts the person took out of Delio: a toolkit whose chosen account is one of them
+ * shows as not connected. */
+function withoutExcluded(apiKey: string, userId: string | undefined, accounts: ConnectedAccountResponse[], toolkits: ToolkitItem[]) {
+  const excluded = excludedAccounts(apiKey, userId);
+  if (!excluded.size) return { accounts, toolkits };
+  return {
+    accounts: accounts.filter((account) => !excluded.has(account.id ?? "")),
+    toolkits: toolkits.map((item) => excluded.has(item.connected_account?.id ?? "") ? { ...item, connected_account: null } : item),
+  };
 }
 
 /** Composio's wording when a toolkit needs one of the project's own auth configs. */
@@ -450,8 +460,9 @@ export async function connectedServicesInventory(cfg: AppConfig, as?: BrokerAcce
     listConnectedAccounts(apiKey, userId, []).then((accounts) => ({ accounts, complete: accounts.every((account) => inventoryAccountSchema.safeParse(account).success) }))
       .catch(() => ({ accounts: [] as ConnectedAccountResponse[], complete: false })),
   ]);
+  const kept = withoutExcluded(apiKey, userId, accountResult.accounts, toolkits.items);
   return {
-    services: allServiceStates(summarizeAccounts(accountResult.accounts, []), toolkits.items),
+    services: allServiceStates(summarizeAccounts(kept.accounts, []), kept.toolkits),
     complete: accountResult.complete && toolkits.complete,
   };
 }
@@ -714,11 +725,11 @@ async function readConnectionStatus(cfg: AppConfig, slugs: string[]) {
       : Promise.resolve([]),
   ]);
   if (!res.ok) throw new Error(await responseError(res, `Composio toolkits: HTTP ${res.status}`));
-  const body = toolkitPageSchema.parse(await res.json());
+  const kept = withoutExcluded(apiKey, userId, accounts, toolkitPageSchema.parse(await res.json()).items ?? []);
   const bySlug = new Map(
-    (body.items ?? []).flatMap((item) => item.slug ? [[canonicalToolkitSlug(item.slug), item] as const] : []),
+    kept.toolkits.flatMap((item) => item.slug ? [[canonicalToolkitSlug(item.slug), item] as const] : []),
   );
-  const accountsBySlug = summarizeAccounts(accounts, canonicalSlugs);
+  const accountsBySlug = summarizeAccounts(kept.accounts, canonicalSlugs);
   return Object.fromEntries(
     slugs.map((slug) => {
       const canonicalSlug = canonicalToolkitSlug(slug);
@@ -766,6 +777,27 @@ export async function removeService(cfg: AppConfig, slug: string, as?: BrokerAcc
   connectionsChanged(cfg);
   await deleteConnectedAccount(apiKey, id);
   return { removed: 1 };
+}
+
+/** Security: an account of the person's own Composio user was not made here, so removing it here only stops this
+ * computer using it; it stays connected, unrevoked, in their Composio project. `all` takes the whole toolkit out. */
+async function stopUsing(cfg: AppConfig, apiKey: string, userId: string, toolkit: string, ids: string[], all: boolean) {
+  const accounts = (await listConnectedAccounts(apiKey, userId, [toolkit]))
+    .filter((account) => (account.user_id ?? userId) === userId && account.toolkit?.slug && canonicalToolkitSlug(account.toolkit.slug) === toolkit);
+  const excluded = excludedAccounts(apiKey, userId);
+  const gone = [...new Set([...ids, ...(all ? accounts.flatMap((account) => account.id ? [account.id] : []) : [])])].filter((id) => !excluded.has(id));
+  if (!gone.length) return { removed: 0 };
+  const keep = accounts.filter((account) => account.id && !gone.includes(account.id) && !excluded.has(account.id) && /^active$/i.test(account.status ?? ""));
+  const undo = excludeAccounts(apiKey, userId, toolkit, gone, keep.map((account) => account.id!));
+  connectionsChanged(cfg);
+  try {
+    await ensureProjectSession(cfg);
+  } catch (error) {
+    undo();
+    connectionsChanged(cfg);
+    throw new Error(`Composio would not leave ${toolkit} out of this computer's Session, so it is still in use here. Composio said: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return { removed: gone.length, kept: true as const };
 }
 
 /** Disconnect exactly one account after proving it belongs to this user/toolkit. */
@@ -839,6 +871,8 @@ export async function authorizeService(cfg: AppConfig, slug: string, requestedAl
     const body = authUrlResponseSchema.parse(await response.json());
     return { url: trustedAuthUrl(body.url, toolkit) };
   }
+  const chosenUser = cfg.composio?.userId;
+  if (foreignUser(chosenUser)) includeToolkit(apiKey, chosenUser!, toolkit);
   const { session } = await sessionForToolkit(cfg, toolkit);
   const userId = session.config?.user_id ?? cfg.composio?.userId;
   if (!userId) throw new Error("Composio Session has no user ID");
@@ -848,6 +882,8 @@ export async function authorizeService(cfg: AppConfig, slug: string, requestedAl
   );
   const plan = planAccountLink(toolkit, serviceAccounts, alias, MULTI_ACCOUNT_CONFIG.max_accounts_per_toolkit, () => `odb-retry-${randomUUID()}`);
   if (!plan.ok) throw inputError(plan.error, plan.status);
+  // A dead account of the person's own Composio user is theirs to delete: it keeps its name, and the new one takes another.
+  if (plan.replace.length && foreignUser(userId)) Object.assign(plan, { replace: [], alias: `${plan.alias!.slice(0, 58)}-${randomUUID().slice(0, 5)}` });
   for (const id of plan.replace) await deleteConnectedAccount(apiKey, id);
   await raiseAccountCap(apiKey, session);
   const linkRequest: AccountLinkRequest = plan.alias ? { toolkit, alias: plan.alias } : { toolkit };

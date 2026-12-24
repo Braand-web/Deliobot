@@ -33,9 +33,8 @@ import { localizedRelativeTime } from "@/lib/relative-time";
 import { imeComposing } from "@/lib/send-key";
 import { shortPath } from "@/lib/short-path";
 import { activeLocale, t } from "@/lib/i18n";
-import type { LocaleKey } from "@/locales";
 import { useAdvancedMode } from "@/lib/interface-mode";
-import { delioMemoryRelayEnabled, roomMemoryCaptureEnabled } from "@/lib/feature-flags";
+import { roomMemoryCaptureEnabled } from "@/lib/feature-flags";
 import { isPlaceId } from "@/lib/place-chat";
 import { api, ApiError, type Bot, type ConfigStatus } from "@/state/store";
 import { Switch } from "../SettingsPrimitives";
@@ -160,10 +159,6 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
   const placed = isPlaceId(bot.id);
   const [roomsSaving, setRoomsSaving] = useState(false);
   const [roomsError, setRoomsError] = useState("");
-  const delioRelay = delioMemoryRelayEnabled(state.config);
-  const delioConnected = state.config?.features?.delioMemoryRelay !== undefined;
-  const [featureSaving, setFeatureSaving] = useState<FeatureSwitch | null>(null);
-  const [featureError, setFeatureError] = useState<{ feature: FeatureSwitch; text: string } | null>(null);
 
   const reads = useRef(0);
   const opening = useRef(0);
@@ -332,26 +327,22 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
     dispatch({ type: "updateBot", botId: bot.id, patch: { memoryUpkeep: enabled } });
   };
 
-  const toggleFeature = async (feature: FeatureSwitch, enabled: boolean) => {
-    if (featureSaving) return;
-    setFeatureSaving(feature);
-    setFeatureError(null);
+  const toggleRooms = async () => {
+    if (roomsSaving) return;
+    setRoomsSaving(true);
+    setRoomsError("");
     try {
       const config: ConfigStatus = await api("/api/config", {
         method: "PATCH",
-        body: JSON.stringify({ features: { [feature]: enabled } }),
+        body: JSON.stringify({ features: { roomMemoryCapture: !learnFromRooms } }),
       });
       dispatch({ type: "configStatus", config });
     } catch (cause) {
-      setFeatureError({ feature, text: cause instanceof Error ? cause.message : t(FEATURE_ERROR[feature]) });
+      setRoomsError(cause instanceof Error ? cause.message : t("memory.learnFromRooms.error"));
     } finally {
-      setFeatureSaving(null);
+      setRoomsSaving(false);
     }
   };
-  const featureRow = (feature: FeatureSwitch, enabled: boolean) => ({
-    enabled, saving: featureSaving === feature, error: featureError?.feature === feature ? featureError.text : "",
-    onToggle: () => void toggleFeature(feature, !enabled),
-  });
 
   const tidyNow = async () => {
     setTidying(true);
@@ -441,8 +432,7 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
         tidying={tidying}
         onToggle={toggleUpkeep}
         onTidy={() => void tidyNow()}
-        rooms={placed ? undefined : featureRow("roomMemoryCapture", learnFromRooms)}
-        relay={delioConnected ? featureRow("delioMemoryRelay", delioRelay) : undefined}
+        rooms={placed ? undefined : { enabled: learnFromRooms, saving: roomsSaving, error: roomsError, onToggle: () => void toggleRooms() }}
         aboutMe={advanced ? { enabled: bot.memoryLearnAboutMe !== false, onToggle: () => dispatch({ type: "updateBot", botId: bot.id, patch: { memoryLearnAboutMe: bot.memoryLearnAboutMe === false } }) } : undefined}
         model={active && bot.memoryUpkeep !== false
           ? <MemoryModelSetting key={bot.id} bot={bot} upkeep={upkeep} className="mt-3 border-t border-hairline/40" /> : undefined}
@@ -574,7 +564,6 @@ export function MemoryUpkeepCard({
   onToggle,
   onTidy,
   rooms,
-  relay,
   aboutMe,
   model,
 }: {
@@ -583,8 +572,7 @@ export function MemoryUpkeepCard({
   tidying: boolean;
   onToggle: () => void;
   onTidy: () => void;
-  rooms?: FeatureRow;
-  relay?: FeatureRow;
+  rooms?: { enabled: boolean; saving: boolean; error: string; onToggle: () => void };
   aboutMe?: { enabled: boolean; onToggle: () => void };
   model?: ReactNode;
 }) {
@@ -599,11 +587,23 @@ export function MemoryUpkeepCard({
       </div>
       {model}
       {enabled && rooms && (
-        <FeatureSwitchRow row={rooms} title={t("memory.learnFromRooms.title")} subtitle={t("memory.learnFromRooms.subtitle")}
-          note={status && !status.modelSteps ? t("memory.learnFromRooms.noModelSteps") : undefined} />
-      )}
-      {enabled && relay && (
-        <FeatureSwitchRow row={relay} title={t("memory.delioRelay.title")} subtitle={t("memory.delioRelay.subtitle")} />
+        <div className="mt-3 flex items-start justify-between gap-3 border-t border-hairline/40 pt-3">
+          <div className="min-w-0">
+            <div className="text-[13px] font-medium text-ink">{t("memory.learnFromRooms.title")}</div>
+            <p className="mt-0.5 text-[13px] leading-relaxed text-ink-secondary">{t("memory.learnFromRooms.subtitle")}</p>
+            {status && !status.modelSteps && (
+              <p className="mt-1 text-[13px] leading-relaxed text-ink-secondary">{t("memory.learnFromRooms.noModelSteps")}</p>
+            )}
+            {rooms.error && <p role="alert" className="mt-1 text-[13px] text-danger">{rooms.error}</p>}
+          </div>
+          <Switch
+            checked={rooms.enabled}
+            aria-label={t("memory.learnFromRooms.title")}
+            disabled={rooms.saving}
+            onClick={rooms.onToggle}
+            className="disabled:cursor-wait disabled:opacity-50"
+          />
+        </div>
       )}
       {enabled && aboutMe && (
         <div className="mt-3 flex items-start justify-between gap-3 border-t border-hairline/40 pt-3">
@@ -830,33 +830,6 @@ export function MemoryJournalList({
           </div>
         );
       })}
-    </div>
-  );
-}
-
-type FeatureSwitch = "roomMemoryCapture" | "delioMemoryRelay";
-const FEATURE_ERROR: Record<FeatureSwitch, LocaleKey> = {
-  roomMemoryCapture: "memory.learnFromRooms.error",
-  delioMemoryRelay: "memory.delioRelay.error",
-};
-interface FeatureRow { enabled: boolean; saving: boolean; error: string; onToggle: () => void }
-
-function FeatureSwitchRow({ row, title, subtitle, note }: { row: FeatureRow; title: string; subtitle: string; note?: string }) {
-  return (
-    <div className="mt-3 flex items-start justify-between gap-3 border-t border-hairline/40 pt-3">
-      <div className="min-w-0">
-        <div className="text-[13px] font-medium text-ink">{title}</div>
-        <p className="mt-0.5 text-[13px] leading-relaxed text-ink-secondary">{subtitle}</p>
-        {note && <p className="mt-1 text-[13px] leading-relaxed text-ink-secondary">{note}</p>}
-        {row.error && <p role="alert" className="mt-1 text-[13px] text-danger">{row.error}</p>}
-      </div>
-      <Switch
-        checked={row.enabled}
-        aria-label={title}
-        disabled={row.saving}
-        onClick={row.onToggle}
-        className="disabled:cursor-wait disabled:opacity-50"
-      />
     </div>
   );
 }

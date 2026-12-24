@@ -81,7 +81,7 @@ describe("a room turn whose dispatch setup throws synchronously", () => {
     const { bot, room } = await answerRoom();
     const created = await api("POST", "/api/routines", {
       name: "Dispatch check", prompt: "@everyone report", target: "room-message", groupId: room.id, botId: bot.id,
-      runOn: "maus", schedule: { type: "once", at: Date.now() + 600_000 },
+      runOn: "delio", schedule: { type: "once", at: Date.now() + 600_000 },
     });
     expect(created.status).toBe(201);
     armFault("dispatch-fault-sendturn-sync");

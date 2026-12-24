@@ -153,7 +153,7 @@ export function codexLocalProviderArgs(
   if (!inject || CODEX_RESERVED_PROVIDERS.has(inject.host)) return [];
   const host = localHost(inject.host);
   if (!host) return [];
-  const envKey = `OPENDELIOBOT_LOCAL_${host.id.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}_API_KEY`;
+  const envKey = `DELIOBOT_LOCAL_${host.id.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}_API_KEY`;
   env[envKey] = hostApiKey(host, env);
   return [
     "-c",
@@ -444,7 +444,7 @@ export async function mergeLocalInject(
   platform: NodeJS.Platform = process.platform,
 ): Promise<ModelCatalog> {
   const vitest = env.VITEST ?? process.env.VITEST;
-  const probe = env.OPENDELIOBOT_PROBE_LOCAL_INJECT ?? process.env.OPENDELIOBOT_PROBE_LOCAL_INJECT;
+  const probe = env.DELIOBOT_PROBE_LOCAL_INJECT ?? process.env.DELIOBOT_PROBE_LOCAL_INJECT;
   if (vitest === "true" && probe !== "1") return catalog;
   // An engine's own config lists whatever it was last told to run, which may be a name that carries a window.
   catalog = { ...catalog, options: catalog.options.filter((option) => !isContextName(option.id)) };
@@ -487,6 +487,9 @@ export function applyClaudeInject(
   env.ANTHROPIC_AUTH_TOKEN = key;
   env.ANTHROPIC_API_KEY = key;
   env.ANTHROPIC_MODEL = inject.model;
+  // Claude Code 2.1.322 opens the system prompt with a billing line whose hash and prompt id change every request, so a
+  // local server reuses none of its prompt cache and re-reads the whole prompt each call; this flag leaves the line out.
+  env.CLAUDE_CODE_ATTRIBUTION_HEADER = "0";
   const window = injectedContextWindow(modelId);
   if (window) env.CLAUDE_CODE_MAX_CONTEXT_TOKENS = String(window);
   return { model: inject.model, injected: true };

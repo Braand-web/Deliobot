@@ -26,7 +26,7 @@ const ROOM = [{ id: "room", name: "Room", threadId: "r1", memberIds: ["b1"], tas
 /** Runs the child to its kill. POSIX reports the signal; Windows reports a failed exit, and the child's last line shows
  * it did not get that far. */
 function crash(dir: string, mode: string): void {
-  const result = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", CHILD, dir, mode], { encoding: "utf8", timeout: 60_000, env: { ...process.env, OMB_BOTS_SAVE_CHECK: "" } });
+  const result = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", CHILD, dir, mode], { encoding: "utf8", timeout: 60_000, env: { ...process.env, ODB_BOTS_SAVE_CHECK: "" } });
   expect(result.stdout, result.stderr).not.toContain("not killed");
   expect(result.signal === "SIGKILL" || (result.status !== 0 && result.status !== null), `${mode}: ${result.stderr}`).toBe(true);
 }

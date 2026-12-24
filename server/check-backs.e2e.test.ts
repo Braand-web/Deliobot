@@ -14,7 +14,7 @@ it("wakes the same bot in the same conversation at its time with no human action
   const folder = mkdtempSync(join(tmpdir(), "odb-check-backs-"));
   const gate = join(folder, "finish");
   // The check-backs' clock moves on a minute once the turn has ended (server/testing/check-back-clock-hooks.mjs), not the wall clock.
-  const fixture = await launchVerificationServer({ FAKE_CLAUDE_MODE: "slow", FAKE_CLAUDE_SLOW_FINISH_GATE: gate, FAKE_CLAUDE_VERSION: "2.0.76", OMB_TEST_CHECK_BACK_CLOCK: "1" });
+  const fixture = await launchVerificationServer({ FAKE_CLAUDE_MODE: "slow", FAKE_CLAUDE_SLOW_FINISH_GATE: gate, FAKE_CLAUDE_VERSION: "2.0.76", ODB_TEST_CHECK_BACK_CLOCK: "1" });
   const evidence: unknown[] = [];
   const api = async (method: string, path: string, body?: unknown, expected = 200, token?: string) => {
     const response = await fetch(fixture.info.url + path, {

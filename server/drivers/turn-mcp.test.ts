@@ -186,16 +186,16 @@ describe("the MCP servers of a turn whose model reads text only", () => {
 });
 
 describe("the bearer a turn's agents server carries", () => {
-  const upstream = JSON.stringify({ command: "node", args: ["agents.js"], env: { OMB_COMMS_TOKEN: "bearer-1" } });
+  const upstream = JSON.stringify({ command: "node", args: ["agents.js"], env: { ODB_COMMS_TOKEN: "bearer-1" } });
   it.each([
-    ["mounted plainly", [{ name: "OMB_COMMS_TOKEN", value: "bearer-1" }]],
-    ["behind a tool-selection gate", [{ name: "OMB_GATE_NAME", value: "agents" }, { name: "OMB_GATE_UPSTREAM", value: upstream }]],
-    ["behind a gate whose settings sit in one private variable", [{ name: `OMB_GATE_CONFIG_${"a".repeat(64)}`, value: JSON.stringify({ OMB_GATE_NAME: "agents", OMB_GATE_UPSTREAM: upstream }) }]],
+    ["mounted plainly", [{ name: "ODB_COMMS_TOKEN", value: "bearer-1" }]],
+    ["behind a tool-selection gate", [{ name: "ODB_GATE_NAME", value: "agents" }, { name: "ODB_GATE_UPSTREAM", value: upstream }]],
+    ["behind a gate whose settings sit in one private variable", [{ name: `ODB_GATE_CONFIG_${"a".repeat(64)}`, value: JSON.stringify({ ODB_GATE_NAME: "agents", ODB_GATE_UPSTREAM: upstream }) }]],
   ])("is read when %s", (_how, env) => {
     expect(agentsBearerOf([{ name: "agents", command: "node", args: [], env }])).toBe("bearer-1");
   });
   it("is read from an HTTP mount's authorization header, and is null without an agents server", () => {
     expect(agentsBearerOf([{ type: "http", name: "agents", url: "http://127.0.0.1/mcp", headers: [{ name: "Authorization", value: "Bearer b" }] }])).toBe("Bearer b");
-    expect(agentsBearerOf([{ name: "computer", command: "node", args: [], env: [{ name: "OMB_COMMS_TOKEN", value: "x" }] }])).toBeNull();
+    expect(agentsBearerOf([{ name: "computer", command: "node", args: [], env: [{ name: "ODB_COMMS_TOKEN", value: "x" }] }])).toBeNull();
   });
 });

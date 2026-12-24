@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, mixSrgb, toOklch } from "./color-contrast";
-import { MAUS_COLORS, MAUS_COLOR_NAMES } from "./mascot";
+import { DELIO_COLORS, DELIO_COLOR_NAMES } from "./mascot";
 import { SKIN_IDS } from "./skins";
 import { BUBBLE_TEXT_MIN, userBubbleStyle, userBubbleTone } from "./user-bubble-tone";
 
@@ -26,21 +26,21 @@ const rule = css.match(/\n\.user-bubble-colored\.user-bubble-colored \{([^}]*)\}
 const tint = { light: Number(rule.match(/--bubble-tint:\s*(\d+)%/)?.[1]), dark: Number(css.match(/\.user-bubble-colored\.user-bubble-colored \{ --bubble-tint:\s*(\d+)%/)?.[1]) };
 
 describe("a bot's flat fill", () => {
-  it.each(MAUS_COLOR_NAMES)("gives %s a fill on the bot's hue whose ink reads at 4.5:1", (color) => {
+  it.each(DELIO_COLOR_NAMES)("gives %s a fill on the bot's hue whose ink reads at 4.5:1", (color) => {
     const tone = userBubbleTone(color);
     expect(tone.ink).toBe(color === "yellow" ? "#101410" : "#ffffff");
     expect(contrastRatio(tone.ink, tone.background)).toBeGreaterThanOrEqual(BUBBLE_TEXT_MIN);
-    if (tone.ink === "#ffffff" && contrastRatio("#ffffff", MAUS_COLORS[color]) >= BUBBLE_TEXT_MIN) expect(tone.background).toBe(MAUS_COLORS[color]);
+    if (tone.ink === "#ffffff" && contrastRatio("#ffffff", DELIO_COLORS[color]) >= BUBBLE_TEXT_MIN) expect(tone.background).toBe(DELIO_COLORS[color]);
   });
 
   it("keeps yellow bright with dark text instead of darkening it to olive", () => {
-    expect(toOklch(userBubbleTone("yellow").background).l).toBeGreaterThan(toOklch(MAUS_COLORS.yellow).l);
+    expect(toOklch(userBubbleTone("yellow").background).l).toBeGreaterThan(toOklch(DELIO_COLORS.yellow).l);
   });
 });
 
 describe("the person's bubble in the bot's colour", () => {
   it("is a soft, flat tint of the bot's hue on the thread's surface, a little stronger in the dark", () => {
-    expect(userBubbleStyle("purple")).toEqual({ "--bubble-hue": MAUS_COLORS.purple });
+    expect(userBubbleStyle("purple")).toEqual({ "--bubble-hue": DELIO_COLORS.purple });
     expect(rule).toMatch(/--bubble-fill:\s*color-mix\(in srgb, var\(--bubble-hue\) var\(--bubble-tint\), var\(--color-app\)\)/);
     expect(rule).toMatch(/background-color:\s*var\(--bubble-fill\)/);
     expect(rule).not.toContain("gradient");
@@ -56,9 +56,9 @@ describe("the person's bubble in the bot's colour", () => {
     expect(rule).toMatch(/--color-bubble-user-ink:\s*var\(--color-ink\)/);
   });
 
-  it.each(SKIN_IDS.flatMap((id) => MAUS_COLOR_NAMES.map((color) => [id, color] as const)))("reads at AA for %s × %s", (id, color) => {
+  it.each(SKIN_IDS.flatMap((id) => DELIO_COLOR_NAMES.map((color) => [id, color] as const)))("reads at AA for %s × %s", (id, color) => {
     const tokens = skin(id);
-    const fill = mixSrgb(MAUS_COLORS[color], tokens["--color-app"]!, tint[tokens["--code-color-scheme"] === "dark" ? "dark" : "light"] / 100);
+    const fill = mixSrgb(DELIO_COLORS[color], tokens["--color-app"]!, tint[tokens["--code-color-scheme"] === "dark" ? "dark" : "light"] / 100);
     const ink = over(tokens["--color-ink"]!, fill);
     expect(contrastRatio(ink, fill), "body").toBeGreaterThanOrEqual(BUBBLE_TEXT_MIN);
     const link = Number(rule.match(/--color-accent-text:\s*color-mix\(in srgb, var\(--color-accent\) (\d+)%, var\(--color-ink\)\)/)?.[1]);

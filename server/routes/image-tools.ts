@@ -10,7 +10,7 @@ import {
   generateImage, generateImageWith, imageChosenInSettings, imageGenerationReady, imageProviderKey, imageProviderName, imageSlots, markupProblem, pngInfo, shouldUseFallback,
   type GeneratedImage, type GeneratedSlotImage, type ImageCredentials, type ImageInput, type ImageRequest, type ImageSlot,
 } from "../image-generation.ts";
-import { ROUTE_TRIES, type MediaRouter } from "../media-router.ts";
+import { ROUTE_TRIES, type ModelMediaRouter } from "../media-router.ts";
 import { IMAGE_MAX_BYTES } from "../attachments.ts";
 import { placeFile, saveTarget } from "../bot-file-save.ts";
 import { botFileSource, canonicalRoots, containedBy, PageBundleError, readContained, type BotFolders } from "../pages/bundle.ts";
@@ -73,6 +73,11 @@ const EDIT_IMAGE_TYPES: Record<string, string> = { ".png": "image/png", ".jpg": 
 /** The stored image at `file` when it was attached in this conversation, else null. */
 export type AttachedImage = (file: string) => string | null;
 
+/** An image in the bot's own folders, for a media tool's start frame: no attachments, so a bare sentence says what is wrong. */
+export function readBotImage(file: string, folders: BotFolders): Promise<ImageInput | string> {
+  return readEditImage(file, folders);
+}
+
 /** A PNG, JPEG or WebP in the bot's own folders, or one attached in this conversation when `attached` is given, or a
  * sentence saying what is wrong with the path. */
 export async function readEditImage(file: string, folders: BotFolders, attached?: AttachedImage): Promise<ImageInput | string> {
@@ -125,7 +130,7 @@ export interface ImageToolDeps {
   inFlight: Map<string, number>;
   signal?: AbortSignal;
   /** Picks the model when neither the bot named a provider the person set up in Settings nor the person chose one there. */
-  router?: Pick<MediaRouter, "images">;
+  router?: Pick<ModelMediaRouter, "images">;
 }
 
 type Outcome = { status: number; body: { text: string } | { error: string } };

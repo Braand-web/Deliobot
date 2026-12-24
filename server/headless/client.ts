@@ -1,5 +1,5 @@
-// Server: --url, --port, OPENDELIOBOT_URL or ODB_PORT, else the desktop ports. A credential never travels while a server
-// is being looked for; it comes from OPENDELIOBOT_TOKEN or --token-file only (a command line leaks).
+// Server: --url, --port, DELIOBOT_URL or ODB_PORT, else the desktop ports. A credential never travels while a server
+// is being looked for; it comes from DELIOBOT_TOKEN or --token-file only (a command line leaks).
 import { readFileSync } from "node:fs";
 
 import { EXIT, flag, HeadlessError, usageError, type Flags } from "./args.ts";
@@ -31,7 +31,7 @@ export async function loadMcp(): Promise<McpModule> {
     return await mcpModule;
   } catch (error) {
     mcpModule = undefined;
-    throw usageError(`OPENDELIOBOT_URL is not usable: ${error instanceof Error ? error.message : String(error)}`);
+    throw usageError(`DELIOBOT_URL is not usable: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -61,7 +61,7 @@ export function readToken(flags: Flags, env: NodeJS.ProcessEnv): string | undefi
     if (!token) throw usageError(`--token-file ${file} is empty`);
     return token;
   }
-  return env.OPENDELIOBOT_TOKEN?.trim() || undefined;
+  return env.DELIOBOT_TOKEN?.trim() || undefined;
 }
 
 export function namedServer(flags: Flags, env: NodeJS.ProcessEnv): { url: string } | { port: string } | undefined {
@@ -69,7 +69,7 @@ export function namedServer(flags: Flags, env: NodeJS.ProcessEnv): { url: string
   if (url) return { url };
   const port = flag(flags, "port")?.trim();
   if (port) return { port };
-  if (env.OPENDELIOBOT_URL?.trim()) return { url: env.OPENDELIOBOT_URL.trim() };
+  if (env.DELIOBOT_URL?.trim()) return { url: env.DELIOBOT_URL.trim() };
   return env.ODB_PORT?.trim() ? { port: env.ODB_PORT.trim() } : undefined;
 }
 
@@ -98,13 +98,13 @@ export async function openClient(flags: Flags, deps: ClientDeps, mutating: boole
     }
     if (token) {
       throw usageError("a token needs a named server, so it is never sent while looking for one",
-        "pass --url (or --port), or set OPENDELIOBOT_URL or ODB_PORT");
+        "pass --url (or --port), or set DELIOBOT_URL or ODB_PORT");
     }
     try {
       baseUrl = await mcp.probeBaseUrls(DISCOVERY_PORTS.map((port) => `http://127.0.0.1:${port}`));
     } catch {
       throw new HeadlessError(`no Deliobot server answered on 127.0.0.1 ports ${DISCOVERY_PORTS.join(", ")}`, EXIT.unreachable,
-        "start one with `opendeliobot serve`, or name one with --url or OPENDELIOBOT_URL");
+        "start one with `opendeliobot serve`, or name one with --url or DELIOBOT_URL");
     }
   }
   // A saved sign-in goes only to the exact address it was made at: the current server, or a named one that is the same.

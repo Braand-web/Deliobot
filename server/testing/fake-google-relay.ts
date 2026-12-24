@@ -82,8 +82,8 @@ export function fakeRelay(origin: () => string, app: { clientId: string; clientS
   const refusal = (req: IncomingMessage, label: string, body: string): [number, Record<string, string>] | null => {
     for (const header of ["origin", "sec-fetch-site"]) if (req.headers[header] !== undefined) relay.browserHeaders.push(header);
     if (req.headers.origin !== undefined || req.headers["sec-fetch-site"] === "cross-site") return [403, { error: "browser_request_refused" }];
-    const machine = String(req.headers["x-omb-cloud-machine"] ?? ""), timestamp = String(req.headers["x-omb-cloud-timestamp"] ?? "");
-    const nonce = String(req.headers["x-omb-cloud-nonce"] ?? ""), presented = /^v1=([A-Za-z0-9_-]{43})$/.exec(String(req.headers["x-omb-cloud-signature"] ?? ""))?.[1];
+    const machine = String(req.headers["x-odb-cloud-machine"] ?? ""), timestamp = String(req.headers["x-odb-cloud-timestamp"] ?? "");
+    const nonce = String(req.headers["x-odb-cloud-nonce"] ?? ""), presented = /^v1=([A-Za-z0-9_-]{43})$/.exec(String(req.headers["x-odb-cloud-signature"] ?? ""))?.[1];
     const signed = presented && machine === FAKE_CLOUD.machineId && /^[A-Za-z0-9_-]{16,128}$/.test(nonce)
       && presented === signatureOf(label, FAKE_CLOUD.secret, machine, timestamp, nonce, body)
       && Math.abs(Date.now() / 1000 - Number(timestamp)) <= 300 && !nonces.has(nonce);

@@ -69,7 +69,7 @@ export function createICloudCalendarHost(deps: ICloudCalendarHostDeps) {
     available: () => allowedHere() && service.mounted(),
     integration(bot: ICloudCalendarBot, mint: () => string, harnessUrl: string): { command: string; args: string[]; env: Record<string, string> } | null {
       if (!mounts(bot)) return null;
-      return { command: process.execPath, args: [SPAWNED_PROXIES.harnessMcp, ICLOUD_CALENDAR_MCP_SERVER], env: { ...AGENTS_NODE_FLAG, [harnessMcpTokenEnv(ICLOUD_CALENDAR_MCP_SERVER)]: mint(), OMB_HARNESS_URL: harnessUrl } };
+      return { command: process.execPath, args: [SPAWNED_PROXIES.harnessMcp, ICLOUD_CALENDAR_MCP_SERVER], env: { ...AGENTS_NODE_FLAG, [harnessMcpTokenEnv(ICLOUD_CALENDAR_MCP_SERVER)]: mint(), ODB_HARNESS_URL: harnessUrl } };
     },
     prompt(bot: ICloudCalendarBot): string {
       if (!allowedHere() || service.status().state === "unavailable" || !iCloudCalendarAllowedFor(bot)) return "";

@@ -3,7 +3,7 @@
 // swaps in markup already made: no highlighter load or tokenizing on the scroll.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -21,7 +21,7 @@ class FarObserver {
   unobserve(target: Element) { this.watched.delete(target); }
 }
 const idle: ((deadline?: { timeRemaining: () => number }) => void)[] = [];
-const { CodeBlock } = await import("./CodeBlock");
+const { CodeBlock, colourWhenIdle } = await import("./CodeBlock");
 
 let host: HTMLDivElement;
 let root: Root;

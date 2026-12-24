@@ -89,7 +89,6 @@ const {
   validateAttachmentUploadId,
 } = await import("./attachments.ts");
 const { saveConfig } = await import("./config.ts");
-const { placePath } = await import("./app-settings/places.ts");
 
 // Anything that mutates ATTACHMENTS_DIR on disk must reset the in-memory quota cache, or the next check trusts stale counts.
 function resetDir() {

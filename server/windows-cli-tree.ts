@@ -78,7 +78,7 @@ export function windowsCaptureSettled(child: ChildProcess): Promise<unknown> {
 // A saved PID alone can name an unrelated process by the time the protocol interrupt returns.
 const stopCaptured = `
 $ErrorActionPreference = 'Stop'
-foreach ($entry in $env:OMB_CAPTURED_WORKERS.Split(' ')) {
+foreach ($entry in $env:ODB_CAPTURED_WORKERS.Split(' ')) {
   $number, $started = $entry.Split('=')
   try { $worker = [System.Diagnostics.Process]::GetProcessById([int]$number) }
   catch [System.ArgumentException] { continue }
@@ -107,5 +107,5 @@ export async function stopCapturedWindowsChildren(child: ChildProcess, timeout =
   if (!tree?.length) return true;
   const ids = tree.map(row => row.pid + "=" + row.started).join(" ");
   if (ids.length > 24000) return false;
-  return run(stopCaptured, { OMB_CAPTURED_WORKERS: ids }, timeout).then(result => result === "stopped", () => false);
+  return run(stopCaptured, { ODB_CAPTURED_WORKERS: ids }, timeout).then(result => result === "stopped", () => false);
 }

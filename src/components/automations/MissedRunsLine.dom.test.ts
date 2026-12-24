@@ -31,10 +31,10 @@ const { MissedRunsLine, resetMissedRunsLineForTest } = await import("./MissedRun
 const HOUR = 3_600_000;
 const missed = (count: number, extra: Partial<RoutineRun> = {}): RoutineRun => {
   const finishedAt = Date.now() - HOUR, firstAt = finishedAt - 5 * HOUR;
-  return { id: `m${count}`, routineId: "r1", routineName: "Brief", target: "bot", botId: "b1", runOn: "maus", scheduledFor: firstAt, status: "missed", manual: false,
+  return { id: `m${count}`, routineId: "r1", routineName: "Brief", target: "bot", botId: "b1", runOn: "delio", scheduledFor: firstAt, status: "missed", manual: false,
     createdAt: finishedAt, finishedAt, errorParams: { count, why: "routines.server.part.computerOff" }, skipped: { count, firstAt, lastAt: finishedAt - HOUR }, ...extra };
 };
-const ROUTINES = [{ id: "r1", target: "bot" as const, runOn: "maus" as const }] as never[];
+const ROUTINES = [{ id: "r1", target: "bot" as const, runOn: "delio" as const }] as never[];
 const BOTS = [{ id: "b1" }];
 
 let host: HTMLDivElement, root: Root, dispatch: ReturnType<typeof vi.fn>;

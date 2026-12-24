@@ -111,7 +111,7 @@ function paint(): void {
 function tellLook(root: HTMLElement): void {
   const skin = root.dataset.skin;
   if (!skin) return;
-  window.ogb?.rail?.showLook?.({ skin, paint: Object.fromEntries(painted.map((property) => [property, root.style.getPropertyValue(property)])) });
+  window.odb?.rail?.showLook?.({ skin, paint: Object.fromEntries(painted.map((property) => [property, root.style.getPropertyValue(property)])) });
 }
 
 /** Wears the look of another page, in place of any theme of this page's own: the window's rail wears the look of the

@@ -44,7 +44,7 @@ export function createCloudComputerAsideRoutes(deps: CloudComputerAsideRouteDeps
       const inventory = await boat.listManagedBoats(deps.cfg, deps.managedBoatOwners());
       if (!inventory.available) throw boat.inventoryFailure(inventory);
       const instance = inventory.instances.find((candidate) => candidate.boxId === boxId);
-      if (!instance) return json(res, 404, { error: "that OpenMaus-managed cloud computer no longer exists" });
+      if (!instance) return json(res, 404, { error: "that OpenDelio-managed cloud computer no longer exists" });
       if (!instance.asideFor) return json(res, 409, { error: NOT_ASIDE });
       const bot = deps.store.bot(instance.asideFor.botId);
       if (!bot) return json(res, 404, { error: "no such bot" });

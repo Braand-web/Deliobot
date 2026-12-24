@@ -155,10 +155,10 @@ export function shippedSentinelCli(
   platform: NodeJS.Platform, home: string, exists: (path: string) => boolean, hasSentinel: (script: string) => boolean = () => true,
 ): { node: string; script: string } | null {
   const candidates = platform === "darwin"
-    ? ["/Applications/OpenDeliobot.app", join(home, "Applications", "OpenDeliobot.app")].map((app) => ({
-      node: join(app, "Contents", "MacOS", "OpenDeliobot"), script: join(app, "Contents", "Resources", "server", "opendeliobot.js"),
+    ? ["/Applications/Deliobot.app", join(home, "Applications", "Deliobot.app")].map((app) => ({
+      node: join(app, "Contents", "MacOS", "Deliobot"), script: join(app, "Contents", "Resources", "server", "opendeliobot.js"),
     }))
-    : platform === "linux" ? [{ node: "/opt/OpenDeliobot/opendeliobot", script: "/opt/OpenDeliobot/resources/server/opendeliobot.js" }] : [];
+    : platform === "linux" ? [{ node: "/opt/Deliobot/opendeliobot", script: "/opt/Deliobot/resources/server/opendeliobot.js" }] : [];
   return candidates.find((cli) => exists(cli.node) && exists(cli.script) && hasSentinel(cli.script)) ?? null;
 }
 

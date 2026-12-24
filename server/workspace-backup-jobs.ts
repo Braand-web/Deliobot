@@ -877,7 +877,7 @@ export class WorkspaceBackupJobManager {
       let released = false;
       return {
         jobId: row.id,
-        filename: `OpenDelio-${row.created_at_iso.slice(0, 10)}.ombbackup`,
+        filename: `Deliobot-${row.created_at_iso.slice(0, 10)}.ombbackup`,
         etag: row.etag,
         totalBytes: row.total_archive_bytes,
         segments,

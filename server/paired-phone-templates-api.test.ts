@@ -18,7 +18,7 @@ describe("adding a library template from a phone on a desktop pairing", () => {
     expect(denyReason({ method, path: path.split("?")[0]!, authenticated: true }), `companion refuses ${method} ${path}`).toBeNull();
     return call(method, path, body, { "x-opendeliobot-companion": "1" });
   };
-  const manifest = (name: string) => ({ format: "openmaus.team", version: 2, team: { name, members: [{ key: "helper", name: `${name} helper`, appearance: { color: "blue" } }] } });
+  const manifest = (name: string) => ({ format: "opendelio.team", version: 2, team: { name, members: [{ key: "helper", name: `${name} helper`, appearance: { color: "blue" } }] } });
 
   beforeAll(async () => {
     fixture = await launchVerificationServer();
@@ -43,7 +43,7 @@ describe("adding a library template from a phone on a desktop pairing", () => {
       const refused = await phone("POST", `/api/teams/import${query}`, manifest("Nope"));
       expect(refused.status, `${query} ${refused.text}`).toBe(403);
     }
-    const backup = await phone("POST", "/api/teams/import?mode=add", { format: "openmaus.backup", version: 1 });
+    const backup = await phone("POST", "/api/teams/import?mode=add", { format: "opendelio.backup", version: 1 });
     expect(backup.status, backup.text).toBe(403);
     expect((await call("GET", "/api/bots")).body.bots.some((bot: { name: string }) => bot.name === "Nope helper")).toBe(false);
   });

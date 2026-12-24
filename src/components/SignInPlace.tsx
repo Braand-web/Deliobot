@@ -15,7 +15,7 @@ export function useRemoteSignInPlace(): string | null {
 /** Whether a link can still be opened once the click that asked for it is over: another place's page in the desktop app
  * has no bridge to this computer's browser, and Chromium blocks a late window.open as a popup. */
 export function opensLinkLater(): boolean {
-  return typeof window === "undefined" || !window.ogb || Boolean(window.ogb.openExternal);
+  return typeof window === "undefined" || !window.odb || Boolean(window.odb.openExternal);
 }
 
 /** Says, on another place's page, which browser the sign-in uses and where it is kept. */

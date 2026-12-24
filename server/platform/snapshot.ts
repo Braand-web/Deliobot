@@ -123,12 +123,12 @@ async function decrypt(key: Buffer, archive: string, out: string) {
 export async function backupPlatform(home: string, keyFile: string, archive: string) {
   const directory = workspace(home, keyFile, archive);
   const key = loadKey(keyFile);
-  const tmp = mkdtempSync(join(directory, ".omb-backup-"));
+  const tmp = mkdtempSync(join(directory, ".odb-backup-"));
   let output: string | undefined;
   const at = Date.now();
   try {
     const copy = join(tmp, "snapshot");
-    output = mkdtempSync(join(dirname(resolve(archive)), ".omb-backup-"));
+    output = mkdtempSync(join(dirname(resolve(archive)), ".odb-backup-"));
     const encrypted = join(output, "archive");
     await snapshotDatabase(directory, "runs.db", copy);
     const db = new DatabaseSync(copy);
@@ -165,7 +165,7 @@ export async function readPlatformBackup(keyFile: string, archive: string, resto
   const key = loadKey(keyFile);
   const directory = restoreHome === undefined ? undefined : workspace(restoreHome, keyFile, archive);
   if (directory) mkdirSync(directory, { recursive: true, mode: 0o700 });
-  const tmp = mkdtempSync(join(directory ?? tmpdir(), ".omb-restore-"));
+  const tmp = mkdtempSync(join(directory ?? tmpdir(), ".odb-restore-"));
   try {
     const copy = join(tmp, "verified");
     const result = await decrypt(key, archive, copy);

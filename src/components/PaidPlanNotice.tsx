@@ -17,7 +17,7 @@ export function PaidPlanNotice({ method }: { method: "login" | "api-key" }) {
     <div data-paid-plan-required={method} className="mt-1 space-y-1.5">
       <p className="text-[12px] leading-relaxed text-ink-secondary">{t(method === "api-key" ? "engineSetup.grokBuild.paidPlanKey" : "engineSetup.grokBuild.paidPlan")}</p>
       <a href={GROK_BUILD_PRICING_URL} target="_blank" rel="noopener noreferrer" onClick={(event) => {
-        if (window.ogb?.openExternal) { event.preventDefault(); void openExternalLink(GROK_BUILD_PRICING_URL); }
+        if (window.odb?.openExternal) { event.preventDefault(); void openExternalLink(GROK_BUILD_PRICING_URL); }
       }} className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent hover:underline">
         {t("engineSetup.grokBuild.seePlans")} <ExternalLink size={12} />
       </a>

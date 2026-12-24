@@ -62,7 +62,7 @@ describe("Codex without a hosted tool search", () => {
     const upstream = join(dir, "crm.cjs");
     writeFileSync(upstream, UPSTREAM);
     const spec = gateServer({ name: "crm", server: { command: process.execPath, args: [upstream] }, threadId: "thread-1", budget: 0,
-      directory: { always: true }, configEnvName: `OMB_GATE_CONFIG_${"a".repeat(64)}` })!;
+      directory: { always: true }, configEnvName: `ODB_GATE_CONFIG_${"a".repeat(64)}` })!;
     const child = spawn(spec.command, spec.args, { env: { ...process.env, ...spec.env }, stdio: ["pipe", "pipe", "inherit"] });
     const replies = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
     const ask = async (id: number, method: string, params: unknown) => {

@@ -48,10 +48,10 @@ describe("the Chief coordinating", () => {
   });
 
   it("holds outside any department, counts a person's own Delio as a Chief, and says when there is no Chief", () => {
-    const maus = { id: "maus-0001", name: "Delio", defaultBot: {} };
+    const delio = { id: "delio-0001", name: "Delio", defaultBot: {} };
     const plain = { id: "plain-0001", name: "Plain" };
-    wall({ ...COORDINATING, reach: "open" }, null, [maus, helper, plain]);
-    expect([canReach(helper, plain), canReach(helper, maus), canReach(maus, plain)]).toEqual([false, true, true]);
+    wall({ ...COORDINATING, reach: "open" }, null, [delio, helper, plain]);
+    expect([canReach(helper, plain), canReach(helper, delio), canReach(delio, plain)]).toEqual([false, true, true]);
     expect(reachRefusal(helper, plain)).toContain("Hand it to Delio instead");
     wall({ ...COORDINATING, reach: "open" }, null, [helper, plain]);
     expect(reachRefusal(helper, plain)).toContain("This team has no Chief of Staff to pass work through");

@@ -284,7 +284,7 @@ async function run(): Promise<void> {
     const createdAt = String(jobRow.created_at_iso);
 
     const summary: WorkspaceBackupSummary = {
-      format: "openmaus.workspace-backup",
+      format: "opendelio.workspace-backup",
       version: 1,
       id: input.jobId,
       createdAt,
@@ -301,7 +301,7 @@ async function run(): Promise<void> {
     };
 
     const index: V2Index = {
-      format: "openmaus.workspace-backup",
+      format: "opendelio.workspace-backup",
       archiveVersion: 2,
       summary,
       sourceDataDir,

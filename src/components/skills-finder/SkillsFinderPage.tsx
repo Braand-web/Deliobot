@@ -636,7 +636,7 @@ export function SkillsFinderPage({ initialBotId }: { initialBotId?: string | nul
   };
 
   const handleLinkFolder = async () => {
-    const picker = window.ogb?.remoteClient?.active ? undefined : window.ogb?.pickFolder;
+    const picker = window.odb?.remoteClient?.active ? undefined : window.odb?.pickFolder;
     if (picker) {
       const picked = await picker();
       if (!picked) return;
@@ -672,7 +672,7 @@ export function SkillsFinderPage({ initialBotId }: { initialBotId?: string | nul
     }
   };
 
-  const nativeSkillFolderPicker = window.ogb?.remoteClient?.active ? undefined : window.ogb?.pickSkillFolder;
+  const nativeSkillFolderPicker = window.odb?.remoteClient?.active ? undefined : window.odb?.pickSkillFolder;
 
   const handleImportFolder = async () => {
     if (!nativeSkillFolderPicker) return;
@@ -729,7 +729,7 @@ export function SkillsFinderPage({ initialBotId }: { initialBotId?: string | nul
   });
 
   const cutIds = useMemo(() => new Set(clipboard?.mode === "cut" ? clipboard.ids : []), [clipboard]);
-  const revealFn = window.ogb?.remoteClient?.active ? undefined : window.ogb?.revealInFolder;
+  const revealFn = window.odb?.remoteClient?.active ? undefined : window.odb?.revealInFolder;
 
   const openAddMenu = (e: MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();

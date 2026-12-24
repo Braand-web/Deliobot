@@ -14,7 +14,7 @@ const { BotThreadList, botRowProps } = await import("./Sidebar");
 
 const question: Message = { id: "question", at: 1, role: "bot", kind: "options", card: { title: "Which report?", subtitle: "", options: ["Weekly"], requestId: "request" } };
 const makeBot = (threadId: string, messages: Message[] = []): Bot => ({
-  id: "maus", threadId, mainThreadId: "main", name: "Maus", title: "", description: "", notifications: true,
+  id: "delio", threadId, mainThreadId: "main", name: "Delio", title: "", description: "", notifications: true,
   color: "green", unread: false, messages, modelSelection: { instanceId: "fake", model: "test" },
   tasks: [
     { threadId: "main", title: "Main chat", createdAt: 10 },
@@ -49,17 +49,17 @@ afterEach(async () => {
 
 describe("a click on a waiting thread's row in the sidebar", () => {
   it("opens the thread on the card it waits on", async () => {
-    expect(await clickRow(makeBot("main"), "report")).toEqual([{ type: "switchTask", botId: "maus", threadId: "report", focusWait: true }]);
+    expect(await clickRow(makeBot("main"), "report")).toEqual([{ type: "switchTask", botId: "delio", threadId: "report", focusWait: true }]);
   });
 
   it("brings the card into view when that thread is already open", async () => {
     expect(await clickRow(makeBot("report", [question]), "report")).toEqual([
-      { type: "select", id: "maus" },
+      { type: "select", id: "delio" },
       { type: "focusMessage", threadId: "report", messageId: "question" },
     ]);
   });
 
   it("opens a thread that is not waiting as before", async () => {
-    expect(await clickRow(makeBot("report"), "main")).toEqual([{ type: "switchTask", botId: "maus", threadId: "main" }]);
+    expect(await clickRow(makeBot("report"), "main")).toEqual([{ type: "switchTask", botId: "delio", threadId: "main" }]);
   });
 });

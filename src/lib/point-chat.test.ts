@@ -45,14 +45,14 @@ describe("addCapture", () => {
 describe("pointBot", () => {
   const bots = [
     { id: "chief", name: "Chief", chiefOfStaff: true },
-    { id: "maus", name: "Delio", defaultBot: {} },
+    { id: "delio", name: "Delio", defaultBot: {} },
     { id: "scout", name: "Scout" },
   ];
   it("asks the bot last chosen, else the one open in the app, else Delio, else the Chief", () => {
     expect(pointBot(bots, "scout", "chief")?.id).toBe("scout");
     expect(pointBot(bots, "gone", "chief")?.id).toBe("chief");
-    expect(pointBot(bots, null, null)?.id).toBe("maus");
-    expect(pointBot(bots.filter((bot) => bot.id !== "maus"), null, null)?.id).toBe("chief");
+    expect(pointBot(bots, null, null)?.id).toBe("delio");
+    expect(pointBot(bots.filter((bot) => bot.id !== "delio"), null, null)?.id).toBe("chief");
   });
 });
 

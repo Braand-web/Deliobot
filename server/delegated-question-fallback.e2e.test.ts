@@ -59,7 +59,7 @@ const handOn = (job: string) => ({ key: `${job}-L`, match: [`${job}-JOB`], steps
 const done = (job: string) => ({ key: `${job}-L-DONE`, match: [SETTLED, `${job}-JOB`], reply: `${job}-L-DONE: fertig.` });
 const asksFuchs = (job: string, question: string) => [
   { key: `${job}-B2`, match: [`${job}-BRIEF`, "answered: "], reply: `${job}-B2: erledigt.` },
-  { key: `${job}-B`, match: [`${job}-BRIEF`], timeoutMs: 120_000, steps: [{ server: "ogb", tool: "ask_user", arguments: { question } }],
+  { key: `${job}-B`, match: [`${job}-BRIEF`], timeoutMs: 120_000, steps: [{ server: "odb", tool: "ask_user", arguments: { question } }],
     reply: `Geprüft.\nNEEDS INPUT: ${question}\nDefault: Kurz` },
 ];
 const openForMarco = async (work: string, question: string) =>
@@ -67,7 +67,7 @@ const openForMarco = async (work: string, question: string) =>
 const copyInInbox = async (question: string) => (await messages(inbox)).find((line) => line.inbox?.kind === "ask" && line.card?.subtitle === question);
 
 beforeAll(async () => {
-  fx = await launchCloudSendFixture({ onePasswordToken: TOKEN, team: { id: "team-acme-dq", name: "Acme", engine: ENGINE, env: { OMB_HANDOFF_DECIDE_WAIT_MS: String(WAIT_MS) } } });
+  fx = await launchCloudSendFixture({ onePasswordToken: TOKEN, team: { id: "team-acme-dq", name: "Acme", engine: ENGINE, env: { ODB_HANDOFF_DECIDE_WAIT_MS: String(WAIT_MS) } } });
   team = fx.team!;
   writeFileSync(file("room-plan.json"), "{}");
   marco = (await team.pair(MARCO)).token!;

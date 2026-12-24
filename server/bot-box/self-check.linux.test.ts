@@ -39,7 +39,7 @@ describe.skipIf(!available)(`the real box (${detection.box === "bwrap" ? "bubble
     const electron = createRequire(import.meta.url)("electron") as string;
     const entry = fileURLToPath(new URL("./box-check.ts", import.meta.url));
     const child = spawnSync(electron, ["--experimental-strip-types", entry, `--root=${root}`, "--public=none"], {
-      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: root, ELECTRON_RUN_AS_NODE: "1", OMB_BOT_BOX: "required" },
+      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: root, ELECTRON_RUN_AS_NODE: "1", ODB_BOT_BOX: "required" },
       encoding: "utf8", timeout: 90_000,
     });
     expect(child.error).toBeUndefined();

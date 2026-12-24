@@ -86,7 +86,7 @@ describe("a provider desktop's own tab", () => {
   });
 
   it.each([true, false])("releases a registered observer on close without claiming the owning lease (native %s)", async native => {
-    if (native) vi.stubGlobal("ogb", { desktopViewer: { open: vi.fn(async () => true) } });
+    if (native) vi.stubGlobal("odb", { desktopViewer: { open: vi.fn(async () => true) } });
     owns = false;
     const join = vi.fn(async () => ({ joinUrl: "https://desktop.invalid/scout" }));
     await openProviderDesktop({
@@ -201,7 +201,7 @@ describe("a join link that is not a web address", () => {
 
   it("is refused before the host's own browser is asked to open it", async () => {
     const openExternal = vi.fn(async () => true);
-    vi.stubGlobal("ogb", { openExternal });
+    vi.stubGlobal("odb", { openExternal });
     await expect(openProviderDesktop({
       botId: "scout", title: "Scout's live desktop", request, current: () => true,
       join: async () => ({ joinUrl: "javascript:alert(1)" }),

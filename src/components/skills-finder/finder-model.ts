@@ -9,8 +9,8 @@ import {
   type WorkspaceSkillsSnapshot,
 } from "../../../shared/workspace-skills";
 
-export const SKILL_DRAG_MIME = "application/x-omb-skills";
-export const BOT_DRAG_MIME = "application/x-omb-bot";
+export const SKILL_DRAG_MIME = "application/x-odb-skills";
+export const BOT_DRAG_MIME = "application/x-odb-bot";
 
 export type FinderBaseLocation =
   | { kind: "root" }

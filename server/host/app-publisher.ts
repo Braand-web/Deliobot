@@ -13,7 +13,6 @@ import { canonicalRoots, containedBy, readContained } from "../pages/bundle.ts";
 import { inSecretFolder, SECRET_FILE_REFUSAL } from "../secret-folder.ts";
 import { HostingRefusal, megabytes, OWN_NETLIFY, type HostedApp, type HostingAllowance, type IncludedHosting } from "./included-hosting.ts";
 import { findNetlifySites, readSite, SITE_FILE } from "./netlify-sites.ts";
-import { buildForPublish } from "./app-build.ts";
 
 /** Must match `SECRET_NAMES`, `SKIPPED_FOLDERS` and `SKIPPED_FILES` in skills/publish-to-netlify/deploy.mjs. */
 const SECRET_NAMES = [
@@ -134,8 +133,6 @@ export interface AppPublishInput {
   /** The project's folder, which keeps the record; the published folder itself when absent. */
   project?: string;
   title?: string;
-  /** Send it to the app's preview address; the live app stays as it is until promote. */
-  preview?: boolean;
 }
 
 export type AppPublishAnswer = { status: 200 | 400 | 403 | 409 | 502; body: Record<string, unknown> };
@@ -233,11 +230,7 @@ export function createAppPublisher(deps: AppPublisherDeps) {
       try {
         const title = oneLine(input.title ?? "", 120);
         if (!title) throw new HostingRefusal("failed", "title is required: what the app is, in a few words.");
-        const placed = await place(input);
-        const { project, key } = placed;
-        const build = await buildForPublish(placed.dir, turn.signal ? { signal: turn.signal } : {});
-        if ("error" in build) throw new HostingRefusal("failed", build.error);
-        const dir = build.dir;
+        const { dir, project, key } = await place(input);
         const existing = await readSite(join(project, SITE_FILE), deps.env);
         if (existing && !existing.hosting) {
           throw new HostingRefusal("failed", `This project is already published on the person's own Netlify account (${existing.url}). Keep updating it there with deploy.mjs, so its link stays the same.`);
@@ -247,7 +240,7 @@ export function createAppPublisher(deps: AppPublisherDeps) {
         if (!files.some((file) => file.path === "index.html")) throw new HostingRefusal("failed", `${input.path.trim()} has no index.html at its top. Publish the built output folder.`);
         turn.assertActive?.();
 
-        const started = await hosting.start(key, { title, files: files.map((file) => ({ path: file.path, sha1: file.sha1, size: file.data.byteLength })), ...(input.preview ? { preview: true as const } : {}) }, turn.signal);
+        const started = await hosting.start(key, { title, files: files.map((file) => ({ path: file.path, sha1: file.sha1, size: file.data.byteLength })) }, turn.signal);
         const bySha = new Map(files.map((file) => [file.sha1, file]));
         const queue = started.required.flatMap((sha1) => bySha.get(sha1) ?? []);
         const upload = async (file: AppFile) => {
@@ -264,19 +257,13 @@ export function createAppPublisher(deps: AppPublisherDeps) {
 
         let app = started.required.length ? await hosting.app(key, turn.signal) : started.app;
         const deadline = now() + waitMs;
-        const settled = (one: HostedApp) => one.state === "failed" || one.state === "taken_down" || (input.preview ? Boolean(one.previewUrl) : one.state === "ready");
-        while (!settled(app) && now() < deadline) {
+        while (app.state !== "ready" && app.state !== "failed" && app.state !== "taken_down" && now() < deadline) {
           await wait(pollMs);
           turn.assertActive?.();
           app = await hosting.app(key, turn.signal);
         }
-        if (input.preview && app.previewUrl) {
-          const link = await checkLink(app.previewUrl);
-          return { status: 200, body: { ok: true, preview: true, previewUrl: app.previewUrl, liveUrl: app.url, ...link, files: files.length, uploaded: started.required.length, bytes, skipped, ...(build.built ? { built: build.built } : {}), ...said(started.allowance),
-            message: "The preview is ready at previewUrl; the live app is unchanged. Show it to the person, and when they approve call publish_app with action promote and the same folder." } };
-        }
         const outcome = await settle(app, project, input, existing, true);
-        const common = { created: started.created, files: files.length, uploaded: started.required.length, bytes, skipped, ...(build.built ? { built: build.built } : {}), ...said(started.allowance) };
+        const common = { created: started.created, files: files.length, uploaded: started.required.length, bytes, skipped, ...said(started.allowance) };
         if (app.state === "failed") {
           return { status: 502, body: { error: "Included hosting could not process this publish, so the app is not live (an earlier version stays up if there was one). Try once more; if it fails again, say so.", code: "failed", ...common } };
         }
@@ -310,66 +297,7 @@ export function createAppPublisher(deps: AppPublisherDeps) {
         const app = await hosting.app(key);
         const existing = await readSite(join(project, SITE_FILE), deps.env);
         const outcome = await settle(app, project, { ...input, path: folder }, existing, false);
-        const versions = await hosting.versions(key).catch(() => []);
-        return { status: 200, body: { ok: true, title: app.title, ...outcome, ...(app.version ? { version: app.version } : {}), ...(app.visibility === "private" ? { passwordProtected: true } : {}),
-          versions: versions.map((one) => ({ version: one.version, publishedAt: one.publishedAt === null ? null : iso(one.publishedAt), files: one.files })), ...(app.state === "taken_down" ? { message: "This app was taken down by Delio. Its link no longer works." } : {}), ...included } };
-      } catch (error) {
-        return refused(error);
-      }
-    },
-
-    /** Makes the waiting preview of the app published from this folder its live version. */
-    async promote(input: Omit<AppPublishInput, "title">): Promise<AppPublishAnswer> {
-      try {
-        const project = await locateFolder(input.project?.trim() || input.path, folders(input), "path");
-        const key = await hosting.keyFor(input.botId, project);
-        const app = await hosting.promote(key);
-        const outcome = await settle(app, project, { ...input, path: input.path }, await readSite(join(project, SITE_FILE), deps.env), true);
-        return { status: 200, body: { ok: true, ...outcome, version: app.version ?? null, message: "The preview is now the live app, at its usual link." } };
-      } catch (error) {
-        return refused(error);
-      }
-    },
-
-    /** Serves an earlier version of the app published from this folder; without `version`, the one before the current. */
-    async rollback(input: Omit<AppPublishInput, "title"> & { version?: number }): Promise<AppPublishAnswer> {
-      try {
-        const project = await locateFolder(input.project?.trim() || input.path, folders(input), "path");
-        const key = await hosting.keyFor(input.botId, project);
-        const { app, restored } = await hosting.rollback(key, input.version);
-        return { status: 200, body: { ok: true, url: app.url, title: app.title, restored, version: app.version ?? null,
-          message: `Version ${restored ?? "earlier"} is live again at the same link, as version ${app.version ?? "new"}. Publishing again goes on from there.` } };
-      } catch (error) {
-        return refused(error);
-      }
-    },
-
-    /** protect: the app asks a new random password before it opens, returned once for the bot to give the person.
-     * unprotect: anyone with the link opens it again. */
-    async protect(input: Omit<AppPublishInput, "title">, on: boolean): Promise<AppPublishAnswer> {
-      try {
-        const project = await locateFolder(input.project?.trim() || input.path, folders(input), "path");
-        const key = await hosting.keyFor(input.botId, project);
-        const password = on ? randomBytes(12).toString("base64url") : null;
-        const app = await hosting.setPassword(key, password);
-        return { status: 200, body: on
-          ? { ok: true, url: app.url, passwordProtected: true, password, message: "The app now asks this password before it opens. Give it to the person now: it is not shown again; protecting it again makes a new one." }
-          : { ok: true, url: app.url, passwordProtected: false, message: "The app opens again for anyone with the link." } };
-      } catch (error) {
-        return refused(error);
-      }
-    },
-
-    /** domain: points the person's own domain at the app (null removes it, absent reads it) and says the DNS record to add. */
-    async domain(input: Omit<AppPublishInput, "title">, hostname: string | null | undefined): Promise<AppPublishAnswer> {
-      try {
-        const project = await locateFolder(input.project?.trim() || input.path, folders(input), "path");
-        const key = await hosting.keyFor(input.botId, project);
-        const domain = await hosting.domain(key, hostname);
-        if (!domain) return { status: 200, body: { ok: true, domain: null, message: hostname === null ? "The domain was removed; the app stays on its own link." : "No domain is set for this app." } };
-        const message = domain.status === "active" ? `The app answers at https://${domain.hostname}/.`
-          : `Tell the person to add this DNS record where their domain is managed: ${domain.dns.type} ${domain.dns.name} → ${domain.dns.target}. For a bare domain (example.com) their DNS must allow CNAME flattening or ALIAS; www.example.com always works. The certificate follows within minutes once it points here; check with publish_app action domain and no domain.`;
-        return { status: 200, body: { ok: true, domain, message } };
+        return { status: 200, body: { ok: true, title: app.title, ...outcome, ...(app.state === "taken_down" ? { message: "This app was taken down by Delio. Its link no longer works." } : {}), ...included } };
       } catch (error) {
         return refused(error);
       }

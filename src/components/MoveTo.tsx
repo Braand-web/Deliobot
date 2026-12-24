@@ -18,7 +18,7 @@ import type { useMoveToMyCloud } from "./MoveToMyCloud";
 import type { useMoveToPlace } from "./MoveToPlace";
 import { submenuPosition } from "./SidebarPopoverMenu";
 
-const bridge = () => (!window.ogb?.remoteClient?.active ? window.ogb?.placeMove : undefined);
+const bridge = () => (!window.odb?.remoteClient?.active ? window.odb?.placeMove : undefined);
 const placeOf = (key: string, kind: LivingPlaceKind, name: string | null): LivingPlace => ({ key, kind, name, here: false, make: null });
 const then = (work: Promise<unknown> | undefined) => { void work?.then(refreshPlaceMoves, refreshPlaceMoves); };
 

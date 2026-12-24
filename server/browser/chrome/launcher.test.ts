@@ -129,7 +129,7 @@ describe("the Chrome launcher", () => {
     const install = vi.fn(async () => { throw new Error("unexpected download"); });
     const intel = launcher(machine, { wrapper: false, install, host: { ...machine.host, arch: "x64" } });
     expect((await intel.binary()).source).toBe("installed");
-    const named = launcher(machine, { wrapper: false, install, host: { ...machine.host, env: { OMB_CHROME_PATH: machine.chrome } } });
+    const named = launcher(machine, { wrapper: false, install, host: { ...machine.host, env: { ODB_CHROME_PATH: machine.chrome } } });
     expect((await named.binary()).source).toBe("named");
     expect(install).not.toHaveBeenCalled();
   });
@@ -455,7 +455,7 @@ describe("the Chrome launcher", () => {
 
   it("builds the Windows launcher from source when unpackaged Electron supplies a resources path", async () => {
     const machine = windows();
-    const chrome = machine.start({ env: { OMB_RESOURCES_PATH: join(machine.dataDir, "resources"), OMB_DESKTOP_PACKAGED: "0" } });
+    const chrome = machine.start({ env: { ODB_RESOURCES_PATH: join(machine.dataDir, "resources"), ODB_DESKTOP_PACKAGED: "0" } });
     await chrome.prepare();
     expect(machine.built).toHaveBeenCalledExactlyOnceWith(machine.windowless);
     expect(chrome.env()).toEqual({ AGENT_BROWSER_EXECUTABLE_PATH: machine.windowless, AGENT_BROWSER_HIDE_SCROLLBARS: "0" });
@@ -468,9 +468,9 @@ describe("the Chrome launcher", () => {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, "fixture");
     const checkLauncher = vi.fn(async () => {});
-    const chrome = machine.start({ env: { OMB_RESOURCES_PATH: resources, OMB_DESKTOP_PACKAGED: "1" }, checkLauncher });
+    const chrome = machine.start({ env: { ODB_RESOURCES_PATH: resources, ODB_DESKTOP_PACKAGED: "1" }, checkLauncher });
     const flags = join(machine.dataDir, "browser", "chrome-launcher.args");
-    expect(chrome.env()).toMatchObject({ AGENT_BROWSER_EXECUTABLE_PATH: path, OMB_CHROME_LAUNCHER_ARGS: flags });
+    expect(chrome.env()).toMatchObject({ AGENT_BROWSER_EXECUTABLE_PATH: path, ODB_CHROME_LAUNCHER_ARGS: flags });
     await chrome.ready(headless(path));
     expect(checkLauncher).toHaveBeenCalledOnce();
     expect(readFileSync(flags, "utf8").split("\r\n")[0]).toBe(machine.exe);
@@ -493,7 +493,7 @@ describe("the Chrome launcher", () => {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, "fixture");
     }
-    const chrome = machine.start({ env: { OMB_RESOURCES_PATH: resources, OMB_DESKTOP_PACKAGED: "1" }, checkLauncher: async () => { throw new Error("blocked"); } });
+    const chrome = machine.start({ env: { ODB_RESOURCES_PATH: resources, ODB_DESKTOP_PACKAGED: "1" }, checkLauncher: async () => { throw new Error("blocked"); } });
     await chrome.prepare();
     expect(machine.built).not.toHaveBeenCalled();
     expect(chrome.env()).toEqual({ AGENT_BROWSER_EXECUTABLE_PATH: machine.batch, AGENT_BROWSER_HIDE_SCROLLBARS: "0" });

@@ -43,16 +43,16 @@ describe("ElevenLabs voice previews", () => {
     ] }));
   });
   let api = "";
-  const savedApi = process.env.OMB_ELEVENLABS_API;
+  const savedApi = process.env.ODB_ELEVENLABS_API;
 
   beforeAll(async () => {
     api = `${await listen(server)}/v1`;
-    process.env.OMB_ELEVENLABS_API = api;
+    process.env.ODB_ELEVENLABS_API = api;
   });
 
   afterAll(async () => {
-    if (savedApi === undefined) delete process.env.OMB_ELEVENLABS_API;
-    else process.env.OMB_ELEVENLABS_API = savedApi;
+    if (savedApi === undefined) delete process.env.ODB_ELEVENLABS_API;
+    else process.env.ODB_ELEVENLABS_API = savedApi;
     await new Promise((r) => server.close(r));
   });
 

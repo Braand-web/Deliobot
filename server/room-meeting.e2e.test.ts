@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import type { MeetingCutOff } from "../shared/meeting-cut-off.ts";
-import { launchVerificationServer, runControlOmb, verificationServerEnvironment } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOmb, verificationServerEnvironment } from "../scripts/control-odb.ts";
 import { agentsMcp } from "./drivers/agents-mcp.ts";
 import { DIRECTOR_READY } from "./meeting-brain.ts";
 import { DIRECTOR_MARKER } from "./meeting-director.ts";
@@ -31,7 +31,7 @@ const endLines = (lines: Message[]) => lines.filter((message) => message.kind ==
 const cards = (lines: Message[]) => lines.filter((message) => message.kind === "widget");
 
 async function meetingFixture(scripted = false, directed = false, codexReply?: string) {
-  const dir = mkdtempSync(join(tmpdir(), "omb-room-meeting-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-room-meeting-"));
   const gate = join(dir, "finish.gate");
   const routes = join(dir, "routes.json");
   const textLog = join(dir, "text.jsonl");
@@ -101,7 +101,7 @@ async function meetingFixture(scripted = false, directed = false, codexReply?: s
   const holdTurn = async (roomId: string, meeting: Parameters<typeof post>[1], line: string) => {
     rmSync(gate);
     expect((await post(roomId, meeting, line)).status).toBeLessThan(300);
-    await expect.poll(() => prompt().includes(line) && dump()?.mcpConfig?.mcpServers?.agents?.env?.OMB_ROOM_MEETING, POLL).toBe("1");
+    await expect.poll(() => prompt().includes(line) && dump()?.mcpConfig?.mcpServers?.agents?.env?.ODB_ROOM_MEETING, POLL).toBe("1");
     const rpc = agentsMcp(dump()!.mcpConfig!.mcpServers!.agents!.env!);
     let nextId = 0;
     const mcp = async (method: string, params: Record<string, unknown>) => await rpc({ jsonrpc: "2.0", id: ++nextId, method, params }) as RpcResult;
@@ -609,7 +609,7 @@ describe.skipIf(process.platform === "win32")("a room meeting with its director"
       const choices = ["The redesign", "The report"];
       f.script({ [id]: { script: [{
         key: "q", match: ["ASK-ME"], timeoutMs: 60_000,
-        steps: [{ server: "ogb", tool: "ask_user", arguments: { question, choices } }], reply: "I have the decision.",
+        steps: [{ server: "odb", tool: "ask_user", arguments: { question, choices } }], reply: "I have the decision.",
       }] } });
       await f.api("POST", `/api/bots/${id}/messages`, { text: "ASK-ME", threadId, sendId: f.sendId() });
       const card = async () => (await f.api("GET", `/api/threads/${threadId}/messages`)).messages.find((m: Message) => m.kind === "options")?.card;

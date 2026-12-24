@@ -14,7 +14,7 @@ const HINT_MS = 6_000;
 export const SHOW_AND_TELL_KEYS = "⌃⌥";
 
 export function useShowAndTell(botId: string | undefined): { select: () => void; hint: boolean; on: boolean } | null {
-  const bridge = typeof window === "undefined" ? undefined : window.ogb?.pointAndAsk;
+  const bridge = typeof window === "undefined" ? undefined : window.odb?.pointAndAsk;
   const [available, setAvailable] = useState(false);
   const [on, setOn] = useState(false);
   const [hint, setHint] = useState(false);

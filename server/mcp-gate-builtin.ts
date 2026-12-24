@@ -44,7 +44,7 @@ function hasOnlyBuiltinEnv(env: unknown): boolean {
   if (env === undefined) return true;
   if (!isRecord(env)) return false;
   return Object.entries(env).every(
-    ([key, value]) => typeof value === "string" && (key.startsWith("OMB_") || (key === "ELECTRON_RUN_AS_NODE" && value === "1")),
+    ([key, value]) => typeof value === "string" && (key.startsWith("ODB_") || (key === "ELECTRON_RUN_AS_NODE" && value === "1")),
   );
 }
 
@@ -95,7 +95,7 @@ async function loadHarnessHandler(
 ): Promise<LineHandler> {
   const mod = await import("./harness-mcp-request.ts");
   const connection = {
-    url: env.OMB_HARNESS_URL ?? "",
+    url: env.ODB_HARNESS_URL ?? "",
     token: env[harnessMcpTokenEnv(family)] ?? "",
     kind: family,
     toolLimit: toolLimitFromEnv(env),

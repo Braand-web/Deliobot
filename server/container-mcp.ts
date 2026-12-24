@@ -40,7 +40,7 @@ function textInputResultLine(line: string): string {
 }
 
 runMcpBridge({
-  ...(process.env.OMB_VM_DISCOVERY ? { discovery: vmDiscovery(process.env.OMB_VM_DISCOVERY) } : {}),
+  ...(process.env.ODB_VM_DISCOVERY ? { discovery: vmDiscovery(process.env.ODB_VM_DISCOVERY) } : {}),
   command: runtime,
   args: cuaExecArgs(["mcp", "--socket", socket], { container, interactive: true }),
   label: "Cua Driver",

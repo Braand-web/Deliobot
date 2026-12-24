@@ -8,7 +8,7 @@ import { McpOAuthManager } from "./mcp-oauth.ts";
 const MCP_URL = "https://mcp.example.com/mcp";
 const TENANT = "https://login.microsoftonline.com/0b5c1d2e-0000-4000-8000-000000000001";
 const ISSUER = `${TENANT}/v2.0`;
-const REDIRECT = "https://maus.example/mcp-oauth/callback";
+const REDIRECT = "https://delio.example/mcp-oauth/callback";
 
 let dir: string;
 let tokenForms: URLSearchParams[];

@@ -63,7 +63,7 @@ function install(tailscaleProblem?: CompanionState["tailscaleProblem"]) {
     state: vi.fn(async () => ({ localOrigin: "http://127.0.0.1:8799", remote: false, packaged: true, activeId: "local", environments: [...saved] })),
     status: vi.fn(async () => {
       const status = { id: "vps", state: vpsState, since: NOW, version: "0.1.180", behind: false, install: "docker", ...(vpsCause ? { cause: vpsCause } : {}) };
-      const reach = placeReach({ origin: "https://maus.example.com", status });
+      const reach = placeReach({ origin: "https://delio.example.com", status });
       return [{ ...status, ...(reach ? { reach } : {}) }];
     }),
     switch: vi.fn(async () => {}), forget: vi.fn(async () => {}), retry: vi.fn(async () => {}),

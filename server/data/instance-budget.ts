@@ -15,10 +15,10 @@ export interface BudgetHolder {
  * box keeps three instances at their small-box limit open beside them. */
 export const SMALL_BOX_DUCKDB_SHARE = 1 / 3;
 
-/** How many DuckDB instances may be open at once: unbounded on a normal machine, or where OMB_DUCKDB_MEMORY_LIMIT sizes
+/** How many DuckDB instances may be open at once: unbounded on a normal machine, or where ODB_DUCKDB_MEMORY_LIMIT sizes
  * them by hand; on a small box as many as its share holds at `instanceBytes` each, at least one. */
 export function instanceSlots(boxBytes: number, instanceBytes: number, env: NodeJS.ProcessEnv): number {
-  if (!isSmallBox(boxBytes) || env.OMB_DUCKDB_MEMORY_LIMIT) return Infinity;
+  if (!isSmallBox(boxBytes) || env.ODB_DUCKDB_MEMORY_LIMIT) return Infinity;
   return Math.max(1, Math.floor((boxBytes * SMALL_BOX_DUCKDB_SHARE) / instanceBytes));
 }
 

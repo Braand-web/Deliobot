@@ -14,10 +14,10 @@ it("a ChatGPT plan account signs in with a device code on a server of the person
   // A VPS or another computer set up with npm, npx, Docker or Podman has no browser that can finish the sign-in.
   for (const install of ["global", "npx", "docker", "podman-service"] as const) expect(on(install), install).toBe(true);
   // The desktop app's own server and a source checkout keep the browser sign-in.
-  expect(on("global", { OMB_DESKTOP_PARENT: "1" })).toBe(false);
+  expect(on("global", { ODB_DESKTOP_PARENT: "1" })).toBe(false);
   expect(on("source")).toBe(false);
   // A Cloud always uses the device code.
-  expect(on("source", { OMB_CLOUD_ROLE: "home", OMB_CLOUD_MACHINE_ID: "m", OMB_CLOUD_ADMIN_URL: "https://admin.example.test", OMB_CLOUD_BOOTSTRAP_SECRET: "s".repeat(32), OMB_PUBLIC_URL: "https://home.example.test" })).toBe(true);
+  expect(on("source", { ODB_CLOUD_ROLE: "home", ODB_CLOUD_MACHINE_ID: "m", ODB_CLOUD_ADMIN_URL: "https://admin.example.test", ODB_CLOUD_BOOTSTRAP_SECRET: "s".repeat(32), ODB_PUBLIC_URL: "https://home.example.test" })).toBe(true);
   // A server account that already holds a browser sign-in keeps it.
   mkdirSync(chatgptAccountDirectory("chatgpt-plan", dataDir), { recursive: true });
   writeFileSync(join(chatgptAccountDirectory("chatgpt-plan", dataDir), "credentials.json"), "{}");

@@ -12,7 +12,7 @@ import {
 } from "@/lib/mascot";
 import { BOT_AVATAR_CROPS } from "../../shared/bot-avatar";
 import { EVERYDAY_BODY_IDS, FESTIVAL_IDS, FESTIVALS, type BotBodyId } from "../../shared/bot-body";
-import { BotAvatar, MausAvatar } from "./Avatar";
+import { BotAvatar, DelioAvatar } from "./Avatar";
 import { WinkfoldBodyPicker } from "./WinkfoldBodyPicker";
 import { isWinkfoldBody } from "../../shared/winkfold-bodies";
 import { useFestivalDress, wornBody } from "@/lib/festival-dress";
@@ -151,7 +151,7 @@ export function BotProfileAvatarCard({
                       )}
                       aria-label={t("mascot.useExpression", { expression: expressionName(expression) })}
                     >
-                      <MausAvatar color={bot.color} faceColor={bot.mascotFaceColor} material={bot.mascotMaterial} bodyColor={bot.mascotBodyColor} bodyId={shownBody} state={expression} size={42} animated={false} />
+                      <DelioAvatar color={bot.color} faceColor={bot.mascotFaceColor} material={bot.mascotMaterial} bodyColor={bot.mascotBodyColor} bodyId={shownBody} state={expression} size={42} animated={false} />
                       <span
                         aria-hidden="true"
                         data-expression-label=""

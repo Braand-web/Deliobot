@@ -15,10 +15,10 @@ import { useSettingsShell } from "../settings-shell";
 
 function MoveSection() {
   const { ctx } = useSettingsShell();
-  if (!ctx.here || !window.ogb?.cloudSendPage) return null;
+  if (!ctx.here || !window.odb?.cloudSendPage) return null;
   return <>
-    <CloudCopySettings bridge={window.ogb.cloudSendPage} />
-    <CloudKeepHere bridge={window.ogb.cloudSendPage} />
+    <CloudCopySettings bridge={window.odb.cloudSendPage} />
+    <CloudKeepHere bridge={window.odb.cloudSendPage} />
   </>;
 }
 

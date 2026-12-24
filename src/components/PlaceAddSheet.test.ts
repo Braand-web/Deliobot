@@ -76,7 +76,7 @@ it("OwnServerLink surfaces online non-mobile Tailscale peers and fills the addre
       { id: "p3", hostName: "asleep-pc", dnsName: "asleep-pc.tail1234.ts.net", tailnet: "tail1234.ts.net", addresses: ["100.64.0.4"], os: "windows", online: false, active: false },
     ],
   }));
-  Object.assign(window, { ogb: { workspaces: { probe, tailscalePeers, add: vi.fn(async () => ({ outcome: "connected" as const })) } } });
+  Object.assign(window, { odb: { workspaces: { probe, tailscalePeers, add: vi.fn(async () => ({ outcome: "connected" as const })) } } });
   root = createRoot(host);
   await act(async () => { root!.render(createElement(OwnServerLink, { onBack: null, onConnected: () => {} })); for (let i = 0; i < 4; i++) await Promise.resolve(); });
   const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-tailscale-peer]")];

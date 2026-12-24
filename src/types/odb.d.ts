@@ -145,12 +145,16 @@ const __ANALYTICS_KEY__: string;
   }
 
   interface Window {
+    /** The Point and ask input's own bridge (electron/point-preload.cjs). */
+    pointCard?: import("../../shared/point-and-ask").PointCardBridge;
     odb?: {
       platform: NodeJS.Platform;
+      /** Point and ask's captures in the foreground on the local page or the owner's My Cloud. */
+      pointCaptures?: import("../../shared/point-and-ask").PointCapturesBridge;
       softwareRendering?: boolean;
       /** This app's own version, and whether this page is this app's own: false on a server added in the Server menu,
        * whose page carries that server's version. Absent in desktop builds before it. */
-      app?: { version: string; ownPage: boolean };
+      app?: { version: string; ownPage: boolean; ownHomePage?: boolean };
       organization?: import("../../electron/managed-desktop.mjs").ManagedDesktopBridge;
       cloudAccount?: import("../../electron/cloud-account.mjs").CloudAccountBridge;
       accounts?: import("../../electron/cloud-account.mjs").AccountsBridge;
@@ -164,6 +168,8 @@ const __ANALYTICS_KEY__: string;
         dismiss(key: string): Promise<{ suggest: import("../lib/two-places").TwoPlacesSuggestion | null }>;
         onChanged(callback: () => void): () => void;
       };
+      /** This computer's page: one bot moved to a server of the person's own (electron/place-move-main.mjs). */
+      placeMove?: import("../lib/place-move").PlaceMoveBridge;
       /** This computer's page and My Cloud's own page: the other one's bots in this sidebar (electron/places-together.mjs). */
       placesTogether?: import("../../electron/places-together.mjs").PlacesTogetherBridge;
       /** Settings on the person's own Cloud: the plan, read only. */
@@ -217,6 +223,10 @@ const __ANALYTICS_KEY__: string;
         add?: (choice: "cloud" | "link" | "address", link?: string, code?: string) => Promise<import("../../electron/server-probe.mjs").ConnectOutcome | boolean | void>;
         /** Finds the Delio server at what the Connect sheet holds, without connecting. Absent on an older app. */
         probe?: (address: string, code?: string) => Promise<import("../../electron/server-probe.mjs").ServerProbe>;
+      tailscalePeers?: () => Promise<{
+        tailnet: { name: string | null; magicDnsSuffix: string | null } | null;
+        peers: Array<{ id: string; hostName: string; dnsName: string | null; tailnet: string | null; addresses: string[]; os: string | null; online: boolean; active: boolean }>;
+      }>;
         /** The colour of the place this page is (This computer's too), and whether it can be changed here. Absent on an
          * older app. */
         look?: () => Promise<import("../../electron/place-look.mjs").PlaceLook | null>;
@@ -235,6 +245,10 @@ const __ANALYTICS_KEY__: string;
         makeHome?: (id: string) => Promise<{ started: true }>;
         /** The ids of the servers main offers Make … my home for now (none once a move is done). Absent on an older app. */
         homeOffers?: () => Promise<string[]>;
+        /** How many places Settings can switch between; never their names. */
+        settingsPlaces?: () => Promise<number>;
+        /** Main's menu of the person's places at the pointer: the one chosen opens, with Settings on `page`. */
+        settingsMenu?: (page: string) => Promise<void>;
         /** Show bots together (This computer and My Cloud together), from a circle's menu on the rail's own page: whether it is on now. */
         together?: (on: boolean) => Promise<boolean>;
         /** Main's word that the places or the sign-in changed: read them again. */
@@ -289,10 +303,16 @@ const __ANALYTICS_KEY__: string;
             home?: boolean;
             /** Another Cloud of the person's own, as the verified session lists it. */
             cloud?: { id: string; role: string };
+            /** A server this app set up over ssh: its origin is this computer's end of the tunnel to it. */
+            ssh?: { target: string; sshPort?: number; remotePort: number; localPort: number; folder: string };
           }>;
         }>;
         /** Local targets answer {ok, error?} (error strings are an open set); remote ones answer nothing. */
         switch: (id: string) => Promise<{ ok: boolean; error?: string } | void>;
+        /** A new bot in that saved place (a server saved by hand, or My Cloud): it opens, and its page makes the bot. Absent
+         * on an older app. `{ place }`: a server of the one list, which this page makes the bot on itself and opens in
+         * place (src/lib/place-chat.ts makePlaceBot); nothing opened. */
+        newBotThere?: (id: string) => Promise<boolean | { place: string }>;
         addFromLink: (link: string, name?: string) => Promise<boolean | void>;
         /** Register a named local environment; an omitted dataDir lands beside the app's own. */
         create: (name: string, dataDir?: string) => Promise<{ ok: boolean; error?: string; state: unknown }>;
@@ -392,18 +412,28 @@ const __ANALYTICS_KEY__: string;
         frame(serial: string): Promise<{ serial: string; dataUrl: string }>;
         input(serial: string, payload: AndroidDeviceInput): Promise<void>;
       };
-      /** Start native dictation. Call mode supplies endpointMs so silence
-       * finalizes a turn; composer dictation omits it and remains manual. */
-      speechStart(options?: { endpointMs?: number }): Promise<void>;
+      meetingAccess?(): Promise<"mic" | "speech" | "dictation" | "ready" | null>;
+      /** Calls supply endpointMs. Default Mac meetings can also use measured quiet.
+       * Decisions retain the full pause. Manual dictation omits both settings.
+       * `talkOver`: one session for the whole meeting, which also hears the person while a bot's voice plays
+       * (`playing`). It ends with `no-echo-cancel` where this Mac cannot take that voice out of the microphone, and with
+       * `audio-changed` when the sound device changed under it. */
+      speechStart(options?: { endpointMs?: number; meetingNames?: string[]; meetingPause?: "conversation" | "decision"; talkOver?: boolean; playing?: boolean }): Promise<void>;
+      /** Tells a `talkOver` session whether a bot's voice is playing; false when no such session is on. */
+      speechTurn?(turn: { playing: boolean; meetingPause?: "conversation" | "decision" }): Promise<boolean>;
       speechStop(): Promise<void>;
       /** Finish capture and emit the recognizer's final transcript. */
       speechFinish?(): Promise<void>;
       /** This computer's page only: Settings → General's talk shortcut. */
       talkShortcut?: import("../../electron/talk-shortcut.mjs").TalkShortcutBridge;
+      /** The Mac app's Show and tell switch on the local page or the owner's My Cloud. */
+      pointAndAsk?: import("../../shared/point-and-ask").PointAndAskBridge;
       /** A call holds the microphone, so the talk shortcut waits. */
       callActive?(active: boolean): Promise<void>;
       onSpeechTranscript(
-        cb: (line: { partial?: boolean; text?: string; error?: string }) => void,
+        /** A `talkOver` session sends `voice`: true when someone is heard over a bot's voice (`sustained` once they go on
+         * after it is held), false when that ended without words. */
+        cb: (line: { partial?: boolean; text?: string; error?: string; voice?: boolean; sustained?: boolean }) => void,
       ): () => void;
       onSpeechEnd(cb: (info: { code: number | null; reason?: string; message?: string }) => void): () => void;
       /** Absolute path of a dropped File ("" when the drag carried no
@@ -419,7 +449,7 @@ const __ANALYTICS_KEY__: string;
       /** Triggers the macOS microphone prompt; resolves true when granted. */
       permRequestMic(): Promise<boolean>;
       /** Opens System Settings on a privacy pane: mic|screen|speech|accessibility. */
-      permOpenSettings(pane: "mic" | "screen" | "speech" | "accessibility"): Promise<void>;
+      permOpenSettings(pane: "mic" | "dictation" | "screen" | "speech" | "accessibility"): Promise<void>;
       /** Relaunch the local desktop app through its normal shutdown cleanup. */
       relaunch?(): Promise<boolean>;
       /** Copies an engine install command and opens a blank terminal. False
@@ -522,6 +552,8 @@ const __ANALYTICS_KEY__: string;
       /** Points this computer's file manager at a file a bot linked outside
        * its workspace, without opening or reading it. Local app only. */
       revealInFolder?(filePath: string): Promise<"shown" | "missing" | "invalid">;
+      /** Opens a local document, picture or media file in its default app; any other kind is "blocked". */
+      openFileInApp?(filePath: string): Promise<"opened" | "missing" | "invalid" | "blocked" | "failed">;
       /** Opens a folder (never a file) in Finder or Explorer; "not-folder" means keep the page's own handling. */
       openFolder?(folderPath: string): Promise<"opened" | "not-folder" | "missing" | "invalid" | "failed">;
       /** Opens this app's logs folder in Explorer or Finder and says where it is. */
@@ -537,7 +569,7 @@ const __ANALYTICS_KEY__: string;
       credentialStore?: { unreadable(): Promise<boolean>; reset(): Promise<"reset" | "cancelled" | "quitting" | "failed" | "readable"> };
       /** Save a provider credential through Electron's OS-backed store. */
       setCredential?(
-        name: "openaiApiKey" | "anthropicApiKey" | "openrouterApiKey" | "falApiKey" | "mistralApiKey" | "cerebrasApiKey" | "groqApiKey" | "greenferenceApiKey" | "metaApiKey" | "deepseekApiKey" | "openaiCompatApiKey" | "composioApiKey" | "xaiApiKey" | "boxToken" | "opencodeGoApiKey" | "ttsKey" | "fishAudioKey" | "geminiTtsKey" | "cartesiaTtsKey" | "jevApiKey" | "openrouterDeciderKey" | "workersAiToken" | "customDeciderKey" | "openaiImageApiKey" | "customImageApiKey" | "openaiLiveKey" | "tregApiKey" | "postizApiKey" | "geminiImageApiKey",
+        name: "openaiApiKey" | "anthropicApiKey" | "openrouterApiKey" | "mistralApiKey" | "minimaxApiKey" | "cerebrasApiKey" | "groqApiKey" | "greenferenceApiKey" | "modelgoApiKey" | "metaApiKey" | "deepseekApiKey" | "openaiCompatApiKey" | "composioApiKey" | "xaiApiKey" | "boxToken" | "opencodeGoApiKey" | "ttsKey" | "fishAudioKey" | "geminiTtsKey" | "cartesiaTtsKey" | "jevApiKey" | "openrouterDeciderKey" | "workersAiToken" | "customDeciderKey" | "openaiImageApiKey" | "customImageApiKey" | "openaiLiveKey" | "tregApiKey" | "postizApiKey" | "hindsightApiKey" | "geminiImageApiKey",
         value: string,
         options?: { everyClaudeBot?: false },
       ): Promise<ConfigStatus>;
@@ -561,9 +593,28 @@ const __ANALYTICS_KEY__: string;
        * addresses and targets itself. Absent in older desktop builds and on any other page. */
       updateAll?: {
         survey(fresh?: boolean): Promise<import("../../electron/update-all-run.mjs").UpdateAllSurvey>;
-        start(ids: string[], withApp: boolean): Promise<import("../../electron/update-all-run.mjs").UpdateAllView>;
+        /** `engines`: the saved servers' ids whose engines update first, and "here" for this computer's. */
+        start(ids: string[], withApp: boolean, engines?: string[]): Promise<import("../../electron/update-all-run.mjs").UpdateAllView>;
         retry(id: string): Promise<import("../../electron/update-all-run.mjs").UpdateAllView>;
         onState(cb: (view: import("../../electron/update-all-run.mjs").UpdateAllView) => void): () => void;
+      };
+      /** Delio, the Chrome extension, signing in through this app, this computer's own page only: `connect(id, code)`
+       * allows waiting request `id` once `code` is the one Delio shows (the server checks it; a few wrong ones deny it),
+       * with grants main gathers from the saved places. Absent in older desktop builds and on any other page. */
+      extensionLogin?: {
+        connect(id: string, code: string): Promise<{ ok: true } | { ok: false; reason: "gone" | "failed" | "wrong-code"; left?: number }>;
+      };
+      /** Add a server over ssh (electron/server-install.mjs), this computer's own page only: the Host names in the
+       * person's ssh config, the install's progress, and the tunnels to servers set up this way, by saved-entry id.
+       * Absent in older desktop builds and on any other page. */
+      serverInstall?: {
+        hosts(): Promise<import("../../shared/server-setup.ts").SshHost[]>;
+        start(input: import("../../shared/server-setup.ts").InstallInput): Promise<import("../../shared/server-setup.ts").InstallView>;
+        cancel(): Promise<import("../../shared/server-setup.ts").InstallView>;
+        reconnect(id: string): Promise<boolean>;
+        uninstall(id: string, removeData?: boolean): Promise<{ ok: true } | { ok: false; problem: string }>;
+        onState(cb: (view: import("../../shared/server-setup.ts").InstallView) => void): () => void;
+        onTunnels(cb: (view: Record<string, import("../../shared/server-setup.ts").TunnelState>) => void): () => void;
       };
       /** Saved apps as launchers on this computer (electron/app-install/), this computer's own page only: a bundle in
        * ~/Applications/Delio Apps (macOS), a Start menu shortcut (Windows), a desktop entry (Linux), each opening
@@ -640,10 +691,9 @@ export interface UpdaterState {
    * Ubuntu .deb asks for the password once, installs and reopens);
    * "handoff" copies the install command and opens a terminal so the user
    * can finish — rpm/pacman builds, and a .deb where no password prompt
-   * can be shown, use this. "download": a Windows copy unpacked from the ZIP,
-   * which opens the new ZIP's download instead of replacing itself.
+   * can be shown, use this.
    */
-  installMode?: "restart" | "handoff" | "download";
+  installMode?: "restart" | "handoff";
   /** hand-off only: the install command, already on the clipboard */
   command?: string;
   /** hand-off only: whether a terminal was opened to paste it into */
@@ -675,7 +725,7 @@ export interface CompanionAccountState {
 export type AndroidUsbDevice = {
   serial: string;
   state: string;
-  connection: "usb";
+  connection: "usb" | "network";
   model: string;
   product?: string;
   transportId?: string;

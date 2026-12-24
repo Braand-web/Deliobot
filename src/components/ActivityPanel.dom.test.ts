@@ -18,7 +18,7 @@ let root: ReturnType<typeof createRoot>;
 async function show(bots: Bot[], remote = false) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("fetch", async () => Response.json({ rows: [] }));
-  vi.stubGlobal("ogb", { remoteClient: { active: remote }, cloudAccount: { files: {
+  vi.stubGlobal("odb", { remoteClient: { active: remote }, cloudAccount: { files: {
     state: async () => ({ phase: "ready" }), onState: () => () => {},
   } } });
   const value = { state: { ...initialState, bots, selectedId: bot.id }, dispatch,

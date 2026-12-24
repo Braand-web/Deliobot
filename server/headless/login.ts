@@ -56,7 +56,7 @@ async function serverToSignInTo(ctx: VerbContext): Promise<string> {
     return await mcp.probeBaseUrls(DISCOVERY_PORTS.map((port) => `http://127.0.0.1:${port}`));
   } catch {
     throw new HeadlessError("Delio is not running on this computer", EXIT.unreachable,
-      "open the Delio app, or name a server: opendeliobot login https://delio.example.com (an OpenDeliobot account for --tunnel is opendeliobot account login)");
+      "open the Delio app, or name a server: opendeliobot login https://delio.example.com (an Deliobot account for --tunnel is opendeliobot account login)");
   }
 }
 
@@ -148,7 +148,7 @@ export async function logoutVerb(ctx: VerbContext): Promise<VerbOutcome> {
   if (!name || !server) {
     if (ctx.positionals[0]) throw new HeadlessError(`no saved server named "${name}"`, EXIT.notFound, "opendeliobot servers lists them");
     return { result: { ok: true, signedOut: null }, exitCode: EXIT.done,
-      human: ["You are not signed in to any server. (To release a --tunnel address and sign this machine out of its OpenDeliobot account: opendeliobot account logout.)"] };
+      human: ["You are not signed in to any server. (To release a --tunnel address and sign this machine out of its Deliobot account: opendeliobot account logout.)"] };
   }
   const token = saved.token(name);
   const ended = token

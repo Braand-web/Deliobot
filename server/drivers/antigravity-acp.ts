@@ -156,7 +156,7 @@ export async function verifyAntigravityBrowserHelper(profile: AntigravityProfile
   if (verifiedBrowserHelpers.has(helper)) return;
   const reason = await antigravityBrowserHelperProblem(profile.environment, helper);
   if (reason) {
-    throw new Error(`Google sign-in cannot start: the helper that passes the sign-in link to OpenDeliobot failed a check (${reason}). Restart OpenDeliobot and try again. If it keeps failing, share this message.`);
+    throw new Error(`Google sign-in cannot start: the helper that passes the sign-in link to Deliobot failed a check (${reason}). Restart Deliobot and try again. If it keeps failing, share this message.`);
   }
   verifiedBrowserHelpers.add(helper);
 }
@@ -341,7 +341,7 @@ export async function prepareAntigravityProfile(input: {
     environment.HOME = agentsHome;
     environment.USERPROFILE = agentsHome;
   }
-  // On Windows the runtime unpacks 0.34-1.26 GB into TEMP per launch: one ODB folder per instance,
+  // On Windows the runtime unpacks 0.34-1.26 GB into TEMP per launch: one OMB folder per instance,
   // stable so the pooled spawn contract (which hashes this env) holds.
   let tempDirectory: string | undefined;
   if ((input.platform ?? process.platform) === "win32") {

@@ -15,7 +15,7 @@ describe("a webhook an admin created", () => {
   });
 
   it("is never recorded for a person's own Delio, whose prompt is not an admin's to read", () => {
-    expect(auditsWebhookCreation({ botId: "maus" }, { defaultBot: { person: "ada@example.test" } })).toBe(false);
+    expect(auditsWebhookCreation({ botId: "delio" }, { defaultBot: { person: "ada@example.test" } })).toBe(false);
   });
 
   it("is not recorded when the request created none", () => {

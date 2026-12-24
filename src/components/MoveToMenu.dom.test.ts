@@ -85,7 +85,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("fetch", () => new Promise(() => {}));
   known.now = { on: false, places: [], moves: [] };
-  window.ogb = { placeMove, cloudSendPage } as never;
+  window.odb = { placeMove, cloudSendPage } as never;
   for (const fn of [...Object.values(placeMove), ...Object.values(cloudSendPage)]) fn.mockClear();
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
 });
@@ -94,7 +94,7 @@ afterEach(async () => {
   await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
   await act(async () => root.unmount()); host.remove(); document.body.innerHTML = "";
   resetPlacesTogetherForTest(); resetPlaceRowsForTest(); resetPlaceListForTest();
-  vi.unstubAllGlobals(); delete (window as { ogb?: unknown }).ogb;
+  vi.unstubAllGlobals(); delete (window as { odb?: unknown }).odb;
 });
 
 describe("with the switch off, the bot menu and the moved rows are as they were", () => {
@@ -141,7 +141,7 @@ describe("with the switch off, another place's row keeps its one item", () => {
     mode.advanced = advanced;
     const together = { v: 1, available: true, on: true, here: "computer", home: "computer", arranged: [],
       other: { home: "cloud", state: "ready", bots: [{ home: "cloud", id: "ivy", threadId: "t-ivy", name: "Ivy", color: "blue" }], newBot: true } } as unknown as PlacesTogetherState;
-    window.ogb = { placeMove, cloudSendPage, placesTogether: { state: vi.fn(async () => together), open: vi.fn(async () => true), openInPlace: vi.fn(async () => ({ ok: true })),
+    window.odb = { placeMove, cloudSendPage, placesTogether: { state: vi.fn(async () => together), open: vi.fn(async () => true), openInPlace: vi.fn(async () => ({ ok: true })),
       onChanged: vi.fn(() => () => {}), arrange: vi.fn(async (entries: unknown[]) => entries) } } as never;
     await render([...OWN, onCloud("ivy")]);
     await click(q('[data-placed-actions="cloud:ivy"]'));
@@ -269,7 +269,7 @@ describe("with every place in one list, another place's row of a bot that moved 
   it.each([false, true])("advanced %s: My Cloud's row of Ivy offers Move to › This computer; Atlas, made there, offers no Move to", async (advanced) => {
     mode.advanced = advanced;
     known.now = ON;
-    window.ogb = { placeMove, cloudSendPage, placesTogether } as never;
+    window.odb = { placeMove, cloudSendPage, placesTogether } as never;
     await render([...OWN, onCloud("ivy")]);
     expect(q("[data-moved-to-my-cloud]"), "listed by My Cloud's rows already").toBeNull();
     await click(q('[data-placed-actions="cloud:ivy"]'));
@@ -286,7 +286,7 @@ describe("with every place in one list, another place's row of a bot that moved 
   it.each([false, true])("advanced %s: My Cloud's row of Ivy also lists the servers of the person's own, and this computer carries it there", async (advanced) => {
     mode.advanced = advanced;
     known.now = ON;
-    window.ogb = { placeMove, cloudSendPage, placesTogether } as never;
+    window.odb = { placeMove, cloudSendPage, placesTogether } as never;
     await render([...OWN, onCloud("ivy")]);
     await click(q('[data-placed-actions="cloud:ivy"]'));
     await click(q("[data-move-to-open]"));
@@ -302,7 +302,7 @@ describe("with every place in one list, another place's row of a bot that moved 
 
   it("while Ivy is carried to a server, its row on My Cloud says where to, and its menu cancels", async () => {
     known.now = { ...ON, moves: [{ bot: { id: "ivy", name: "Ivy" }, to: MINI, from: { key: "cloud", name: "My Cloud" }, state: "moving", step: "copy", cancel: true, progress: { done: 1, total: 2 } }] };
-    window.ogb = { placeMove, cloudSendPage, placesTogether } as never;
+    window.odb = { placeMove, cloudSendPage, placesTogether } as never;
     await render([...OWN, onCloud("ivy")]);
     expect(q('[data-sidebar-bot-row="cloud:ivy"] [data-row-move-text]')!.textContent).toBe("Moving to Mac mini… 50%");
     await click(q('[data-placed-actions="cloud:ivy"]'));
@@ -311,7 +311,7 @@ describe("with every place in one list, another place's row of a bot that moved 
 
   it("while Ivy comes, its row there says how far, and its menu cancels", async () => {
     known.now = { ...ON, moves: [{ bot: { id: "ivy", name: "Ivy" }, to: { key: "computer", name: "Work laptop" }, from: { key: "cloud", name: "My Cloud" }, state: "moving", step: "copy", cancel: true }] };
-    window.ogb = { placeMove, cloudSendPage, placesTogether } as never;
+    window.odb = { placeMove, cloudSendPage, placesTogether } as never;
     await render([...OWN, onCloud("ivy")]);
     expect(q('[data-sidebar-bot-row="cloud:ivy"] [data-row-move-text]')!.textContent).toBe("Moving to this computer…");
     await click(q('[data-placed-actions="cloud:ivy"]'));

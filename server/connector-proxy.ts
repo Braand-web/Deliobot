@@ -393,7 +393,7 @@ async function handle(received: Json): Promise<void> {
       send(textResult(
         id,
         nothingToSignIn
-          ? `OpenDeliobot showed the user a card that ${labels} is already connected; no sign-in started.${notes} Do not end this turn: carry on now.`
+          ? `Deliobot showed the user a card that ${labels} is already connected; no sign-in started.${notes} Do not end this turn: carry on now.`
           : `Deliobot showed the user a secure connection card for ${labels}.${notes} End this turn now. The app will continue the task automatically after the connection finishes.`,
       ));
       return;

@@ -16,7 +16,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { MENU_SHEET } from "./menu-recipe";
 import { backRows, moveActions, MoveActionItems, MoveToFlyout, RowMoveNote, useRowMove } from "./MoveTo";
 
-const bridge = () => (!window.ogb?.remoteClient?.active ? window.ogb?.placeMove : undefined);
+const bridge = () => (!window.odb?.remoteClient?.active ? window.odb?.placeMove : undefined);
 
 /** What the confirm says stays behind or stays off, most missed first. Simple shows the two that matter most. */
 export function backLines(facts: PlaceMoveFacts | null, names: { bot: string; from: string }, advanced: boolean): string[] {

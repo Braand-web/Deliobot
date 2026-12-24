@@ -109,9 +109,9 @@ export function PrivateDesktopFolders({ botId }: { botId: string }) {
       ))}
       {!access.locked && (
         <div className="flex flex-wrap items-center gap-2">
-          {window.ogb?.pickFolder ? (
+          {window.odb?.pickFolder ? (
             <button type="button" className={button} onClick={async () => {
-              const chosen = await window.ogb?.pickFolder?.();
+              const chosen = await window.odb?.pickFolder?.();
               if (chosen) add(chosen);
             }}>{t("computerSharing.chooseFolder")}</button>
           ) : (

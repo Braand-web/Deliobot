@@ -88,7 +88,7 @@ describe("browser tool shaping", () => {
   });
 
   it("tells the bot how to fix a blocked Chrome launch", () => {
-    const launch = "Chrome exited early (exit code: 127) without writing DevToolsActivePort\nChrome stderr:\n  /home/maus/.agent-browser/browsers/chrome-157.0.8103.38/chrome: error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file: No such file or directory";
+    const launch = "Chrome exited early (exit code: 127) without writing DevToolsActivePort\nChrome stderr:\n  /home/delio/.agent-browser/browsers/chrome-157.0.8103.38/chrome: error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file: No such file or directory";
     const sandbox = "Chrome exited early (exit code: 1) without writing DevToolsActivePort\nChrome stderr:\n  [0101/000000.000:FATAL:zygote_host_impl_linux.cc:130] No usable sandbox! If you are running on Ubuntu 23.10+ ...\n  Hint: try --args \"--no-sandbox\"";
     const platform = process.platform;
     const shape = (result: unknown) => shapeBrowserToolResult(result) as { content: Array<{ text: string }>; isError?: boolean };

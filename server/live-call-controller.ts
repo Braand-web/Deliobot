@@ -71,7 +71,7 @@ export interface LiveCallDeps {
   personKey?(auth: RequestAuth): string | undefined;
   activity(botId: string, threadId: string): LiveActivity;
   broadcast(frame: { kind: "live.call"; botId: string; threadId: string; call: LiveCallState | null }): void;
-  codexProgress?(frame: LiveCodexProgressFrame): void;
+  codexProgress?(frame: LiveCodexProgressFrame, caller: RequestAuth): void;
   /** `endpoint` null, or a `setupProblem`, refuses the call with that message (409). */
   settings(botId?: string): { key: string; endpoint: LiveEndpoint | null; setupProblem?: string | null; provider?: LiveProvider; voice: string; geminiVoice?: string; readTypedReplies: boolean; idleMinutes: number; standby?: boolean; standbyIdleSeconds?: number };
   /** The called bot's own Live call voice, used over the app's when it is the call provider's. */
@@ -84,7 +84,7 @@ export interface LiveCallDeps {
   geminiRefusal(auth: RequestAuth): string | null;
   elevenlabsRefusal(auth: RequestAuth): string | null;
   /** `sdp` is "" on relayed calls, which answer with `fish`, `gemini` or `elevenlabs` instead of an SDP answer. */
-  createSession(input: { key: string; endpoint: LiveEndpoint; sdp: string; botId: string; threadId: string; voice: string; standby?: boolean; standbyIdleSeconds?: number }): Promise<LiveSessionAnswer>;
+  createSession(input: { key: string; endpoint: LiveEndpoint; sdp: string; botId: string; threadId: string; voice: string; standby?: boolean; standbyIdleSeconds?: number; verbatim?: boolean }): Promise<LiveSessionAnswer>;
   openSocket(url: string, key: string, endpoint: LiveEndpoint): LiveSocket;
   attachUrl(sessionId: string, endpoint: LiveEndpoint): string;
   speakable(text: string): string[];
@@ -870,7 +870,7 @@ export class LiveCallController {
       if (call.state.status === "live") this.deps.codexProgress?.({
         kind: "live.codex.progress", callId: call.state.callId,
         text: clampAppend(`For progress questions only. ${scrubHeldSecrets(content)}`),
-      });
+      }, call.auth);
       return;
     }
     this.command(call, { type: `session.${kind}.append`, delegation_id: delegationId, content: clampAppend(content) });

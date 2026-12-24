@@ -15,14 +15,14 @@ const expand = vi.fn(async () => {}), sheetClosed = vi.fn(async () => {});
 
 function Probe() { seen = useAccountsSheet(); return null; }
 async function mount(pending: AccountsSheetRequest | false) {
-  Object.assign(window, { ogb: { rail: { expand }, accounts: { sheetPending: vi.fn(async () => pending), sheetClosed, onOpenSheet: (callback: typeof ask) => { ask = callback; return () => {}; } } } });
+  Object.assign(window, { odb: { rail: { expand }, accounts: { sheetPending: vi.fn(async () => pending), sheetClosed, onOpenSheet: (callback: typeof ask) => { ask = callback; return () => {}; } } } });
   root = createRoot(host);
   await act(async () => { root!.render(createElement(Probe)); });
   await act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); });
 }
 
 beforeEach(() => { setLocale("en"); vi.clearAllMocks(); host = document.createElement("div"); document.body.append(host); });
-afterEach(async () => { await act(async () => root?.unmount()); root = null; host.remove(); delete (window as { ogb?: unknown }).ogb; });
+afterEach(async () => { await act(async () => root?.unmount()); root = null; host.remove(); delete (window as { odb?: unknown }).odb; });
 
 it("opens on that account's sign-in, then says why a later switch didn't go, each ask afresh; closing gives the window back", async () => {
   await mount(false);

@@ -2,7 +2,7 @@
 // everyone sees joins), a tagged line says whom it reached and who can't see the thread, an Inbox answer to a mention
 // lands in its thread, owners and starters hear of ownership and a close, a refused hand-off shows as its own chip, a
 // Chief reaches its own department under coordination, and the Inbox lists open threads as Read with owners and work.
-// Run with OMB_UI_E2E=1; OMB_TEAM_REACH_SHOTS=DIR keeps the screenshots.
+// Run with ODB_UI_E2E=1; ODB_TEAM_REACH_SHOTS=DIR keeps the screenshots.
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -17,10 +17,10 @@ import { launchCloudSendFixture, type CloudSendFixture, type CloudTeamFixture } 
 import { agentBrowser, ensureUiBrowser, sessionEnv } from "./control-omb-ui.ts";
 import { mountPreview, REPO_ROOT } from "./preview-fixture.ts";
 
-const enabled = process.env.OMB_UI_E2E === "1";
-if (!enabled) console.info("skipping the team reach UI e2e: set OMB_UI_E2E=1");
+const enabled = process.env.ODB_UI_E2E === "1";
+if (!enabled) console.info("skipping the team reach UI e2e: set ODB_UI_E2E=1");
 
-const SHOTS = process.env.OMB_TEAM_REACH_SHOTS || join(REPO_ROOT, ".omb-scratch", "team-reach");
+const SHOTS = process.env.ODB_TEAM_REACH_SHOTS || join(REPO_ROOT, ".omb-scratch", "team-reach");
 const OLIVE = { email: "olive.hartmann@acme.test", role: "owner" as const };
 const MIRA = { email: "mira.castellanos@acme.test", role: "member" as const, name: "Mira Castellanos" };
 const THEO = { email: "theo.brandt@acme.test", role: "member" as const, name: "Theo Brandt" };
@@ -119,7 +119,7 @@ async function openApp(token: string, session: string) {
     mkdirSync(SHOTS, { recursive: true });
     tools = await ensureUiBrowser(process.env);
     // Nothing on the board is taken while this runs: its quiet minutes after a start last hours here.
-    fx = await launchCloudSendFixture({ onePasswordToken: `ops_fake-team-reach-${randomBytes(8).toString("hex")}`, team: { id: "team-acme-reach-ui", name: "Acme", env: { OMB_BOARD_TIME_SCALE: "1000" } } });
+    fx = await launchCloudSendFixture({ onePasswordToken: `ops_fake-team-reach-${randomBytes(8).toString("hex")}`, team: { id: "team-acme-reach-ui", name: "Acme", env: { ODB_BOARD_TIME_SCALE: "1000" } } });
     team = fx.team!;
     olive = (await team.pair(OLIVE)).token!;
     mira = (await team.pair(MIRA)).token!;

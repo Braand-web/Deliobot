@@ -13,14 +13,16 @@ import {
   canCoordinateAcrossDepartments,
   departmentsLinked,
   filterDepartmentMeta,
+  normalizeDepartmentBotDefaults,
   normalizeDepartmentCoordination,
   normalizeDepartmentPeople,
+  type DepartmentBotDefaults,
   type DepartmentCoordination,
   type DepartmentMetaSnapshot,
   type DepartmentPerson,
   type DepartmentReach,
 } from "../shared/departments.ts";
-import { isMausColor, type MausColor } from "../shared/wire.ts";
+import { isDelioColor, type DelioColor } from "../shared/wire.ts";
 import { writeFileAtomic } from "./atomic.ts";
 import { DATA_DIR } from "./config.ts";
 import { renamePublishedTeam } from "./published-teams.ts";
@@ -49,7 +51,7 @@ interface SectionContextFile {
   /** Per-department defaults inherited by newly created bots (keyed by department name). */
   defaults?: Record<string, DepartmentBotDefaults>;
   /** Each coloured department's colour, a bot palette name (keyed by department name). */
-  colors?: Record<string, MausColor>;
+  colors?: Record<string, DelioColor>;
   /** Departments, by their stable memory key, whose bot notes wait for a person before they are shared. */
   noteReview?: Record<string, true>;
   /** The team deleted its "Everyone" room; cleared when it is opened again. */
@@ -164,8 +166,8 @@ function loadFile(forWrite = false): SectionContextFile {
       ...Object.keys(members),
       ...Object.keys(defaults),
     ].map(sectionContextKey).filter(Boolean))];
-    const colors: Record<string, MausColor> = Object.create(null);
-    for (const [name, color] of Object.entries(candidate.data.colors ?? {})) if (sections.includes(name) && isMausColor(color)) colors[name] = color;
+    const colors: Record<string, DelioColor> = Object.create(null);
+    for (const [name, color] of Object.entries(candidate.data.colors ?? {})) if (sections.includes(name) && isDelioColor(color)) colors[name] = color;
     const noteReview: Record<string, true> = Object.create(null);
     for (const [key, on] of Object.entries(candidate.data.noteReview ?? {})) if (on === true) noteReview[key] = true;
     const data: SectionContextFile = {
@@ -446,10 +448,10 @@ export function writeDepartmentDefaults(section: string, raw: Partial<Department
 }
 
 /** Sets or (null) clears an existing department's colour; what it now is. */
-export function writeDepartmentColor(section: string, color: MausColor | null): MausColor | null {
+export function writeDepartmentColor(section: string, color: DelioColor | null): DelioColor | null {
   const data = loadFile(true);
   if (!data.sections.includes(section)) throw userErrorThrown("serverError.department.notFound");
-  const colors: Record<string, MausColor> = Object.assign(Object.create(null), data.colors ?? {});
+  const colors: Record<string, DelioColor> = Object.assign(Object.create(null), data.colors ?? {});
   if (color) colors[section] = color;
   else delete colors[section];
   if (Object.keys(colors).length > 0) data.colors = colors;
@@ -464,6 +466,10 @@ export function readDepartmentMeta(visibleSections?: readonly string[]): Departm
   const members: Record<string, DepartmentPerson[]> = {};
   for (const [key, list] of Object.entries(file.members ?? {})) {
     if (list.length > 0) members[key] = [...list];
+  }
+  const defaults: Record<string, DepartmentBotDefaults> = Object.create(null);
+  for (const [key, entry] of Object.entries(file.defaults ?? {})) {
+    defaults[key] = structuredClone(entry);
   }
   const snapshot: DepartmentMetaSnapshot = {
     members,

@@ -27,7 +27,7 @@ export function placeSwitchLine(place: OwnPlace, now = Date.now()): string {
 
 /** Turns one listed place off or back on; main tells the page what it kept. Rejects where main can't (an older app). */
 export async function setOwnPlace(key: string, on: boolean): Promise<void> {
-  const page = window.ogb?.remoteClient?.active ? undefined : window.ogb?.placesTogether;
+  const page = window.odb?.remoteClient?.active ? undefined : window.odb?.placesTogether;
   if (!page?.setPlace) throw new Error("unavailable");
   await page.setPlace(key, on);
 }
@@ -56,7 +56,7 @@ export function placeLinkLine(place: OwnPlace, now = Date.now()): string {
   }
 }
 
-const between = () => (window.ogb?.remoteClient?.active ? undefined : window.ogb?.placesTogether);
+const between = () => (window.odb?.remoteClient?.active ? undefined : window.odb?.placesTogether);
 
 /** Whether My Cloud and each server that links it may run commands on each other, as the place keeping each says now.
  * None on an older app, or while main has none to show. */

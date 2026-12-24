@@ -638,7 +638,7 @@ describe("live events supervisor", () => {
 
   it.each(["dropped", "stale"])("receives notifications after a %s stream recovers on a hidden desktop", async (loss) => {
     const test = harness({ visible: false });
-    vi.stubGlobal("window", Object.assign(test.windowTarget, { ogb: { platform: "linux" } }));
+    vi.stubGlobal("window", Object.assign(test.windowTarget, { odb: { platform: "linux" } }));
     const onFrame = vi.fn();
     const stop = openLiveEvents(
       { onFrame, onSnapshotRequired: async () => true, staleMs: 1_000, retryMinMs: 100 },
@@ -660,7 +660,7 @@ describe("live events supervisor", () => {
 
   it("waits for the network and checks Cloud sleep before a hidden desktop reconnects", async () => {
     const test = harness({ visible: false });
-    vi.stubGlobal("window", Object.assign(test.windowTarget, { ogb: { platform: "linux" } }));
+    vi.stubGlobal("window", Object.assign(test.windowTarget, { odb: { platform: "linux" } }));
     const asleepElsewhere = vi.fn(async () => true);
     const stop = openLiveEvents(
       { onFrame: vi.fn(), onSnapshotRequired: async () => true },
@@ -674,7 +674,7 @@ describe("live events supervisor", () => {
       expect(test.sources).toHaveLength(1);
       test.setOnline(true);
       test.windowTarget.emit("focus");
-      test.windowTarget.emit("omb:retry-live-events");
+      test.windowTarget.emit("odb:retry-live-events");
       test.windowTarget.emit("online");
       await Promise.resolve();
       expect(asleepElsewhere).toHaveBeenCalledWith(false);

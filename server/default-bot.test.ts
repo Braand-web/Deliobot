@@ -339,7 +339,7 @@ describe("Delio, every person's helper", () => {
       const nova = cloud.createBot({ name: "Nova" }, { id: "desk-nova-000010", seedMessages: false });
       expect(await arrive(cloud, nova.id, fields({ pinned: true }), "Amit's MacBook", { copy: true, first: true })).toBe(200);
       expect(cloud.bots.filter((bot) => bot.chiefOfStaff).map((bot) => bot.id)).toEqual([starter.id]);
-      const arriving = cloud.createBot({ name: "Delio" }, { id: "desk-maus-000011", seedMessages: false });
+      const arriving = cloud.createBot({ name: "Delio" }, { id: "desk-delio-000011", seedMessages: false });
       cloud.appendMessage(arriving.threadId, { role: "user", kind: "text", text: "Hi" });
       // It was not the Chief on its computer, and it is the one the person talks to: it is the Chief here.
       // Nova is one this copy made a moment ago, and nothing of its chats is here yet: the place is still as it was made.
@@ -367,7 +367,7 @@ describe("Delio, every person's helper", () => {
         const starter = placeDelios(cloud)[0]!;
         const nova = cloud.createBot({ name: "Nova" }, { id: "desk-nova-000020", seedMessages: false });
         did(cloud, starter, nova);
-        const arriving = cloud.createBot({ name: "Delio" }, { id: "desk-maus-000021", seedMessages: false });
+        const arriving = cloud.createBot({ name: "Delio" }, { id: "desk-delio-000021", seedMessages: false });
         expect(await arrive(cloud, arriving.id, fields({ defaultBot: {}, chiefOfStaff: true, managedSections: ["General"] }), "Amit's MacBook",
           { copy: true, first: true, sourceDefault: true, ...(said.bringing === false ? {} : { bringing: [nova.id] }) })).toBe(200);
         return { chiefs: cloud.bots.filter((bot) => bot.chiefOfStaff).map((bot) => bot.id), starter: cloud.bot(starter.id)!, arriving: cloud.bot(arriving.id)! };
@@ -407,7 +407,7 @@ describe("Delio, every person's helper", () => {
       const theirs = boot(used)!;
       used.appendMessage(theirs.threadId, { role: "user", kind: "text", text: "Hi" });
       used.patchBot(theirs.id, { managedSections: ["Mine"] });
-      const arriving = used.createBot({ name: "Delio" }, { id: "desk-maus-000012", seedMessages: false });
+      const arriving = used.createBot({ name: "Delio" }, { id: "desk-delio-000012", seedMessages: false });
       expect(await arrive(used, arriving.id, fields({ defaultBot: {}, chiefOfStaff: true, managedSections: ["General"] }), "Amit's MacBook", { copy: true, first: true, sourceDefault: true })).toBe(200);
       expect(used.bots.filter((bot) => bot.chiefOfStaff).map((bot) => bot.id)).toEqual([theirs.id]);
       expect(used.bot(theirs.id)).toMatchObject({ managedSections: ["Mine"] });
@@ -424,11 +424,11 @@ describe("Delio, every person's helper", () => {
       const own = placeDelios(cloud)[0]!;
       const lee = cloud.createBot({ name: "Lee" }, { id: "cloud-lee-000013", seedMessages: false });
       cloud.setChiefOfStaff(lee.id);
-      const maus = cloud.createBot({ name: "Delio" }, { id: "desk-maus-000014", seedMessages: false });
-      expect(await arrive(cloud, maus.id, fields({ defaultBot: {}, chiefOfStaff: true }), "Amit's MacBook", { copy: true, first: true, sourceDefault: true })).toBe(200);
+      const delio = cloud.createBot({ name: "Delio" }, { id: "desk-delio-000014", seedMessages: false });
+      expect(await arrive(cloud, delio.id, fields({ defaultBot: {}, chiefOfStaff: true }), "Amit's MacBook", { copy: true, first: true, sourceDefault: true })).toBe(200);
       expect(cloud.bots.filter((bot) => bot.chiefOfStaff).map((bot) => bot.id)).toEqual([lee.id]);
       expect(placeDelios(cloud).map((bot) => bot.id), "and My Cloud's own Delio stays the Delio, shown").toEqual([own.id]);
-      expect([Boolean(cloud.bot(own.id)?.hidden), cloud.bot(maus.id)?.name]).toEqual([false, "Delio (from Amit's MacBook)"]);
+      expect([Boolean(cloud.bot(own.id)?.hidden), cloud.bot(delio.id)?.name]).toEqual([false, "Delio (from Amit's MacBook)"]);
     });
 
     it("on a My Cloud nobody used, a copy gives the Chief's role to nothing but this computer's Delio arriving for the first time", async () => {
@@ -441,7 +441,7 @@ describe("Delio, every person's helper", () => {
       expect(await arrive(cloud, pixel.id, fields({ chiefOfStaff: true, managedSections: ["General"] }), "Amit's MacBook", { copy: true, first: true })).toBe(200);
       expect(cloud.bot(pixel.id)?.managedSections).toBeUndefined();
       // Its Delio on a copy that does not say it is arriving.
-      const later = cloud.createBot({ name: "Delio" }, { id: "desk-maus-000016", seedMessages: false });
+      const later = cloud.createBot({ name: "Delio" }, { id: "desk-delio-000016", seedMessages: false });
       expect(await arrive(cloud, later.id, { chiefOfStaff: true, managedSections: ["General"] }, "Amit's MacBook", { copy: true, sourceDefault: true })).toBe(200);
       expect(cloud.bots.filter((bot) => bot.chiefOfStaff).map((bot) => bot.id)).toEqual([starter.id]);
       expect(cloud.bot(starter.id)?.hidden).toBeFalsy();

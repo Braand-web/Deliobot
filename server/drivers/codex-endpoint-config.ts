@@ -17,11 +17,11 @@ export function decodeRoutedCodexConfig(raw: object, label = "Company"): CodexEn
 }
 
 export function managedCodexArgs(config: CodexEndpointConfig): string[] {
-  return providerCodexArgs(config.url, "opendelio_company", "Company", "OPENDELIOBOT_COMPANY_API_KEY");
+  return providerCodexArgs(config.url, "opendelio_company", "Company", "DELIOBOT_COMPANY_API_KEY");
 }
 
 export function endpointCodexArgs(config: CodexEndpointConfig): string[] {
-  return [...providerCodexArgs(config.url, "opendelio_endpoint", "Direct API", "OPENDELIOBOT_CODEX_API_KEY"),
+  return [...providerCodexArgs(config.url, "opendelio_endpoint", "Direct API", "DELIOBOT_CODEX_API_KEY"),
     "-c", "model_providers.opendelio_endpoint.supports_websockets=false",
     "-c", "features.tool_search=false"];
 }

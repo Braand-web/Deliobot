@@ -5,7 +5,7 @@ import { CARVED_BODY_IDS } from "./carved-bodies.ts";
 import { MASCOT_BODY_IDS } from "./mascot-bodies.ts";
 import { OBJECT_BODY_IDS } from "./object-bodies.ts";
 import { WINKFOLD_BODY_IDS } from "./winkfold-bodies.ts";
-import { MAUS_COLOR_NAMES } from "./wire.ts";
+import { DELIO_COLOR_NAMES } from "./wire.ts";
 
 describe("bot bodies", () => {
   it("accepts every gradient body, every festival body, every object body and every Winkfold body", () => {
@@ -48,7 +48,7 @@ describe("bot bodies", () => {
 
   it.each(FESTIVAL_IDS)("gives every bot colour but silver and chrome its own %s costume from that festival", (festival) => {
     const { bodies, costumes } = FESTIVALS[festival];
-    const dressed = MAUS_COLOR_NAMES.filter((color) => color !== "silver" && color !== "chrome");
+    const dressed = DELIO_COLOR_NAMES.filter((color) => color !== "silver" && color !== "chrome");
     expect(Object.keys(costumes).sort()).toEqual([...dressed].sort());
     expect(new Set(Object.values(costumes)).size).toBe(dressed.length);
     for (const body of Object.values(costumes)) expect(bodies).toContain(body);

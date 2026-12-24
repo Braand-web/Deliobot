@@ -331,13 +331,13 @@ describe("against a real Bot API door", () => {
       methods.push(init?.method ?? "GET");
       return Response.json({ error: "no such thread" }, { status: 404, headers: version ? { "x-bot-api-handoff": version } : {} });
     };
-    const peer = teammate("https://maus.example.com");
+    const peer = teammate("https://delio.example.com");
     expect(await sendToRemote(peer, { message: "work" }, { fetch, requireRequestId: true })).toMatchObject({ ok: false, problem: "bad_answer" });
     expect(methods).toEqual(["GET"]);
   });
 
   it("rejects a reply from an older server that ignores request_id", async () => {
-    const peer = teammate("https://maus.example.com");
+    const peer = teammate("https://delio.example.com");
     const fetch = async () => Response.json({ thread: "t1", reply: "later reply" });
     expect(await readRemote(peer, "t1", { requestId: "m1", fetch })).toMatchObject({ ok: false, problem: "bad_answer" });
   });

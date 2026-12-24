@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ArrangedBot, BotHome, CommandsBetween, OwnPlace, OwnPlaceRow, OwnPlaceState, PlaceBotRow, PlacesTogetherState } from "../../electron/places-together.mjs";
 
 export type { ArrangedBot, BotHome, CommandsBetween, OwnPlace, OwnPlaceRow, OwnPlaceState, PlaceBotRow, PlacesTogetherState };
-type PlacesTogetherBridge = NonNullable<NonNullable<Window["ogb"]>["placesTogether"]>;
+type PlacesTogetherBridge = NonNullable<NonNullable<Window["odb"]>["placesTogether"]>;
 
 /** The other place's rows that match what the person typed in the sidebar's search. */
 export function matchingRows(rows: readonly PlaceBotRow[], query: string): PlaceBotRow[] {

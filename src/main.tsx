@@ -71,8 +71,7 @@ async function chooseRoot(): Promise<React.ReactNode> {
   }
   const session = await readSessionState();
   if (session.kind === "unauthenticated") {
-    await pageLanguage;
-    if (session.error === TEAM_LEFT_REFUSAL) {
+    if (session.errorKey === "serverError.auth.teamLeft" || session.error === TEAM_LEFT_REFUSAL) {
       signInGateShown("team_left");
       return framed(<TeamLeftPage team={await teamName()} />);
     }
@@ -99,7 +98,6 @@ async function chooseRoot(): Promise<React.ReactNode> {
   }
   if (location.pathname === "/local-app") {
     const { LocalAppWindow } = await import("./local-app-window");
-    await pageLanguage;
     return <LocalAppWindow id={new URLSearchParams(location.search).get("id") ?? ""} />;
   }
   const { default: App } = await (appPage ?? loadApp());

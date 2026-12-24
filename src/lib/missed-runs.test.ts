@@ -6,10 +6,10 @@ import { MISSED_RUNS_MIN_DOWN_MS, MISSED_RUNS_WINDOW_MS, missedRunsCount, needsT
 
 const NOW = Date.UTC(2026, 11, 14, 12), HOUR = 3_600_000, DAY = 24 * HOUR;
 const OFF = "routines.server.part.computerOff";
-const routine = (id: string, extra: Partial<Routine> = {}): Pick<Routine, "id" | "computer" | "target" | "runOn"> => ({ id, target: "bot", runOn: "maus", ...extra });
+const routine = (id: string, extra: Partial<Routine> = {}): Pick<Routine, "id" | "computer" | "target" | "runOn"> => ({ id, target: "bot", runOn: "delio", ...extra });
 /** A missed row closed at `finishedAt` for occurrences from `firstAt`, as server/routine-catch-up.ts writes one. */
 const missed = (extra: Partial<RoutineRun> = {}, finishedAt = NOW - DAY, firstAt = finishedAt - 3 * HOUR, count = 3): RoutineRun => ({
-  id: `run-${Math.random()}`, routineId: "r1", routineName: "Brief", target: "bot", botId: "b1", runOn: "maus", scheduledFor: firstAt, status: "missed",
+  id: `run-${Math.random()}`, routineId: "r1", routineName: "Brief", target: "bot", botId: "b1", runOn: "delio", scheduledFor: firstAt, status: "missed",
   manual: false, createdAt: finishedAt, finishedAt, errorCode: "routines.server.missedMany", errorParams: { count, why: OFF },
   skipped: { count, firstAt, lastAt: firstAt + 2 * HOUR }, ...extra,
 });
@@ -106,8 +106,8 @@ describe("missed runs the computer could not start", () => {
   });
 
   it("needsThisComputer follows the server's rule for a kept computer", () => {
-    expect(needsThisComputer({ routineId: "r1", botId: "b1", target: "bot", runOn: "maus" }, [routine("r1", { runOn: "cloud", computer: "local" })], [])).toBe(false);
-    expect(needsThisComputer({ routineId: "r1", botId: "b1", target: "bot", runOn: "maus" }, [routine("r1", { computer: "local" })], [])).toBe(true);
+    expect(needsThisComputer({ routineId: "r1", botId: "b1", target: "bot", runOn: "delio" }, [routine("r1", { runOn: "cloud", computer: "local" })], [])).toBe(false);
+    expect(needsThisComputer({ routineId: "r1", botId: "b1", target: "bot", runOn: "delio" }, [routine("r1", { computer: "local" })], [])).toBe(true);
   });
 
   it("reports what happened to the line", () => {

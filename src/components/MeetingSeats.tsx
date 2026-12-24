@@ -1,11 +1,11 @@
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import type { MausState } from "@/lib/mascot";
+import type { DelioState } from "@/lib/mascot";
 import { seatState, type MeetingNow, type SeatState } from "@/lib/meeting-seats";
 import type { Bot } from "@/state/store";
 import { BotAvatar } from "./Avatar";
 
-export const seatFace: Record<SeatState, MausState> = {
+export const seatFace: Record<SeatState, DelioState> = {
   speaking: "sending",
   asking: "thinking",
   working: "working",

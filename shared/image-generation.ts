@@ -1,5 +1,5 @@
 export type AvatarImageProvider = "openai" | "xai" | "custom";
-export const IMAGE_PROVIDERS = ["openai", "xai", "gemini", "openrouter", "higgsfield", "fal", "custom"] as const;
+export const IMAGE_PROVIDERS = ["openai", "xai", "gemini", "openrouter", "modelgo", "higgsfield", "fal", "custom"] as const;
 export type ImageProvider = (typeof IMAGE_PROVIDERS)[number];
 
 export const IMAGE_MAX_PER_TURN_DEFAULT = 4;
@@ -12,7 +12,7 @@ export function supportsImageComplexity(slot: { provider: ImageProvider; model: 
 }
 
 export const IMAGE_DEFAULT_MODELS: Record<ImageProvider, string> = {
-  openai: "gpt-image-2", xai: "grok-imagine-image-2.0", gemini: "gemini-2.5-flash-image", openrouter: "google/gemini-2.5-flash-image", higgsfield: "nano_banana_pro", fal: "auto", custom: "",
+  openai: "gpt-image-2.6-flare", xai: "grok-imagine-image-2.0", gemini: "gemini-2.5-flash-image", openrouter: "google/gemini-2.5-flash-image", modelgo: "gpt-image-2", higgsfield: "nano_banana_pro", fal: "auto", custom: "",
 };
 
 /** OpenAI shut these down: `gpt-image-1` on 2026-10-23, `gpt-image-1-mini` on 2026-12-01. A saved id is treated as unset. */
@@ -53,6 +53,7 @@ export const IMAGE_MODEL_CHOICES: Record<ImageProvider, readonly ImageModelChoic
     { id: "x-ai/grok-imagine-image-2.0", name: "xAI: Grok Imagine Image 2.0" },
     { id: "qwen/qwen-image-3", name: "Qwen: Qwen Image 3" },
   ],
+  modelgo: [{ id: "gpt-image-2", name: "GPT Image 2" }],
   fal: [
     { id: "auto", name: "Auto" },
     { id: "fal-ai/flux/schnell", name: "FLUX.1 [schnell]" },

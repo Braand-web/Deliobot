@@ -9,13 +9,13 @@ const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function harness() {
-  const dir = mkdtempSync(join(tmpdir(), "omb-push-line-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-push-line-"));
   dirs.push(dir);
   const file = join(dir, "routines.json");
   const open = () => new RoutineManager({ file, botState: () => "ready", createTask: () => ({ threadId: "thread-1" }), startTurn: async () => {} });
   return { file, open, manager: open() };
 }
-const brief: RoutineInput = { name: "Brief", prompt: "Write my brief.", botId: "maus-1", schedule: { type: "daily", time: "09:00", weekdays: [1] } };
+const brief: RoutineInput = { name: "Brief", prompt: "Write my brief.", botId: "delio-1", schedule: { type: "daily", time: "09:00", weekdays: [1] } };
 
 it("keeps the line through a restart and an update that does not name it, and an empty one removes it", () => {
   const h = harness();

@@ -7,7 +7,7 @@ import {
   sidebarAttentionLabel,
   type SidebarSectionAttention,
 } from "@/lib/sidebar-attention";
-import type { MausColor } from "@/lib/mascot";
+import type { DelioColor } from "@/lib/mascot";
 import type { SectionNaming } from "./SidebarBotDrag";
 import { DepartmentColorDot } from "./SidebarTeamColor";
 
@@ -61,7 +61,7 @@ export function SidebarSectionHeader({
   dropInto?: boolean;
   department?: boolean;
   /** The department's own colour, a solid dot before its name; none leaves the heading as it was. */
-  color?: MausColor;
+  color?: DelioColor;
 }) {
   const reorderable = canReorder && !naming;
   const Mark = collapsed ? Folder : FolderOpen;

@@ -14,7 +14,7 @@ export const MIN_MAX_TURN_TOOL_CALLS = 10;
 export const MAX_MAX_TURN_TOOL_CALLS = 1000;
 
 /** `attachmentsMaxBytes`: the ceiling of the attachments store (server/attachments.ts), set in Settings → Data → Storage.
- * Absent keeps the built-in default; OMB_ATTACHMENTS_MAX_BYTES in the environment still wins over it. */
+ * Absent keeps the built-in default; ODB_ATTACHMENTS_MAX_BYTES in the environment still wins over it. */
 export const MIN_ATTACHMENTS_MAX_BYTES = 256 * 1024 * 1024;
 export const MAX_ATTACHMENTS_MAX_BYTES = 1024 * 1024 * 1024 * 1024;
 

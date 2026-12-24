@@ -217,7 +217,7 @@ export async function openLocalVmViewer(title: string): Promise<void> {
   const response = await serverFetch(...computerInventoryRequest("status"));
   const url = response.ok ? readyLocalVmViewerUrl(await response.json().catch(() => null)) : null;
   if (!url) return;
-  const viewer = window.ogb?.desktopViewer;
+  const viewer = window.odb?.desktopViewer;
   if (viewer) await viewer.open(url, title, "local-vm");
   else window.open(url, "_blank", "noopener,noreferrer");
 }

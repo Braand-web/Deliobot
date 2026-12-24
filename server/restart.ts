@@ -46,5 +46,5 @@ export function restartPolicy(now: () => number = Date.now) {
 
 /** What a launcher says before starting the server again. */
 export const restartLine = (code: number | null, delayMs: number): string => code === RESTART_EXIT_CODE
-  ? "OpenDeliobot is starting again to finish installing a copy from the desktop app…"
-  : `OpenDeliobot stopped unexpectedly (${code ?? "killed"}); starting it again in ${Math.round(delayMs / 1000)} s…`;
+  ? "Deliobot is starting again to finish installing a copy from the desktop app…"
+  : `Deliobot stopped unexpectedly (${code ?? "killed"}); starting it again in ${Math.round(delayMs / 1000)} s…`;

@@ -23,7 +23,7 @@ async function harness() {
     exportRoots: () => [dir], signal: new AbortController().signal, assertActive: () => {},
   };
   const call = (name: string, args: Record<string, unknown>) => dataRpc({ method: "tools/call", params: { name, arguments: args } }, deps);
-  const rows = async (name: string) => (await database.run(`SELECT * FROM omb_results.${quoteIdentifier(name)}`, { connection: "panel" })).rows;
+  const rows = async (name: string) => (await database.run(`SELECT * FROM odb_results.${quoteIdentifier(name)}`, { connection: "panel" })).rows;
   return { call, database, sheet, rows };
 }
 
@@ -84,7 +84,7 @@ describe("explicit data_sql result names", () => {
       expect(await call("data_sql", { sql: "SELECT 22 AS value", name })).not.toHaveProperty("isError");
       expect(await rows(name)).toEqual([[22]]);
     }
-    expect(await call("data_sql", { sql: "SELECT 1" })).toMatchObject({ structuredContent: { table: "omb_results.q_1" } });
+    expect(await call("data_sql", { sql: "SELECT 1" })).toMatchObject({ structuredContent: { table: "odb_results.q_1" } });
   });
 });
 

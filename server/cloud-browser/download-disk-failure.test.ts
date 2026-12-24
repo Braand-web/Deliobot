@@ -15,9 +15,9 @@ let cloud: ReturnType<typeof createCloudBrowser> | undefined;
 
 beforeEach(async () => {
   fake = await startFakeComputer();
-  vi.stubEnv("OMB_CLOUD_BOAT_URL", `${fake.base}/api/v1`);
-  vi.stubEnv("OMB_CLOUD_BOAT_TOKEN", RELAY_KEY);
-  vi.stubEnv("OMB_CLOUD_BROWSER", undefined);
+  vi.stubEnv("ODB_CLOUD_BOAT_URL", `${fake.base}/api/v1`);
+  vi.stubEnv("ODB_CLOUD_BOAT_TOKEN", RELAY_KEY);
+  vi.stubEnv("ODB_CLOUD_BROWSER", undefined);
   dir = mkdtempSync(join(tmpdir(), "omb-browser-disk-"));
 });
 afterEach(async () => {

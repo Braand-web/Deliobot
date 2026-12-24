@@ -268,7 +268,7 @@ describe("as a first run lands in the chat", () => {
     vi.useFakeTimers();
     await show();
     expect(lines()).toHaveLength(4);
-    stageIntro("maus");
+    stageIntro("delio");
     await show();
     expect(lines(), "nothing vanishes to arrive again").toHaveLength(4);
     expect(f.followups).toEqual([{ threadId: "t", ai: "own", apps: [] }]);
@@ -281,7 +281,7 @@ describe("as a first run lands in the chat", () => {
     document.body.append(cover);
     await show();
     cover.remove();
-    stageIntro("maus");
+    stageIntro("delio");
     await show();
     expect(lines()).toEqual([]);
     await tick(INTRO_TIMING.first);

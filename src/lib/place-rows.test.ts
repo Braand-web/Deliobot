@@ -100,7 +100,7 @@ describe("what a row of the other place does", () => {
 
   it("a bot on a server of the person's own opens in this window by its server's key, and on the server's own page when it can't", async () => {
     const open = vi.fn(async () => true), openInPlace = vi.fn(async () => ({ ok: false }));
-    window.ogb = { placesTogether: { open, openInPlace } } as never;
+    window.odb = { placesTogether: { open, openInPlace } } as never;
     const rack: Place = { key: "s0123abcd", kind: "own-server", label: "Basement server" };
     const bot = placedBot({ ...row("cloud", "render"), home: "s0123abcd" } as never, "ready", rack);
     const store = vi.fn();

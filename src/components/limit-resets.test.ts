@@ -505,10 +505,10 @@ describe("the calendar", () => {
     expect(onOpenPending).toHaveBeenCalledWith(item);
     const cell = pill.closest('[role="gridcell"]')!;
     const over = new MouseEvent("dragover", { bubbles: true, cancelable: true, clientY: 100 });
-    Object.defineProperty(over, "dataTransfer", { value: { types: ["application/x-openmaus-bot"] } });
+    Object.defineProperty(over, "dataTransfer", { value: { types: ["application/x-opendelio-bot"] } });
     pill.dispatchEvent(over);
     await vi.waitFor(() => expect(cell.className).toContain("[&_[data-calendar-pending]]:pointer-events-none"));
-    drop(reset, "application/x-openmaus-bot", "scout");
+    drop(reset, "application/x-opendelio-bot", "scout");
     expect(onDropOnReset).toHaveBeenCalledWith({ botId: "scout" }, marker);
     expect(cell.className).not.toContain("[&_[data-calendar-pending]]:pointer-events-none");
   });

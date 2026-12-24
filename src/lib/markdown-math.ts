@@ -7,7 +7,7 @@ const CURRENCY_DOLLAR = /(?<![$\p{L}\p{N}])(?:R|US|AU|A|CA|C|NZ|HK|SG|S|MX|NT|BZ
 export function escapeLiteralDollars(text: string): string {
   const display: string[] = [];
   const hidden = text
-    .replace(/\$\$[\s\S]*?\$\$/g, (math) => `\u0000OMB_MATH_${display.push(math) - 1}\u0000`)
+    .replace(/\$\$[\s\S]*?\$\$/g, (math) => `\u0000ODB_MATH_${display.push(math) - 1}\u0000`)
     .replace(CURRENCY_DOLLAR, (sign) => `${sign.slice(0, -1)}\\$`);
   const literal = new Set<number>();
   const singles: number[] = [];
@@ -30,7 +30,7 @@ export function escapeLiteralDollars(text: string): string {
   let escaped = "";
   for (let i = 0; i < hidden.length; i++) escaped += literal.has(i) ? "\\$" : hidden[i];
   display.forEach((math, index) => {
-    escaped = escaped.split(`\u0000OMB_MATH_${index}\u0000`).join(math);
+    escaped = escaped.split(`\u0000ODB_MATH_${index}\u0000`).join(math);
   });
   return escaped;
 }

@@ -30,7 +30,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   asked = [];
   state = { available: true, inUse: null, models: IDS.map((id) => model(id)) };
-  vi.stubGlobal("ogb", {
+  vi.stubGlobal("odb", {
     pointAndAsk: {
       state: async () => ({ available: true, enabled: false, accessibility: true }), set: async () => ({}),
       voice: async (action: string, id?: string | null) => { asked.push([action, id]); return state; },

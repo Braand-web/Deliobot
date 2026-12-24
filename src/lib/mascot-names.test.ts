@@ -14,7 +14,7 @@ afterEach(() => {
 describe("mascot names", () => {
   const keys = [
     ...BOT_BODY_IDS.filter((id) => !isWinkfoldBody(id)).map((id) => `mascot.body.${id}`),
-    ...MAUS_COLOR_NAMES.map((color) => `mascot.color.${color}`),
+    ...DELIO_COLOR_NAMES.map((color) => `mascot.color.${color}`),
     ...PICKABLE_STATES.map((state) => `mascot.expression.${state}`),
   ];
 

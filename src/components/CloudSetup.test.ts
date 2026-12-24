@@ -310,7 +310,7 @@ it("keeps Connect your AI to do while a bot's AI is signed out on the Cloud, nam
   const claude = { instanceId: "claude", driverKind: "claudeAgent", displayName: "Claude", snapshot: { state: "available", authenticated: false }, install: { signInCommand: "claude /login" } };
   const trial = { instanceId: "trial-credit", driverKind: "openai-compat", displayName: "Trial credit · Claude", snapshot: { state: "available", authenticated: true } };
   f.state.instances = [trial, claude];
-  f.state.bots = [{ id: "b1", threadId: "t1", name: "Maus", modelSelection: { instanceId: "claude", model: "sonnet" } }];
+  f.state.bots = [{ id: "b1", threadId: "t1", name: "Delio", modelSelection: { instanceId: "claude", model: "sonnet" } }];
   f.state.activeView = "settings";
   f.state.config.onboarding = { ...EMPTY_ONBOARDING, hintsSeen: [CLOUD_WELCOME_DONE], firstTurnAt: "2026-10-01T08:00:00.000Z" };
   expect(statuses().engine).toBe("todo");
@@ -330,7 +330,7 @@ it("names a Team Cloud by its own name in the hint", () => {
   const trial = { instanceId: "trial-credit", driverKind: "openai-compat", displayName: "Trial credit · Claude", snapshot: { state: "available", authenticated: true } };
   viewer = { ...owner, teamRole: "owner", teamName: "Northwind" };
   f.state.instances = [trial, claude];
-  f.state.bots = [{ id: "b1", threadId: "t1", name: "Maus", modelSelection: { instanceId: "claude", model: "sonnet" } }];
+  f.state.bots = [{ id: "b1", threadId: "t1", name: "Delio", modelSelection: { instanceId: "claude", model: "sonnet" } }];
   f.state.activeView = "settings";
   f.state.config.onboarding = { ...EMPTY_ONBOARDING, hintsSeen: [CLOUD_WELCOME_DONE], firstTurnAt: "2026-10-01T08:00:00.000Z" };
   const { html } = render();
@@ -344,7 +344,7 @@ it("does not say the Cloud is ready again when a Cloud set up before only had an
   f.state.config.onboarding = { ...EMPTY_ONBOARDING, hintsSeen: [CLOUD_INTENT_ASKED], firstTurnAt: "2026-09-30T08:00:00.000Z" };
   const trial = { instanceId: "trial-credit", driverKind: "openai-compat", displayName: "Trial credit · Claude", snapshot: { state: "available", authenticated: true } };
   f.state.instances = [trial, claude];
-  f.state.bots = [{ id: "b1", threadId: "t1", name: "Maus", modelSelection: { instanceId: "claude", model: "sonnet" } }];
+  f.state.bots = [{ id: "b1", threadId: "t1", name: "Delio", modelSelection: { instanceId: "claude", model: "sonnet" } }];
   // An earlier test here gave the first job, so its routine is made too: the rest of setup is done.
   f.state.routines = [{ id: "r1", botId: "b1", name: "Morning", createdAt: Date.now() + 86_400_000, nextRunAt: null }];
   await mount();

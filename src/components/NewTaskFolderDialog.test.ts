@@ -35,7 +35,7 @@ beforeEach(() => {
 afterEach(() => {
   flushSync(() => root.unmount());
   host.remove();
-  delete (window as { ogb?: unknown }).ogb;
+  delete (window as { odb?: unknown }).odb;
 });
 
 describe("new thread working folder", () => {
@@ -81,7 +81,7 @@ describe("new thread working folder", () => {
 
   it("hides the folder picker without a desktop bridge or on a remote client", () => {
     expect(picker()).toBeNull();
-    (window as { ogb?: unknown }).ogb = { pickFolder: vi.fn(), remoteClient: { active: true } };
+    (window as { odb?: unknown }).odb = { pickFolder: vi.fn(), remoteClient: { active: true } };
     flushSync(() => root.render(createElement(NewTaskFolderDialog, { bot, onClose })));
     expect(picker()).toBeNull();
   });
@@ -90,7 +90,7 @@ describe("new thread working folder", () => {
     const pickFolder = vi.fn<(_?: string) => Promise<string | null>>()
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce("/projects/picked");
-    (window as { ogb?: unknown }).ogb = { pickFolder };
+    (window as { odb?: unknown }).odb = { pickFolder };
     flushSync(() => root.render(createElement(NewTaskFolderDialog, { bot, onClose })));
     expect(picker()).not.toBeNull();
 

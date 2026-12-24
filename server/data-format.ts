@@ -101,7 +101,7 @@ export function stampDataFormat(
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     if (format.writes > 1) {
-      throw new DataFormatError(`OpenDeliobot startup failed: could not write data format ${format.writes} to ${file} (${detail}). Fix the marker write error, then restart.`);
+      throw new DataFormatError(`Deliobot startup failed: could not write data format ${format.writes} to ${file} (${detail}). Fix the marker write error, then restart.`);
     }
     console.warn(`[data-format] could not write ${file} (${detail}); starting without it.`);
   }

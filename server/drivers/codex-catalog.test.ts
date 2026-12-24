@@ -86,7 +86,7 @@ describe("codexModelsCompatible", () => {
     expect(codexModelsCompatible("gw::model-a", "gw::model-b")).toBe(false);
     expect(codexModelsCompatible("gw::model-a", "gw::model-a+priority")).toBe(false);
     expect(codexModelsCompatible("gw1::model-a", "gw2::model-a")).toBe(false);
-    expect(codexModelsCompatible("vendor/model", "vendor/model+preview", { routedProvider: "openmaus_endpoint" })).toBe(false);
+    expect(codexModelsCompatible("vendor/model", "vendor/model+preview", { routedProvider: "opendelio_endpoint" })).toBe(false);
     expect(codexModelsCompatible("gpt-5.5", "gpt-5.5+priority", { plan: true })).toBe(false);
   });
 

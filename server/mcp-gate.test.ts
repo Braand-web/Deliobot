@@ -81,7 +81,7 @@ const { readFileSync } = require("node:fs");
 const catalog = JSON.parse(readFileSync(process.env.SCRIPT, "utf8"));
 createInterface({ input: process.stdin }).on("line", (line) => {
   const msg = JSON.parse(line);
-  const result = msg.method === "tools/list" ? catalog : { limit: process.env.OMB_TOOL_LIMIT ?? null };
+  const result = msg.method === "tools/list" ? catalog : { limit: process.env.ODB_TOOL_LIMIT ?? null };
   process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result }) + "\\n");
 });
 `;
@@ -160,7 +160,7 @@ describe("mcp-gate", () => {
 
     it("lists only the search when the turn's menu left the server out, and runs a found tool under its own name and selection", async () => {
       const record = join(scratch, "records", "shop.json");
-      start({ text: "done" }, { OMB_GATE_BUDGET: "0", OMB_GATE_SEARCH: "always", OMB_GATE_RECORD: record, OMB_GATE_TOOL_SCOPE: JSON.stringify({ allow: ["mcp:shop:read"] }) }, SCOPED_UPSTREAM);
+      start({ text: "done" }, { ODB_GATE_BUDGET: "0", ODB_GATE_SEARCH: "always", ODB_GATE_RECORD: record, ODB_GATE_TOOL_SCOPE: JSON.stringify({ allow: ["mcp:shop:read"] }) }, SCOPED_UPSTREAM);
       expect(await listed()).toEqual(["search_tools", "describe_tool", "call_tool"]);
       expect(JSON.parse(readFileSync(record, "utf8")).tools.map((tool: { name: string }) => tool.name)).toEqual(["read"]);
       const found = JSON.parse((await run(2, "search_tools", { query: "read" })).result.content[0].text);
@@ -171,7 +171,7 @@ describe("mcp-gate", () => {
     });
 
     it("lists a small server whole when nothing asks it to search, and still answers call_tool", async () => {
-      start({ text: "done" }, { OMB_GATE_BUDGET: "0", OMB_GATE_SEARCH: "auto" }, SCOPED_UPSTREAM);
+      start({ text: "done" }, { ODB_GATE_BUDGET: "0", ODB_GATE_SEARCH: "auto" }, SCOPED_UPSTREAM);
       expect(await listed()).toEqual(["read", "write"]);
       expect(await run(2, "call_tool", { name: "write", arguments: {} })).toMatchObject({ id: 2, result: { content: [{ text: "done" }] } });
     });
@@ -334,7 +334,7 @@ describe("mcp-gate", () => {
       { name: "read", inputSchema: { type: "object" } },
       { name: "write", inputSchema: { type: "object" } },
       { name: "erase", inputSchema: { type: "object" } },
-    ] }, { OMB_TOOL_LIMIT: "1" }, LIMIT_UPSTREAM);
+    ] }, { ODB_TOOL_LIMIT: "1" }, LIMIT_UPSTREAM);
     send({ jsonrpc: "2.0", id: 7, method: "tools/list", params: {} });
     const listed = JSON.parse(await nextLine()) as { result: { tools: Array<{ name: string }> } };
     expect(listed.result.tools.map((tool) => tool.name)).toEqual(["read"]);
@@ -343,7 +343,7 @@ describe("mcp-gate", () => {
   });
 
   it("keeps a tool count limit configured on the upstream descriptor", async () => {
-    start({ tools: [] }, {}, LIMIT_UPSTREAM, [], { OMB_TOOL_LIMIT: "2" });
+    start({ tools: [] }, {}, LIMIT_UPSTREAM, [], { ODB_TOOL_LIMIT: "2" });
     send({ jsonrpc: "2.0", id: 9, method: "peek" });
     expect(JSON.parse(await nextLine()).result).toEqual({ limit: "2" });
   });
@@ -353,7 +353,7 @@ describe("mcp-gate", () => {
       { name: "read", inputSchema: { type: "object" } },
       { name: "write", inputSchema: { type: "object" } },
       { name: "erase", inputSchema: { type: "object" } },
-    ] }, { OMB_TOOL_LIMIT: "3" }, LIMIT_UPSTREAM, [], { OMB_TOOL_LIMIT: "1" });
+    ] }, { ODB_TOOL_LIMIT: "3" }, LIMIT_UPSTREAM, [], { ODB_TOOL_LIMIT: "1" });
     send({ jsonrpc: "2.0", id: 10, method: "tools/list" });
     const listed = JSON.parse(await nextLine()) as { result: { tools: Array<{ name: string }> } };
     expect(listed.result.tools.map((tool) => tool.name)).toEqual(["read"]);
@@ -366,7 +366,7 @@ describe("mcp-gate", () => {
       { name: "read", inputSchema: { type: "object" } },
       { name: "write", inputSchema: { type: "object" } },
       { name: "erase", inputSchema: { type: "object" } },
-    ] }, { OMB_TOOL_LIMIT: "2", OMB_GATE_TOOL_SCOPE: JSON.stringify({ allow: ["mcp:shop:read", "mcp:shop:erase"] }) }, LIMIT_UPSTREAM);
+    ] }, { ODB_TOOL_LIMIT: "2", ODB_GATE_TOOL_SCOPE: JSON.stringify({ allow: ["mcp:shop:read", "mcp:shop:erase"] }) }, LIMIT_UPSTREAM);
     send({ jsonrpc: "2.0", id: 12, method: "tools/list" });
     const listed = JSON.parse(await nextLine()) as { result: { tools: Array<{ name: string }> } };
     expect(listed.result.tools.map((tool) => tool.name)).toEqual(["read", "query_result"]);
@@ -492,8 +492,8 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   };
 
   it("keeps call_tool with query_result under a tool count cap in directory mode", async () => {
-    const scope = { OMB_GATE_TOOL_SCOPE: JSON.stringify({ allow: ["mcp:shop:read"] }), OMB_GATE_BUDGET: "600" };
-    start({}, { ...scope, OMB_GATE_DIRECTORY: "1", OMB_TOOL_LIMIT: "3" }, DIRECTORY_UPSTREAM);
+    const scope = { ODB_GATE_TOOL_SCOPE: JSON.stringify({ allow: ["mcp:shop:read"] }), ODB_GATE_BUDGET: "600" };
+    start({}, { ...scope, ODB_GATE_DIRECTORY: "1", ODB_TOOL_LIMIT: "3" }, DIRECTORY_UPSTREAM);
     send({ jsonrpc: "2.0", id: 1, method: "tools/list" });
     expect(JSON.parse(await nextLine()).result.tools.map((tool: { name: string }) => tool.name)).toEqual(["search_tools", "call_tool", "query_result"]);
   });

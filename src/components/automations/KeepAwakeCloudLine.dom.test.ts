@@ -31,10 +31,10 @@ const { KeepAwakeCloudLine, MissedRunsLine, resetMissedRunsLineForTest } = await
 const HOUR = 3_600_000;
 const missed = (count: number): RoutineRun => {
   const finishedAt = Date.now() - HOUR, firstAt = finishedAt - 5 * HOUR;
-  return { id: `m${count}`, routineId: "r1", routineName: "Brief", target: "bot", botId: "b1", runOn: "maus", scheduledFor: firstAt, status: "missed", manual: false,
+  return { id: `m${count}`, routineId: "r1", routineName: "Brief", target: "bot", botId: "b1", runOn: "delio", scheduledFor: firstAt, status: "missed", manual: false,
     createdAt: finishedAt, finishedAt, errorParams: { count, why: "routines.server.part.computerOff" }, skipped: { count, firstAt, lastAt: finishedAt - HOUR } };
 };
-const ROUTINES = [{ id: "r1", target: "bot" as const, runOn: "maus" as const }] as never[];
+const ROUTINES = [{ id: "r1", target: "bot" as const, runOn: "delio" as const }] as never[];
 const BOTS = [{ id: "b1" }];
 const PLAN = { status: "connected", account: { id: "a", email: "person@example.test" }, entitlement: { plan: "pro", tier: "pro", status: "active", expiresAt: Date.now() + 30 * 24 * HOUR, version: 2 } };
 
@@ -43,7 +43,7 @@ const wakeLine = () => document.body.querySelector<HTMLElement>("[data-keep-awak
 const missedLine = () => document.body.querySelector<HTMLElement>("[data-missed-runs-line]");
 const flush = async () => { for (let i = 0; i < 4; i++) await act(async () => { await Promise.resolve(); }); };
 async function render({ runs = [] as RoutineRun[], config = {} as Record<string, unknown>, sold = true } = {}) {
-  (window as unknown as { ogb: unknown }).ogb = {
+  (window as unknown as { odb: unknown }).odb = {
     remoteClient: { active: false }, cloudAccount: {},
     desktopNotices: { state: async () => ({ seen: [], cloud: sold }) },
   };
@@ -67,7 +67,7 @@ beforeEach(() => {
   localStorage.clear();
   vi.mocked(track).mockClear();
 });
-afterEach(() => { act(() => root.unmount()); host.remove(); delete (window as unknown as { ogb?: unknown }).ogb; });
+afterEach(() => { act(() => root.unmount()); host.remove(); delete (window as unknown as { odb?: unknown }).odb; });
 
 describe("the Cloud line beside the keep-awake switch", () => {
   it("someone with no Cloud: one sentence and Add a Cloud, which opens Add a Cloud from Automations", async () => {

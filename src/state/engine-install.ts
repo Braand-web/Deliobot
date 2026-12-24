@@ -29,7 +29,7 @@ function hostPlatform(): Platform {
 /** The person's own terminal, on the computer running this UI — not a remote session or a Cloud home. */
 function localInstallTerminal(): boolean {
   if (typeof window === "undefined") return false;
-  return Boolean(window.ogb?.openInstallTerminal) && window.ogb?.remoteClient?.active !== true;
+  return Boolean(window.odb?.openInstallTerminal) && window.odb?.remoteClient?.active !== true;
 }
 
 /** Installer one-liner for the shell the person will paste into when that is the same OS as the server. */

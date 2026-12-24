@@ -22,7 +22,7 @@ it("recalls from a local bank without sending a credential", async () => {
   });
   await new Promise<void>(resolve => stub.listen(0, "127.0.0.1", resolve));
   try {
-    const fixture = await launchVerificationServer({ ...process.env, OMB_HINDSIGHT_LOCAL_URL: `http://127.0.0.1:${(stub.address() as AddressInfo).port}` });
+    const fixture = await launchVerificationServer({ ...process.env, ODB_HINDSIGHT_LOCAL_URL: `http://127.0.0.1:${(stub.address() as AddressInfo).port}` });
     try {
       const api = async (path: string, method: string, payload: unknown) => {
         const response = await fetch(fixture.info.url + path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
@@ -143,7 +143,7 @@ it("turned on with a checked key, Hindsight's memories reach a 1:1 turn, the exc
     rmSync(fixture.fixtureDumpPath, { force: true });
     const routineCallsBefore = calls.length, routinePromptsBefore = sent().length;
     const routineText = "Post the scheduled launch checklist for the room";
-    const { body: { routine } } = await api("/api/routines", "POST", { name: "Room checklist", prompt: routineText, target: "room-message", groupId: group.id, botId: bot.id, runOn: "maus", schedule: { type: "once", at: Date.now() + 3_600_000 } }) as { body: { routine: { id: string } } };
+    const { body: { routine } } = await api("/api/routines", "POST", { name: "Room checklist", prompt: routineText, target: "room-message", groupId: group.id, botId: bot.id, runOn: "delio", schedule: { type: "once", at: Date.now() + 3_600_000 } }) as { body: { routine: { id: string } } };
     const { body: { run } } = await api(`/api/routines/${routine.id}/run`, "POST") as { body: { run: { id: string } } };
     const finished = () => ((api("/api/routines") as Promise<{ body: { runs: Array<{ id: string; status: string; threadId?: string }> } }>).then(({ body }) => body.runs.find((candidate) => candidate.id === run.id)));
     await expect.poll(async () => (await finished())?.status, { timeout: 60_000 }).toBe("completed");
@@ -156,7 +156,7 @@ it("turned on with a checked key, Hindsight's memories reach a 1:1 turn, the exc
     // A scheduled room goal is unattended too: its steps never recall, though a person's later reply does.
     rmSync(fixture.fixtureDumpPath, { force: true });
     const goalCallsBefore = calls.length;
-    const { body: { routine: goalRoutine } } = await api("/api/routines", "POST", { name: "Room goal", prompt: "Draft the launch plan for the room", target: "room-goal", groupId: group.id, botId: bot.id, runOn: "maus", schedule: { type: "once", at: Date.now() + 3_600_000 }, durationMinutes: 30 }) as { body: { routine: { id: string } } };
+    const { body: { routine: goalRoutine } } = await api("/api/routines", "POST", { name: "Room goal", prompt: "Draft the launch plan for the room", target: "room-goal", groupId: group.id, botId: bot.id, runOn: "delio", schedule: { type: "once", at: Date.now() + 3_600_000 }, durationMinutes: 30 }) as { body: { routine: { id: string } } };
     const { body: { run: goalRun } } = await api(`/api/routines/${goalRoutine.id}/run`, "POST") as { body: { run: { id: string } } };
     const goalStatus = () => ((api("/api/routines") as Promise<{ body: { runs: Array<{ id: string; status: string }> } }>).then(({ body }) => body.runs.find((candidate) => candidate.id === goalRun.id)?.status));
     await expect.poll(async () => await goalStatus(), { timeout: 90_000 }).not.toMatch(/^(running|queued|waiting)$/);

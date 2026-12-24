@@ -177,7 +177,7 @@ export function buildJobStatusFromRow(
     return {
       state: "ready",
       id: row.id,
-      filename: `OpenDelio-${row.created_at_iso.slice(0, 10)}.ombbackup`,
+      filename: `Deliobot-${row.created_at_iso.slice(0, 10)}.ombbackup`,
       expiresInMs: row.expires_at - now,
       ...(summary ? { summary } : {}),
       archiveFormat: 2,

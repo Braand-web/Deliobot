@@ -20,7 +20,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   current = { available: true, enabled: true, accessibility: true };
   bridge = { state: vi.fn(async () => current), set: vi.fn(async (enabled: boolean) => (current = { ...current, enabled })) };
-  (window as unknown as { ogb: unknown }).ogb = { pointAndAsk: bridge };
+  (window as unknown as { odb: unknown }).odb = { pointAndAsk: bridge };
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -28,17 +28,17 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => { root.unmount(); });
   host.remove();
-  delete (window as unknown as { ogb?: unknown }).ogb;
+  delete (window as unknown as { odb?: unknown }).odb;
   vi.unstubAllGlobals();
 });
 
 describe("PointAndAskRow", () => {
   it("is not shown without the bridge (not a Mac, not this computer's page) or where it is unavailable", async () => {
-    (window as unknown as { ogb: unknown }).ogb = {};
+    (window as unknown as { odb: unknown }).odb = {};
     await show();
     expect(host.textContent).toBe("");
     current = { ...current, available: false };
-    (window as unknown as { ogb: unknown }).ogb = { pointAndAsk: bridge };
+    (window as unknown as { odb: unknown }).odb = { pointAndAsk: bridge };
     await act(async () => { root.unmount(); });
     root = createRoot(host);
     await show();

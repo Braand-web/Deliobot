@@ -266,6 +266,15 @@ describe("call speech-end note", () => {
     expect(note).not.toBe(t("composer.dictation.failed"));
   });
 
+  it("points a Windows computer with no recognizer a call can use to the Fish Audio key's row, not to the microphone", () => {
+    expect(callSpeechEndNote("speech-unavailable")).toBe("call.turns.recognizerMissing");
+    expect(t("call.turns.recognizerMissing")).toContain("Settings → AI → Other services");
+    for (const reason of ["speech-language-missing", "speech-unavailable"]) expect(callSpeechEndFix(reason), reason).toBe("fishAudio");
+    for (const reason of ["helper-start-failed", "helper-exited", "speech-not-authorized", undefined]) expect(callSpeechEndFix(reason), reason).toBeNull();
+    expect(listenKeyId("fish")).toBe("fishAudio");
+    expect(listenKeyId("deepseek")).toBe("deepseek");
+  });
+
   it("keeps the other helper reasons' notes", () => {
     expect(callSpeechEndNote("helper-build-failed")).toBe("call.turns.helperBuildFailed");
     expect(callSpeechEndNote("dictation-disabled")).toBe("composer.dictation.disabled");

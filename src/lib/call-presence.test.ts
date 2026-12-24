@@ -30,7 +30,7 @@ describe("call presence", () => {
 
   it("reports the call before an earlier sibling starts listening", async () => {
     const order: string[] = [];
-    (window as unknown as { ogb: unknown }).ogb = { callActive: (active: boolean) => { if (active) order.push("active"); } };
+    (window as unknown as { odb: unknown }).odb = { callActive: (active: boolean) => { if (active) order.push("active"); } };
     function Listener() {
       const bot = useOnCall();
       useEffect(() => { if (bot) order.push("listen"); }, [bot]);

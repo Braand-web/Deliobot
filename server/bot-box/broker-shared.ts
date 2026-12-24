@@ -2,7 +2,7 @@ import type { IncomingMessage } from "node:http";
 
 /** The header a client sends its token in at `/g/<grant>`, where the token is kept out of the address (git writes the
  * address it fetched from into its own records: merge messages, FETCH_HEAD, error text). */
-export const BROKER_TOKEN_HEADER = "x-omb-broker";
+export const BROKER_TOKEN_HEADER = "x-odb-broker";
 const CREDENTIAL_HEADERS = new Set(["authorization", "x-api-key", "x-goog-api-key", "proxy-authorization", "cookie", BROKER_TOKEN_HEADER]);
 const HOP_BY_HOP = new Set(["connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrade", "proxy-connection", "host"]);
 

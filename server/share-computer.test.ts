@@ -84,10 +84,10 @@ describe("the address a link names", () => {
   });
 
   it("takes a typed https address, or http on a private network, never this machine's own or one with more than an origin", () => {
-    expect(linkOrigin("https://maus.example.com", LISTED)).toEqual({ origin: "https://maus.example.com", lan: false });
+    expect(linkOrigin("https://delio.example.com", LISTED)).toEqual({ origin: "https://delio.example.com", lan: false });
     expect(linkOrigin("http://10.0.0.8:9000", LISTED)).toEqual({ origin: "http://10.0.0.8:9000", lan: false });
-    for (const refused of ["http://127.0.0.1:8799", "http://localhost:8799", "http://[::1]:8799", "http://maus.example.com", "https://a@maus.example.com",
-      "https://maus.example.com/pair", "https://maus.example.com/?x=1", "ftp://maus.example.com", "not an address", 42, null]) {
+    for (const refused of ["http://127.0.0.1:8799", "http://localhost:8799", "http://[::1]:8799", "http://delio.example.com", "https://a@delio.example.com",
+      "https://delio.example.com/pair", "https://delio.example.com/?x=1", "ftp://delio.example.com", "not an address", 42, null]) {
       expect(linkOrigin(refused, LISTED)).toBeNull();
     }
   });

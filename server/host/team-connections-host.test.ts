@@ -579,7 +579,7 @@ describe("a new connection is each person's own", () => {
   });
 
   it("changes nothing where nobody can connect an app of their own", async () => {
-    vi.stubEnv("OMB_COMPOSIO_BROKER", "off");
+    vi.stubEnv("ODB_COMPOSIO_BROKER", "off");
     const { host, composio } = asked();
     expect(host.ownAppsNeedKey()).toBe(true);
     expect(await host.cardRefusal(olive, ["slack"])).toBeNull();

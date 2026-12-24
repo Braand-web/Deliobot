@@ -44,11 +44,10 @@ const RELEASES = new Map<string, AgentBrowserReleaseAsset>([
     {
       // vercel-labs/agent-browser#1781 (the Windows cold-start fix) was closed unmerged, and no release through 0.45.0 notes it.
       // Retain the native-verified revision until its replacement is tested.
-      // The version the binary reports about itself (`agent-browser --version`), set when it was built upstream.
-      target: "win32-x64", version: "0.36.0-odb.5",
-      asset: "agent-browser-win32-x64-0.36.0-odb.5.exe",
-      url: "https://deliobot.fun/vendor/browser-engine-v0.36.0-odb.5/agent-browser-win32-x64-0.36.0-odb.5.exe",
-      sha256: "5e348c43883d07bbf0a1e0acebecc88cf0370fd507c5a7a2cc46109253e718e1", bytes: 13808640,
+      target: "win32-x64", version: "0.36.0-odb.1",
+      asset: "agent-browser-win32-x64-0.36.0-odb.1.exe",
+      url: "https://github.com/milind-soni/Deliobot/releases/download/browser-engine-v0.36.0-odb.1/agent-browser-win32-x64-0.36.0-odb.1.exe",
+      sha256: "33bee834f6a6072ec8688b0914726e0262874d758f69f27e8baf7eaac6b5ed15", bytes: 13806080,
     },
   ],
 ]);

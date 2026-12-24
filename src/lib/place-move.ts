@@ -55,7 +55,7 @@ export interface PlaceMoveBridge {
 }
 
 const OFF: PlaceMoveState = { on: false, places: [], moves: [] };
-const bridge = (): PlaceMoveBridge | undefined => (typeof window === "undefined" || window.ogb?.remoteClient?.active ? undefined : window.ogb?.placeMove);
+const bridge = (): PlaceMoveBridge | undefined => (typeof window === "undefined" || window.odb?.remoteClient?.active ? undefined : window.odb?.placeMove);
 
 let known: PlaceMoveState = OFF, watching = 0, stop: (() => void) | null = null, reading = false, again = false;
 const listeners = new Set<() => void>();

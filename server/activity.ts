@@ -228,7 +228,6 @@ export function describeTool(name: string, input?: unknown): { app: string | nul
 }
 
 export function describedTool(name: string, input?: unknown): Described {
-  if (name === "read_public_url" || name === "mcp__agents__read_public_url") return describedTool("WebFetch");
   if (Object.hasOwn(BUILTIN_LABELS, name)) return { app: null, label: BUILTIN_LABELS[name]![1], labelKey: BUILTIN_LABELS[name]![0] };
 
   if (name.startsWith("mcp__")) {
@@ -271,7 +270,8 @@ const OUTCOME_OF_DECISION: Record<DecisionKind, ActivityOutcome> = {
   "user-approved": "allowed",
   "review-would-approve": "allowed",
   "user-denied": "denied",
-  "user-edited": "denied",
+  // The person answered a card by editing the change it offered.
+  "user-edited": "allowed",
   // A person reverted a change that had applied on its own.
   "user-undone": "denied",
   "review-would-deny": "denied",

@@ -51,7 +51,7 @@ const GOAL_STATE: Record<GroupGoalRunStatus, ServerLineKey> = {
 export function createGoalCards(deps: GoalCardDeps) {
   const { store } = deps;
 
-  function start(threadId: string, coordinator: Pick<BotRecord, "id" | "name" | "color">, goal: string, runId: string, maxTurns = GROUP_GOAL_MAX_TURNS): LiveGoalRun {
+  function start(threadId: string, coordinator: Pick<BotRecord, "id" | "name" | "color">, goal: string, runId: string): LiveGoalRun {
     const startedAt = Date.now(), language = conversationLanguage(threadId);
     const detail = serverLine(language, "server.teammates.goalCoordinating", { bot: coordinator.name });
     const card = store.appendMessage(threadId, {
@@ -66,7 +66,7 @@ export function createGoalCards(deps: GoalCardDeps) {
         coordinatorBotId: coordinator.id,
         coordinatorName: coordinator.name,
         turnCount: 0,
-        maxTurns,
+        maxTurns: GROUP_GOAL_MAX_TURNS,
         detail,
         startedAt,
       },
@@ -78,7 +78,7 @@ export function createGoalCards(deps: GoalCardDeps) {
       coordinatorBotId: coordinator.id,
       coordinatorName: coordinator.name,
       turnCount: 0,
-      maxTurns,
+      maxTurns: GROUP_GOAL_MAX_TURNS,
       startedAt,
       finished: false,
     };

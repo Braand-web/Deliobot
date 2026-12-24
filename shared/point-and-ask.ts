@@ -32,7 +32,7 @@ export interface VoiceState {
 
 export type VoiceAction = "state" | "install" | "cancel" | "remove" | "use";
 
-/** `window.ogb.pointAndAsk` on the local page or the owner's My Cloud. Only the local page has voice controls. */
+/** `window.odb.pointAndAsk` on the local page or the owner's My Cloud. Only the local page has voice controls. */
 export interface PointAndAskBridge {
   state(): Promise<PointAndAskState>;
   set(enabled: boolean): Promise<PointAndAskState>;
@@ -87,10 +87,10 @@ export type PointCardMessage =
   /** The input closed: the next capture starts afresh. */
   | { kind: "reset"; value: undefined };
 
-/** What `window.ogb.pointCaptures` hears: a capture, its picture, or `drop` for a capture the input took after all. */
+/** What `window.odb.pointCaptures` hears: a capture, its picture, or `drop` for a capture the input took after all. */
 export type PointMainMessage = Extract<PointCardMessage, { kind: "capture" | "recording" | "picture" | "words" }> | { kind: "drop"; value: { id: number } };
 
-/** `window.ogb.pointCaptures` (local page or the owner's My Cloud): the callback hears each capture, recording and picture while
+/** `window.odb.pointCaptures` (local page or the owner's My Cloud): the callback hears each capture, recording and picture while
  * this app's window is in front, and answers true only once a single bot's message box that can be seen took a capture
  * or a recording as a chip; any other answer, or none in time, sends it to the input. */
 export type PointCapturesBridge = (callback: (message: PointMainMessage) => boolean | Promise<boolean>) => () => void;

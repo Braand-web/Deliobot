@@ -7,9 +7,9 @@ import { voiceProvider } from "./index.ts";
 
 export const TRANSCRIBE_MAX_BYTES = 12 * 1024 * 1024;
 
-/** OMB_HEAR_NO_VERBATIM=1 asks Scribe to leave out filler words, false starts and non-speech sounds (its `no_verbatim`,
+/** ODB_HEAR_NO_VERBATIM=1 asks Scribe to leave out filler words, false starts and non-speech sounds (its `no_verbatim`,
  * which scribe_v2 and later take). */
-const scribeNoVerbatim = (env: NodeJS.ProcessEnv = process.env): boolean => env.OMB_HEAR_NO_VERBATIM === "1";
+const scribeNoVerbatim = (env: NodeJS.ProcessEnv = process.env): boolean => env.ODB_HEAR_NO_VERBATIM === "1";
 
 function selection(cfg: AppConfig) {
   // Scribe when the person chose it and their own ElevenLabs key is saved; else DeepSeek voice hears with DeepSeek

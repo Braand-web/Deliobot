@@ -14,11 +14,11 @@ export function phoneIntegrationSpec(turn: PhoneTurn, deps: { mint(input: PhoneC
   const from = deps.env ?? process.env;
   const env: Record<string, string> = {
     ...deps.nodeFlags,
-    OMB_PHONE_TOKEN: token,
-    OMB_HARNESS_URL: `http://127.0.0.1:${deps.port}`,
+    ODB_PHONE_TOKEN: token,
+    ODB_HARNESS_URL: `http://127.0.0.1:${deps.port}`,
   };
-  if (from.OMB_ADB_PATH) env.OMB_ADB_PATH = from.OMB_ADB_PATH;
-  if (from.OMB_RESOURCES_PATH) env.OMB_RESOURCES_PATH = from.OMB_RESOURCES_PATH;
+  if (from.ODB_ADB_PATH) env.ODB_ADB_PATH = from.ODB_ADB_PATH;
+  if (from.ODB_RESOURCES_PATH) env.ODB_RESOURCES_PATH = from.ODB_RESOURCES_PATH;
   if (from.PH_ANDROID_SERIAL) env.PH_ANDROID_SERIAL = from.PH_ANDROID_SERIAL;
   return { command: process.execPath, args: [deps.proxyPath], env };
 }

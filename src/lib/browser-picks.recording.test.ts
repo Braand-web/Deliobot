@@ -42,7 +42,7 @@ beforeEach(async () => {
   vi.spyOn(URL, "createObjectURL").mockImplementation(() => "blob:video");
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
   document.elementFromPoint = (() => document.querySelector("[data-pick-id]")) as typeof document.elementFromPoint;
-  (window as unknown as { ogb: unknown }).ogb = { pointCaptures: ((callback) => { hear = callback; return () => { hear = null; }; }) as PointCapturesBridge };
+  (window as unknown as { odb: unknown }).odb = { pointCaptures: ((callback) => { hear = callback; return () => { hear = null; }; }) as PointCapturesBridge };
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);

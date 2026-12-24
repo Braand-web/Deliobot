@@ -247,8 +247,8 @@ describe("search", () => {
     const { fetcher, calls } = fakeFetch({ body: page(1000) }, { body: page(980) }, { body: page(960) });
     let asked = 0;
     const assertAllowed = () => { asked += 1; if (asked > 1) throw new Error("research was switched off"); };
-    const client = createXRelayClient({ url: RELAY, token: "omb_xd_test", fetcher, assertAllowed });
-    await expect(client.search({ query: "maus", sort: "latest", limit: 50 })).rejects.toThrow("research was switched off");
+    const client = createXRelayClient({ url: RELAY, token: "odb_xd_test", fetcher, assertAllowed });
+    await expect(client.search({ query: "delio", sort: "latest", limit: 50 })).rejects.toThrow("research was switched off");
     expect(calls).toHaveLength(1);
   });
 

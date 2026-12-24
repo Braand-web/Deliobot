@@ -138,7 +138,7 @@ it("honours retry_after without sending successful chunks again or splitting emo
 });
 
 it("sends a reply once as a rich message and as plain text only when Telegram refuses it", async () => {
-  const reply = "## Plan\n\n| Step | Owner |\n|---|---|\n| Ship | **Maus** |\n" + "- item\n".repeat(900);
+  const reply = "## Plan\n\n| Step | Owner |\n|---|---|\n| Ship | **Delio** |\n" + "- item\n".repeat(900);
   const first = fixture(() => ({ state: "ended", text: reply }), account());
   first.rich.mockImplementation(() => ok({ message_id: 1 }));
   first.telegram.start();

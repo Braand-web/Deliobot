@@ -34,7 +34,7 @@ beforeEach(() => {
   setLocale("en");
   rail = { places: TWO, add: { cloud: true, link: true, address: false } };
   tell = () => {};
-  Object.assign(window, { ogb: { workspaces, rail: { expand, onSkin: () => () => {}, onTabs: (callback: typeof tell) => { tell = callback; callback(ROOM); return () => {}; } } } });
+  Object.assign(window, { odb: { workspaces, rail: { expand, onSkin: () => () => {}, onTabs: (callback: typeof tell) => { tell = callback; callback(ROOM); return () => {}; } } } });
   vi.clearAllMocks();
   host = document.createElement("div"); document.body.append(host);
 });

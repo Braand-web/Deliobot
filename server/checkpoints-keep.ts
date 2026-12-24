@@ -42,7 +42,7 @@ async function keptVersions(cwd: string, env: NodeJS.ProcessEnv): Promise<KeptVe
   const out = await runGit(["for-each-ref", "--format=%(refname) %(objectname)", KEPT_REFS], cwd, env);
   return out.split("\n").flatMap((line) => {
     const [ref, hash] = line.split(" ");
-    const name = /^refs\/omb-keep\/(\d{13})-([0-9a-f]{16})$/.exec(ref ?? "");
+    const name = /^refs\/odb-keep\/(\d{13})-([0-9a-f]{16})$/.exec(ref ?? "");
     return name && hash && COMMIT_HASH.test(hash) ? [{ ref: ref!, at: Number(name[1]), key: name[2]!, hash }] : [];
   });
 }

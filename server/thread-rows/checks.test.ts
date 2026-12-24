@@ -16,8 +16,8 @@ function storeWithThreads(check: string) {
   closeMessageDb();
   rmSync(DATA_DIR, { recursive: true, force: true });
   mkdirSync(DATA_DIR, { recursive: true });
-  process.env.OMB_THREAD_ROWS = "shadow";
-  process.env.OMB_THREAD_ROWS_CHECK = check;
+  process.env.ODB_THREAD_ROWS = "shadow";
+  process.env.ODB_THREAD_ROWS_CHECK = check;
   const store = new Store(REGISTRY_SELECTION);
   const bot = store.createBot({ name: "Ada" }, { seedMessages: false });
   for (let i = 0; i < 3; i++) store.createTask(bot.id, `T${i}`, false);
@@ -40,7 +40,7 @@ describe("the naming check (check 2) and its trace mode", () => {
     store.addTaskUsage(botId, tasks[0]!.threadId, { input: 1, output: 1, costUsd: null });
     flushLaterSaves(); // a deferred save only logs its failure; the check's own list fails the test
     const failures = (globalThis as { ombThreadRowsCheckFailures?: string[] }).ombThreadRowsCheckFailures!.splice(0);
-    expect(failures.join("\n")).toMatch(new RegExp(`thread ${tasks[2]!.threadId} of bot ${botId} \\(title\\).*OMB_THREAD_ROWS_CHECK=trace`));
+    expect(failures.join("\n")).toMatch(new RegExp(`thread ${tasks[2]!.threadId} of bot ${botId} \\(title\\).*ODB_THREAD_ROWS_CHECK=trace`));
   });
 
   it("in trace mode, prints the line that made the change", () => {

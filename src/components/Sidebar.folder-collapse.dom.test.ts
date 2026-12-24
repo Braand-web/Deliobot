@@ -15,7 +15,7 @@ const { BotThreadList, botRowProps } = await import("./Sidebar");
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const bot: Bot = {
-  id: "maus", threadId: "loose", name: "Maus", title: "", description: "", notifications: true,
+  id: "delio", threadId: "loose", name: "Delio", title: "", description: "", notifications: true,
   color: "green", unread: false, messages: [], modelSelection: { instanceId: "fake", model: "test" },
   projects: [{ id: "folder", name: "Taxes" }, { id: "other", name: "Trips" }],
   tasks: [
@@ -70,7 +70,7 @@ describe("a bot's collapsed chat folders", () => {
     await remount();
     expect(host.textContent).not.toContain("Filed chat");
     expect(host.textContent).toContain("Trip chat");
-    expect(saved()).toEqual(["maus\nfolder"]);
+    expect(saved()).toEqual(["delio\nfolder"]);
 
     await click("Expand Taxes threads");
     await remount();
@@ -92,7 +92,7 @@ describe("a bot's collapsed chat folders", () => {
     const tasks = inFolder.tasks!.map(task => task.threadId === "filed" ? { ...task, projectId: "other" } : task);
     await refresh({ ...inFolder, tasks });
     expect(host.textContent).toContain("Filed chat");
-    expect(saved()).toEqual(["maus\nfolder"]);
+    expect(saved()).toEqual(["delio\nfolder"]);
     await unmount();
   });
 
@@ -108,11 +108,11 @@ describe("a bot's collapsed chat folders", () => {
     openThread(dispatch, target, state, true, "preserve");
     await refresh();
     expect(state.bots[0]?.switchingTo).toBe("filed");
-    expect(saved()).toEqual(["maus\nfolder"]);
+    expect(saved()).toEqual(["delio\nfolder"]);
     dispatch({ type: "taskSwitched", bot: inFolder });
     await refresh();
     expect(state.bots[0]?.threadId).toBe("filed");
-    expect(saved()).toEqual(["maus\nfolder"]);
+    expect(saved()).toEqual(["delio\nfolder"]);
     expect(host.textContent).not.toContain("Filed chat");
     openThread(dispatch, target, state, true);
     await refresh();

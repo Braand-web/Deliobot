@@ -6,7 +6,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, unlinkSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
-import { writeFileAtomic } from "../atomic.ts";
 
 import { DATA_DIR } from "../config.ts";
 import { engineHomes } from "../engine-homes/engine-homes.ts";
@@ -24,9 +23,7 @@ const DATABASE = /\.sqlite$/;
 /** The person's own instructions, which Codex adds to every turn (codex-cli 0.169.0; `project_doc_max_bytes` limits only project files). */
 const USER_INSTRUCTIONS = new Set(["AGENTS.md", "AGENTS.override.md"]);
 /** Kept per home. */
-const LOCAL = new Set(["log", "memories", "tmp", ".DS_Store", ".delio-shared-config.json"]);
-/** Copied, not linked, on Windows, where a file link needs Developer Mode. */
-const SHARED_CONFIG = new Set(["config.toml"]);
+const LOCAL = new Set(["log", "memories", "tmp", ".DS_Store"]);
 /** Locks that guard shared state: a home's own copy gives way to the shared one once no lock in it is held. */
 const RUNTIME_LOCKS = new Set(["mcp-oauth-locks"]);
 /** What Codex writes into a folder by itself and rebuilds: a folder holding nothing else gives way to a link. */
@@ -36,29 +33,6 @@ const REBUILT = new Set([".system", ".DS_Store"]);
 const SQLITE_JOURNAL = /-(?:wal|shm|journal)$/;
 
 const noted = new Set<string>();
-const fingerprint = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
-
-/** Keeps a copy of a shared config file up to date, recording what it copied so a copy the home changed is left alone. */
-function copyConfig(target: string, destination: string, name: string, home: string): boolean {
-  const receiptPath = join(home, ".delio-shared-config.json");
-  let receipts: Record<string, string> = {};
-  try {
-    const value: unknown = JSON.parse(readFileSync(receiptPath, "utf8"));
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      receipts = Object.fromEntries(Object.entries(value).filter(([key, hash]) => SHARED_CONFIG.has(key) && typeof hash === "string" && /^[a-f0-9]{64}$/.test(hash)));
-    }
-  } catch {}
-  let existing;
-  try { existing = lstatSync(destination); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
-  if (existing?.isSymbolicLink()) return linkEntry(target, destination, name);
-  if (existing && (!existing.isFile() || fingerprint(readFileSync(destination)) !== receipts[name])) return false;
-  const bytes = readFileSync(target);
-  const hash = fingerprint(bytes);
-  if (!existing || receipts[name] !== hash) writeFileAtomic(destination, bytes, { mode: 0o600 });
-  if (receipts[name] !== hash) writeFileAtomic(receiptPath, JSON.stringify({ ...receipts, [name]: hash }), { mode: 0o600 });
-  return true;
-}
-
 function note(path: string, message: string): void {
   if (noted.has(path)) return;
   noted.add(path);
@@ -107,10 +81,10 @@ export type CodexHomeLogin = "own" | "person";
 /** Makes Delio's Codex home and links the person's own Codex home into it. Linking never fails the turn: an entry
  * that cannot be linked (a file link Windows refuses without Developer Mode) stays as the home had it. True when the
  * home has the login it should: its own, or the person's (none when they have none). */
-export function linkSharedCodexHome(sharedHome: string | null, delioHome: string, login: CodexHomeLogin = "own", platform: NodeJS.Platform = process.platform): boolean {
-  mkdirSync(delioHome, { recursive: true, mode: 0o700 });
-  if (!isAbsolute(delioHome)) return false;
-  const own = resolve(delioHome);
+export function linkSharedCodexHome(sharedHome: string | null, mausHome: string, login: CodexHomeLogin = "own"): boolean {
+  mkdirSync(mausHome, { recursive: true, mode: 0o700 });
+  if (!isAbsolute(mausHome)) return false;
+  const own = resolve(mausHome);
   const apart = (name: string) => CHATS.has(name) || DATABASE.test(name) || (login === "own" && PRIVATE.has(name))
     || USER_INSTRUCTIONS.has(name);
   // A link from before chats were kept apart goes, even when sharing fails below, so no new chat is written through it;
@@ -134,10 +108,7 @@ export function linkSharedCodexHome(sharedHome: string | null, delioHome: string
   for (const name of new Set([...SHARED_FOLDERS, ...names])) {
     if (apart(name) || LOCAL.has(name) || SQLITE_JOURNAL.test(name)) continue;
     try {
-      const linked = platform === "win32" && SHARED_CONFIG.has(name)
-        ? copyConfig(join(shared, name), join(own, name), name, own)
-        : linkEntry(join(shared, name), join(own, name), name);
-      if (!linked) kept.push(name);
+      if (!linkEntry(join(shared, name), join(own, name), name)) kept.push(name);
     } catch (error) {
       note(join(own, name), `could not link ${JSON.stringify(name)} of your Codex home into Delio's: ${(error as Error).message}`);
     }

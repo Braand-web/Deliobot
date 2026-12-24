@@ -22,7 +22,7 @@ function host(over: Partial<RoutineScriptHost> = {}): RoutineScriptHost & { mint
   return {
     port: 1, begin: () => "gen-1", revoke: (threadId, generation) => { ended.push(`revoke ${threadId} ${generation}`); }, release: (turn) => { ended.push(`release ${turn.threadId}`); },
     mint: (capability) => { minted.push(capability); return "token"; },
-    browserIntegration: async () => ({ integration: { env: { OMB_BROWSER_TOKEN: "b" } } }),
+    browserIntegration: async () => ({ integration: { env: { ODB_BROWSER_TOKEN: "b" } } }),
     bot: (id) => (id === "own" ? { id, cwd: join(root, "own-folder") } : { id }),
     workspaceDir: (botId) => join(root, "bots", botId),
     toolkits: async () => ["zoho", "zoho_mail"],

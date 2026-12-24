@@ -311,7 +311,7 @@ export function FolderPage({ bot }: PageContext) {
   // A Cloud bot works on the Cloud's disk, so there is no folder of this computer to pick: those are shared through Files.
   const onCloud = useStoreSelector((state) => state.config?.cloudHome === true) && !canPick;
   // Only My Cloud's own page in the desktop app has this; main refuses a team's Cloud.
-  const shareFolder = useStoreSelector((state) => !state.config?.team) && onCloud ? window.ogb?.home?.shareFolder : undefined;
+  const shareFolder = useStoreSelector((state) => !state.config?.team) && onCloud ? window.odb?.home?.shareFolder : undefined;
   const [shared, setShared] = useState<{ note: string; warn?: boolean } | null>(null);
   const [sharing, setSharing] = useState(false);
   const share = async () => {

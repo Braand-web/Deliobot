@@ -57,7 +57,7 @@ it.skipIf(process.platform === "win32")("routes the operator's lookup to just th
     await stop(fixture.child);
     const env = verificationServerEnvironment({ FAKE_CLAUDE_PROMPTS: prompts }, fixture.info.dataDir, Number(new URL(fixture.info.url).port));
     const lookup = (tag: string) => [process.execPath, "-e", "console.log('" + tag + "')"];
-    env.OMB_CONTEXT_COMMANDS = JSON.stringify({ [bot.id]: { direct: lookup("private-result"), rooms: { [group.id]: lookup("shared-result") } } });
+    env.ODB_CONTEXT_COMMANDS = JSON.stringify({ [bot.id]: { direct: lookup("private-result"), rooms: { [group.id]: lookup("shared-result") } } });
     server = spawn(process.execPath, verificationServerArgs(env), { env, stdio: "ignore" });
     await expect.poll(async () => fetch(fixture.info.url + "/api/bots").then(r => r.ok).catch(() => false), { timeout: 25000 }).toBe(true);
     for (const target of [bot, mate]) {

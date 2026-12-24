@@ -75,7 +75,7 @@ it("makes no clip for a goal's coordinator, a turn no person's own message start
   f.savePlan({
     [lead.id]: {
       steps: [{ tool: "generate_video", arguments: { prompt: "an owl lands on a brass compass" }, expectError: true }],
-      reply: "Done.\n<openmaus-goal>{\"status\":\"completed\",\"detail\":\"No clip.\"}</openmaus-goal>",
+      reply: "Done.\n<opendelio-goal>{\"status\":\"completed\",\"detail\":\"No clip.\"}</opendelio-goal>",
     },
   });
   const room = z.object({ group: z.object({ id: z.string() }) }).parse(await f.api("/api/groups", {

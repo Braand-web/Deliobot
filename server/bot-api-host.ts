@@ -103,7 +103,7 @@ export interface BotApiHostDeps {
   manager?: BotApiManager;
   platformHome?: string;
   /** The one origin the platform admin route may arrive on through a proxy, a socket or the network
-   * (`OMB_PLATFORM_ADMIN_ORIGIN`). Unset: only this machine, directly. */
+   * (`ODB_PLATFORM_ADMIN_ORIGIN`). Unset: only this machine, directly. */
   platformAdminOrigin?: string;
   stopPlatformTurn?(botId: string, threadId: string): Promise<void>;
   waitMs?: number;
@@ -631,7 +631,7 @@ export function createBotApiHost(deps: BotApiHostDeps) {
     const target = { kind: "bot", id: bot.id, name: bot.name };
     try {
       if (match[2] === "platform") {
-        if (!platformAdminReachable(req, deps.platformAdminOrigin ?? process.env.OMB_PLATFORM_ADMIN_ORIGIN)) {
+        if (!platformAdminReachable(req, deps.platformAdminOrigin ?? process.env.ODB_PLATFORM_ADMIN_ORIGIN)) {
           return answer(res, 403, { error: "admin_origin_required" });
         }
         if (!auth.scopes.includes("admin")) return answer(res, 403, { error: "forbidden" });

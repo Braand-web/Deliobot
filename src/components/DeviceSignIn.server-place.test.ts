@@ -19,7 +19,7 @@ afterEach(() => { flushSync(() => root.unmount()); host.remove(); vi.unstubAllGl
 
 function render(place: object) {
   const remote = (place as { local?: boolean }).local === false;
-  vi.stubGlobal("ogb", { platform: "darwin", ...(remote ? {} : { openExternal: vi.fn(async () => {}) }), workspaces: { state: async () => place } });
+  vi.stubGlobal("odb", { platform: "darwin", ...(remote ? {} : { openExternal: vi.fn(async () => {}) }), workspaces: { state: async () => place } });
   flushSync(() => root.render(createElement(DeviceSignInProgress, { auth: waiting })));
 }
 

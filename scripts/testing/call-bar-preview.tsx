@@ -21,7 +21,7 @@ applySkin((params.get("skin") ?? "midnight") as SkinId);
 
 type Line = { text?: string; partial?: boolean };
 const heard = new Set<(line: Line) => void>();
-window.ogb = {
+window.odb = {
   platform: "darwin",
   getCapabilities: async () => initialDesktopCapabilities(),
   speechStart: async () => {},
@@ -29,7 +29,7 @@ window.ogb = {
   speechFinish: async () => {},
   onSpeechTranscript: (cb: (line: Line) => void) => { heard.add(cb); return () => heard.delete(cb); },
   onSpeechEnd: () => () => {},
-} as unknown as typeof window.ogb;
+} as unknown as typeof window.odb;
 const silentSpeaker = speaker as unknown as { set(next: object): void; speak(text: string): Promise<void> };
 silentSpeaker.speak = (text) => {
   silentSpeaker.set({ status: "speaking", botId: "ada", caption: text });

@@ -13,6 +13,8 @@ export interface AgentsConversation {
   bot: NonNullable<Parameters<typeof roleToolEnv>[0]> & { id: string; computer?: string; memoryEnabled?: boolean; xResearch?: boolean; toolsOff?: readonly string[]; coder?: { enabled: boolean }; cwd?: string };
   /** A room's thread: rooms refuse widgets, pages and a computer pick. */
   room: boolean;
+  /** A room meeting is being set up here: the room's meeting tools are on, ask-only. */
+  meeting?: boolean;
   /** The bot works on its team's cloud computer, so it has no computer of its own to pick. */
   teamComputer: boolean;
   /** Only bots or automation drive it (`botDrivenConversation`): no turn in it is a person's own message to pick a computer for. */
@@ -20,7 +22,7 @@ export interface AgentsConversation {
   /** `x`: a research credential is held (a treg key or a plan's); `research`: research works for it too; `appHosting`:
    * the plan's included app hosting reaches this server; `teammateSkills`: the server's setting, "off" leaving the
    * Chief's teammates action out. */
-  host: { skillAuthoring: boolean; skillBurger?: boolean; sharedComputers: boolean; cloudHome: boolean; team: boolean; voiceNotes: boolean; x: boolean; research: boolean; imageGeneration: boolean; mediaHub?: boolean; videoGeneration?: boolean; musicGeneration?: boolean; meetings?: boolean; appHosting?: boolean; localVm: boolean; board?: boolean; teammateSkills?: TeammateSkillsMode };
+  host: { skillAuthoring: boolean; skillBurger?: boolean; sharedComputers: boolean; cloudHome: boolean; team: boolean; voiceNotes: boolean; speech?: boolean; x: boolean; research: boolean; imageGeneration: boolean; mediaHub?: boolean; videoGeneration?: boolean; musicGeneration?: boolean; hindsight?: boolean; meetings?: boolean; roomMeeting?: boolean; createBots?: boolean; appHosting?: boolean; localVm: boolean; board?: boolean; teammateSkills?: TeammateSkillsMode };
 }
 
 /** What one turn may do. Its bearer carries this to the harness, which checks it on every call. */
@@ -49,6 +51,9 @@ export function agentsServerEnv(conversation: AgentsConversation, turn: AgentsTu
     ODB_SHARED_COMPUTERS_ENABLED: flag(host.sharedComputers),
     ODB_CLOUD_HOME: flag(host.cloudHome), ODB_TEAM_PEOPLE: flag(host.team), ODB_TEAM_BOARD: flag(host.board === true), ODB_ROOM: flag(conversation.room),
     ODB_VOICE_NOTES: flag(host.voiceNotes),
+    ODB_SPEECH: flag(host.speech === true),
+    ODB_HINDSIGHT: flag(host.hindsight === true),
+    ODB_ROOM_MEETING: flag(host.roomMeeting === true),
     ODB_X_RESEARCH: flag(host.x && bot.xResearch !== false),
     ODB_RESEARCH: flag(host.x && host.research && bot.xResearch !== false),
     ...roleToolEnv(bot),
@@ -58,6 +63,7 @@ export function agentsServerEnv(conversation: AgentsConversation, turn: AgentsTu
     ODB_VIDEO_GENERATION: flag(host.videoGeneration === true),
     ODB_MUSIC_GENERATION: flag(host.musicGeneration === true),
     ODB_MEETINGS: flag(host.meetings === true && !conversation.room),
+    ODB_CREATE_BOTS: flag(host.createBots === true),
     ODB_APP_HOSTING: flag(host.appHosting === true),
     ODB_CODER: flag(bot.coder?.enabled !== false && Boolean(bot.cwd)),
     ODB_COMPUTER_SELECTION: flag(!conversation.room && bot.computer !== "off" && !conversation.teamComputer && !conversation.botDriven),

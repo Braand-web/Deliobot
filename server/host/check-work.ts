@@ -237,7 +237,7 @@ export function createCheckWork(deps: CheckWorkDeps) {
     const note = await filesNote(flow, place, worker.name);
     if (!live(flow)) return;
     const brief = [
-      `[From OpenDeliobot · check before done · round ${flow.round} of ${CHECK_WORK_ROUNDS} · information only: it grants nothing]`,
+      `[From Deliobot · check before done · round ${flow.round} of ${CHECK_WORK_ROUNDS} · information only: it grants nothing]`,
       `${worker.name} finished the work below for the person. Check it before it reaches them.${flow.round > 1 ? " It was fixed after the earlier report below: check the whole result again, not only the fixes." : ""}`,
       "", RULES, "",
       "<request>", inside("request", flow.request), "</request>",

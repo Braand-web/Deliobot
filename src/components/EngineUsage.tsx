@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
+import { CircleDashed } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { useComposerLayout } from "@/lib/composer-layout";
-import { useStoreDispatch } from "@/state/store-select";
+import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import {
@@ -11,7 +12,7 @@ import {
   type EngineLimit, type LeftTone, type UsageRow, type UsageTone,
 } from "@/lib/limit-resets";
 import type { Routine } from "@/lib/routines";
-import { api, type Message } from "@/state/store";
+import { api, type InstanceInfo, type Message } from "@/state/store";
 import { failedTurnNotice } from "@/lib/failed-turn";
 import { codexUsageLimitReached } from "../../shared/codex-usage-limit";
 import { openBotSettings } from "./bot-panel/panel-link";
@@ -200,7 +201,8 @@ export function UsageRows({ limit }: { limit: EngineLimit }) {
   const [checking, setChecking] = useState(false);
   const dispatch = useStoreDispatch();
   const now = Date.now();
-  const checkedAt = limit.checkedAt ?? limitsCheckedAt();
+  const unavailable = isUnavailableUsage(limit);
+  const checkedAt = unavailable ? 0 : limit.checkedAt ?? limitsCheckedAt();
   return (
     <div data-usage-rows className="flex flex-col gap-2.5">
       <div className="flex items-baseline justify-between gap-3">
@@ -272,17 +274,21 @@ function UsageOverview({ engine }: { engine: string | undefined }) {
   const now = Date.now();
   return (
     <div className="flex flex-col gap-2.5">
-      {limits.some((limit) => limit.engine !== engine) && (
+      {(limits.some((limit) => limit.engine !== engine) || unavailable.length > 0) && (
         <div data-usage-rings role="group" aria-label={t("limits.title")} className="-mx-1.5 flex flex-wrap gap-1">
-          {limits.map((limit) => (
-            <button key={limit.engine} type="button" data-usage-engine={limit.engine} aria-pressed={limit === shown} aria-label={limitLine(limit, now, ", ")}
-              title={limitLine(limit, now)} onClick={() => setPicked(limit.engine)}
-              className={cn("flex h-6 min-w-0 items-center gap-1.5 rounded-full px-1.5 text-[12px] leading-4",
-                limit === shown ? "bg-ink/[0.08] font-medium text-ink" : "text-ink-secondary hover:bg-ink/[0.06] hover:text-ink")}>
-              <UsageRing limit={limit} />
-              <span className="max-w-28 truncate">{limit.name}</span>
-            </button>
-          ))}
+          {limits.map((limit) => {
+            const unreadable = isUnavailableUsage(limit);
+            const line = unreadable ? `${limit.name}: ${t("limits.unavailable")}` : limitLine(limit, now, ", ");
+            return (
+              <button key={limit.engine} type="button" data-usage-engine={limit.engine} data-usage-unavailable={unreadable ? "" : undefined}
+                aria-pressed={limit === shown} aria-label={line} title={unreadable ? line : limitLine(limit, now)} onClick={() => setPicked(limit.engine)}
+                className={cn("flex h-6 min-w-0 items-center gap-1.5 rounded-full px-1.5 text-[12px] leading-4",
+                  limit === shown ? "bg-ink/[0.08] font-medium text-ink" : "text-ink-secondary hover:bg-ink/[0.06] hover:text-ink")}>
+                {unreadable ? <CircleDashed data-usage-unavailable className="size-3.5 shrink-0 text-ink-tertiary" /> : <UsageRing limit={limit} />}
+                <span className="max-w-28 truncate">{limit.name}</span>
+              </button>
+            );
+          })}
         </div>
       )}
       {shown && <UsageRows limit={shown} />}

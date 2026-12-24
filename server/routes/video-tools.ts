@@ -17,7 +17,7 @@ import {
   makeVideo, planVideo, usdText, videoChosenInSettings, videoKey, videoModelFor, videoProvider, videoSettingsText,
   type VideoAsk, type VideoClock, type VideoCredentials, type VideoProviderEntry, type VideoProviders, type VideoSettings,
 } from "../video-generation.ts";
-import { ROUTE_TRIES, type MediaRouter } from "../media-router.ts";
+import { ROUTE_TRIES, type ModelMediaRouter } from "../media-router.ts";
 import { cardReason, readEditImage, type AttachedImage } from "./image-tools.ts";
 import { PASS } from "./table.ts";
 
@@ -68,7 +68,7 @@ export interface VideoToolDeps {
   clock?: VideoClock;
   now?: () => Date;
   /** Picks the model when the person chose none in Settings, the one the bot named first. */
-  router?: Pick<MediaRouter, "videos">;
+  router?: Pick<ModelMediaRouter, "videos">;
   /** Called just before a clip is sent, with the provider that bills it: the first paid clip on a key gets a line in the chat. */
   firstClip?: (provider: string, capUsd: number) => void;
 }

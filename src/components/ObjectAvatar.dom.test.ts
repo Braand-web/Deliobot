@@ -57,8 +57,8 @@ describe("an object body", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
-    const show = (props: Partial<Parameters<typeof MausAvatar>[0]>) =>
-      flushSync(() => root.render(createElement(MausAvatar, { bodyId: "circle", color: "blue", bodyColor: "#123456", animated: false, size: 64, ...props })));
+    const show = (props: Partial<Parameters<typeof DelioAvatar>[0]>) =>
+      flushSync(() => root.render(createElement(DelioAvatar, { bodyId: "circle", color: "blue", bodyColor: "#123456", animated: false, size: 64, ...props })));
     show({});
     const avatar = host.querySelector<HTMLElement>("[data-object-body='circle']")!;
     await vi.waitFor(() => expect(avatar.innerHTML).toContain('fill="#123456"'));

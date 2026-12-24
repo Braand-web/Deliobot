@@ -68,9 +68,9 @@ export function loopGuardSettings(cfg: { loopGuard?: LoopGuardConfig }, env: Nod
   };
 }
 
+/** Only with the guard on, like the note and the stop. */
 export function correctiveRounds(cfg: { loopGuard?: LoopGuardConfig }, env: NodeJS.ProcessEnv = process.env): number {
-  if (cfg.loopGuard?.enabled === false && env.ODB_LOOP_GUARD !== "1") return 0;
-  return cfg.loopGuard?.correctiveRounds ?? 1;
+  return loopGuardSettings(cfg, env).enabled ? cfg.loopGuard?.correctiveRounds ?? 0 : 0;
 }
 
 type ActivityTool = { name: string; ok: false };

@@ -827,7 +827,7 @@ export function useIndexServer(options: { starterChief?: boolean; hooks?: string
           goalStatus: "completed",
           groupId: "test-goal-restart-room",
           botId: "test-bot-a",
-          runOn: "maus",
+          runOn: "delio",
           scheduledFor: 5,
           status: "completed",
           manual: false,

@@ -844,12 +844,12 @@ describe("CodexDriver turns (fake app-server)", () => {
       ["gpt-6.1-sol", "gpt-6.1-sol", "openai_chatgpt_plan"],
     ] },
     { name: "Direct API", opts: { endpoint: true }, selections: [
-      ["gateway-model", "gateway-model", "openmaus_endpoint"],
-      ["gateway-model", "gateway-model", "openmaus_endpoint"],
+      ["gateway-model", "gateway-model", "opendelio_endpoint"],
+      ["gateway-model", "gateway-model", "opendelio_endpoint"],
     ] },
     { name: "Company", opts: { managed: true }, selections: [
-      ["company-codex-model", "company-codex-model", "openmaus_company"],
-      ["company-codex-model", "company-codex-model", "openmaus_company"],
+      ["company-codex-model", "company-codex-model", "opendelio_company"],
+      ["company-codex-model", "company-codex-model", "opendelio_company"],
     ] },
   ])("reasserts the selected model and provider after $name app-server restarts", async ({ opts, selections }) => {
     vi.stubEnv("ODB_CODEX_SESSION_KEEP", "0");
@@ -885,7 +885,7 @@ describe("CodexDriver turns (fake app-server)", () => {
         expect(seen.env.DELIOBOT_CODEX_API_KEY).toBe("synthetic-endpoint-key");
         expect(JSON.stringify({ argv: seen.argv, calls: seen.calls })).not.toContain("synthetic-endpoint-key");
         expect(seen.argv).toContain("features.tool_search=false");
-        expect(seen.argv).toContain("model_providers.openmaus_endpoint.supports_websockets=false");
+        expect(seen.argv).toContain("model_providers.opendelio_endpoint.supports_websockets=false");
       }
 
       expect(seen.env.OPENAI_API_KEY).toBeUndefined();

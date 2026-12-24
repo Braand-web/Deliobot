@@ -10,6 +10,7 @@ import type { DeviceSignIn, DeviceSignInState } from "../device-auth.ts";
 import { decodeInjectId, hostApiKey, LOCAL_HOSTS, localHost, mergeLocalInject } from "../local-inject.ts";
 import { createAcpDriver, type AcpSupport } from "./core.ts";
 import { classifyKimiError, describeKimiAccountError, kimiSignInExpired } from "./kimi-expired.ts";
+import { watchKimiPromptTokens } from "./kimi-usage.ts";
 import { selectAdvertisedMode } from "./session-modes.ts";
 import { currentEngineCatalog } from "../../model-manifest/manifest.ts";
 import { ENGINE_MODEL_ID } from "../../model-manifest/schema.ts";
@@ -614,8 +615,8 @@ const support: AcpSupport = {
 
   // kimi-code 2.4.1 runs a session in the `default_permission_mode` of ~/.kimi-code/config.toml ("yolo" or "auto" run
   // shell commands without a permission request) while session/new and session/load still report currentModeId
-  // "default", so the mode is sent on every session, never only when the reported one differs. Every ODB level maps to a
-  // mode that asks; ODB answers the requests itself.
+  // "default", so the mode is sent on every session, never only when the reported one differs. Every OMB level maps to a
+  // mode that asks; OMB answers the requests itself.
   async configureSession({ request, sessionId, config, turn, sessionModes }) {
     const modeId = (sessionModes && selectAdvertisedMode(sessionModes.availableModes, turn.approvalMode, config.fullAuto)) ?? "default";
     try {
@@ -630,6 +631,8 @@ const support: AcpSupport = {
   },
 
   buildPromptText: (turn) => (turn.system ? `${turn.system}\n\n${turn.text}` : turn.text),
+  // The prompt result has no usage; Kimi's own log of this session has the tokens each model call used (kimi-usage.ts).
+  promptTokens: (env, sessionId) => watchKimiPromptTokens(kimiDataRoot(env), sessionId),
 };
 
 export const KimiAgentDriver = createAcpDriver(support);

@@ -12,14 +12,14 @@ const hearing = vi.fn();
 type TranscriptEvent = { text?: string; partial?: boolean; error?: string; voice?: boolean; sustained?: boolean };
 let transcripts: Array<(line: TranscriptEvent) => void> = [];
 let speechEnds: Array<(line: { code: number; reason?: string; message?: string }) => void> = [];
-window.ogb = {
+window.odb = {
   platform: "darwin",
   speechStart,
   speechStop,
   speechFinish: async () => {},
   onSpeechTranscript: (cb: (line: TranscriptEvent) => void) => { transcripts.push(cb); return () => { transcripts = transcripts.filter((one) => one !== cb); }; },
   onSpeechEnd: (cb: (line: { code: number }) => void) => { speechEnds.push(cb); return () => { speechEnds = speechEnds.filter(one => one !== cb); }; },
-} as unknown as typeof window.ogb;
+} as unknown as typeof window.odb;
 
 vi.mock("@/lib/meeting", async (original) => ({
   ...await original<typeof import("@/lib/meeting")>(),
@@ -136,12 +136,12 @@ it.each([undefined, "Bash"])("leaves pending cards and approvals on the original
 });
 
 it("keeps the Windows recognizer on its own timing", () => {
-  const platform = window.ogb!.platform;
+  const platform = window.odb!.platform;
   try {
-    window.ogb!.platform = "win32";
+    window.odb!.platform = "win32";
     show([]);
     expect(speechStart).toHaveBeenCalledExactlyOnceWith({ endpointMs: 2200, meetingNames: room.memberIds });
-  } finally { window.ogb!.platform = platform; }
+  } finally { window.odb!.platform = platform; }
 });
 
 it("drops a late speech result and microphone errors after muting, and resumes on unmute", () => {
@@ -571,7 +571,7 @@ describe("talking over a bot on a Mac that takes its voice out of the microphone
   let pause: ReturnType<typeof vi.spyOn>, resume: ReturnType<typeof vi.spyOn>, state: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    window.ogb!.speechTurn = speechTurn as never;
+    window.odb!.speechTurn = speechTurn as never;
     speechTurn.mockReset().mockResolvedValue(true);
     speechStop.mockClear();
     pause = vi.spyOn(speaker, "pause");
@@ -579,7 +579,7 @@ describe("talking over a bot on a Mac that takes its voice out of the microphone
     state = vi.spyOn(speaker, "state", "get").mockReturnValue({ status: "speaking", botId: "Maya", caption: "Which repo?" });
   });
   afterEach(() => {
-    delete window.ogb!.speechTurn;
+    delete window.odb!.speechTurn;
     for (const spy of [pause, resume, state]) spy.mockRestore();
     vi.useRealTimers();
   });

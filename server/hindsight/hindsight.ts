@@ -60,7 +60,7 @@ const bankOf = (use: HindsightUse, botId: string) => (use.bank === "shared" ? HI
 
 // A keyless bank can only be selected by the server operator, never through a paired client's config.
 function localBank(): string | null {
-  const value = process.env.OMB_HINDSIGHT_LOCAL_URL?.trim();
+  const value = process.env.ODB_HINDSIGHT_LOCAL_URL?.trim();
   if (!value) return null;
   try {
     const url = new URL(value);
@@ -73,7 +73,7 @@ function localBank(): string | null {
 /** Empty for an explicitly keyless loopback bank, null when unavailable. */
 export function activeHindsightKey(settings: Settings): string | null {
   const key = settings?.key?.trim();
-  if (process.env.OMB_HINDSIGHT_LOCAL_URL !== undefined) return settings?.enabled === true && !key && localBank() ? "" : null;
+  if (process.env.ODB_HINDSIGHT_LOCAL_URL !== undefined) return settings?.enabled === true && !key && localBank() ? "" : null;
   return settings?.enabled === true && key && !keyRejected(hindsightApi(), key) ? key : null;
 }
 
@@ -95,7 +95,7 @@ export function hindsightStatus(settings: Settings): HindsightStatus {
 }
 
 async function call(key: string, path: string, init: { method: "GET" | "POST"; body?: unknown }, ms: number, fetchImpl: Fetch): Promise<Response> {
-  const local = process.env.OMB_HINDSIGHT_LOCAL_URL !== undefined;
+  const local = process.env.ODB_HINDSIGHT_LOCAL_URL !== undefined;
   const endpoint = local ? localBank() : hindsightApi();
   if (!endpoint || (local ? Boolean(key) : !key)) throw new Error("Invalid Hindsight server credentials");
   const response = await fetchImpl(`${endpoint}${path}`, {

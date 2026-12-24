@@ -54,16 +54,16 @@ export function chiefFor<T extends ChiefCandidate>(bots: readonly T[], delio: T 
 
 /** The first run introduces Delio as the Chief only for a Delio not yet introduced, where no other bot is the Chief
  * in its scope; otherwise it opens the chat that is there. */
-export function meetsDelio<T extends ChiefCandidate>(bots: readonly T[], maus: (T & { welcomed?: boolean }) | undefined): boolean {
-  if (!maus || maus.welcomed || maus.hidden) return false;
-  const chief = chiefFor(bots, maus);
-  return !chief || chief.id === maus.id;
+export function meetsDelio<T extends ChiefCandidate>(bots: readonly T[], delio: (T & { welcomed?: boolean }) | undefined): boolean {
+  if (!delio || delio.welcomed || delio.hidden) return false;
+  const chief = chiefFor(bots, delio);
+  return !chief || chief.id === delio.id;
 }
 
 /** What the first run saves on Delio: seen, in the sidebar, and the Chief only where there is none, so a Chief
  * someone already has is never replaced. */
-export function createChiefPatch(maus: DefaultBotFields, chief: { id: string } | undefined): { welcomed: true; sidebarHidden?: false; chiefOfStaff?: true } {
-  return { welcomed: true, ...(maus.sidebarHidden ? { sidebarHidden: false as const } : {}), ...(chief ? {} : { chiefOfStaff: true as const }) };
+export function createChiefPatch(delio: DefaultBotFields, chief: { id: string } | undefined): { welcomed: true; sidebarHidden?: false; chiefOfStaff?: true } {
+  return { welcomed: true, ...(delio.sidebarHidden ? { sidebarHidden: false as const } : {}), ...(chief ? {} : { chiefOfStaff: true as const }) };
 }
 
 export type SetupStep = "ai" | "bots" | "apps" | "phone" | "cloud";

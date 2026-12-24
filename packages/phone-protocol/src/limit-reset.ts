@@ -36,7 +36,7 @@ export interface LimitWindowUsage {
   meter?: string;
 }
 
-/** One engine's usage limit as OpenDeliobot knows it now. */
+/** One engine's usage limit as Deliobot knows it now. */
 export interface EngineLimit {
   /** Engine instance id. */
   engine: string;

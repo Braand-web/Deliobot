@@ -44,7 +44,7 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   document.body.innerHTML = "";
-  delete (window as unknown as { ogb?: unknown }).ogb;
+  delete (window as unknown as { odb?: unknown }).odb;
   vi.unstubAllGlobals();
 });
 
@@ -94,7 +94,7 @@ function setupDevicesWorld(opts: {
     ...(opts.tailscalePeers ? { tailscalePeers: vi.fn(opts.tailscalePeers) } : {}),
     ...(opts.homeOffers ? { homeOffers: vi.fn(async () => opts.homeOffers) } : {}),
   };
-  (window as unknown as { ogb: unknown }).ogb = {
+  (window as unknown as { odb: unknown }).odb = {
     platform: "darwin",
     app: { version: "0.1.200" },
     companion: bridge,

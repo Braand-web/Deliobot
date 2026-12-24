@@ -92,7 +92,7 @@ describe("tenants a licence allows, read by the real enterprise layer", () => {
     } finally { warn.mockRestore(); }
   });
 
-  it("reads the licence from OMB_LICENSE_KEY alone too, as a desktop or a Cloud home does", async () => {
+  it("reads the licence from ODB_LICENSE_KEY alone too, as a desktop or a Cloud home does", async () => {
     await loadEnterpriseLayer({ dir: LAYER, licenseKey: licence({ tenants: 3 }) });
     expect(tenantAllowance()).toEqual({ limit: 3, licensed: true });
   });

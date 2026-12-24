@@ -10,7 +10,7 @@ import { DailyCheckinRow, OffTheGridRow, UsageDataRow } from "../../PrivacyRows"
 import { ChatTextSizeRow, ChatWidthRow, FontRow, SidebarToolsLayoutRow, UsageIndicatorRow } from "../../AppearanceSelectRows";
 import {
   ColorUserBubblesRow, FollowUpRow, LanguageRow, PinnedCirclesRow, ReplayTourRow, SendKeyRow, ShowThreadsRow,
-  FeatureSwitchRow, ToolCallsRow, UniversalPinsRow, UpdatesRow, AutoUpdatesRow,
+  ToolCallsRow, UniversalPinsRow, UpdatesRow, AutoUpdatesRow,
 } from "../../AppSettingsRows";
 import { ChromeRailRow } from "../../ChromeRailToggle";
 import { ConnectedWorkspacesSettings } from "../../ConnectedWorkspacesSettings";
@@ -189,11 +189,6 @@ export function AppearancePage() {
     <SettingsGroup label={t("settings.appearance.chat")} block="chat">
       <SettingsRows>
         {!ctx.client && <ToolCallsRow />}
-        {!ctx.client && <FeatureSwitchRow feature="llmThreadTitles" />}
-        {!ctx.client && <FeatureSwitchRow feature="parallelRoomJobs" />}
-        {!ctx.client && <FeatureSwitchRow feature="skillsLibrary" />}
-        {!ctx.client && <FeatureSwitchRow feature="acpPlanLines" />}
-        {!ctx.client && <FeatureSwitchRow feature="agentsToolBridge" />}
         {ctx.advanced && <ChatWidthRow />}
         {ctx.advanced && <FontRow />}
         <ChatTextSizeRow />

@@ -142,7 +142,7 @@ describe("the header model chip and Switch AI", () => {
       async midTurn() {
         noteRuntimeTurn({ type: "turn.started", threadId: "thread-1", turnId: "turn-1" });
         show(busyBot);
-        act(() => requestAiSwitch({ botId: "maus", threadId: "thread-1", turnId: "turn-1", place: "panel" }));
+        act(() => requestAiSwitch({ botId: "delio", threadId: "thread-1", turnId: "turn-1", place: "panel" }));
         pickCodex();
         await wait(0);
         noteRuntimeTurn({ type: "turn.completed", threadId: "thread-1", turnId: "turn-1" });
@@ -152,7 +152,7 @@ describe("the header model chip and Switch AI", () => {
       /** Picks GPT-5.6 after the turn has ended. */
       async idle() {
         show({ ...busyBot, busy: false });
-        act(() => requestAiSwitch({ botId: "maus", threadId: "thread-1", turnId: "turn-1", place: "panel" }));
+        act(() => requestAiSwitch({ botId: "delio", threadId: "thread-1", turnId: "turn-1", place: "panel" }));
         pickCodex();
         await wait(0);
       },
@@ -162,22 +162,22 @@ describe("the header model chip and Switch AI", () => {
   const server = (refusal?: { status: number; message: string }) => api.mockImplementation((path: string, init?: { body?: string }) => {
     if (path.endsWith("/interrupt")) return Promise.resolve({ ok: true });
     if (refusal && JSON.parse(init?.body ?? "{}").updateBotDefault) return Promise.reject(Object.assign(new Error(refusal.message), { status: refusal.status }));
-    return Promise.resolve({ bot: { id: "maus", threadId: "thread-1" } });
+    return Promise.resolve({ bot: { id: "delio", threadId: "thread-1" } });
   });
   const saved = () => api.mock.calls.filter(([path]) => String(path).includes("/tasks/")).map(([, init]) => JSON.parse(init.body));
   const actions = (type: string) => vi.mocked(fixture.dispatch).mock.calls.map(([action]) => action as { type: string }).filter((action) => action.type === type);
-  const kept = { type: "notice", notice: expect.objectContaining({ text: "Switched this chat only. Maus's own model, which its rooms use, stayed as it was." }) };
+  const kept = { type: "notice", notice: expect.objectContaining({ text: "Switched this chat only. Delio's own model, which its rooms use, stayed as it was." }) };
 
   it("sets the bot's own model from Bot settings under Switch AI, so its rooms and new threads move too", async () => {
     fixture.advanced = false;
     const { ModelRows } = await import("./bot-panel/DetailsTab");
     act(() => root.render(createElement(ModelRows, { bot: { ...busyBot, busy: false }, show: "model" })));
-    act(() => requestAiSwitch({ botId: "maus", threadId: "thread-1", turnId: "turn-1", place: "panel" }));
+    act(() => requestAiSwitch({ botId: "delio", threadId: "thread-1", turnId: "turn-1", place: "panel" }));
     pickCodex();
     // Through the store, as any pick: shown at once, and a message sent next waits for the save.
     expect(saved()).toEqual([]);
     expect(actions("setModel")).toEqual([expect.objectContaining({ threadId: "thread-1", updateBotDefault: true,
-      selection: expect.objectContaining({ instanceId: "codex" }), orChatAlone: { ask: false, name: "Maus" } })]);
+      selection: expect.objectContaining({ instanceId: "codex" }), orChatAlone: { ask: false, name: "Delio" } })]);
   });
 
   it("drops the chat to Ask on the chat-alone fallback only when the chat's own switch needs it", async () => {
@@ -187,10 +187,10 @@ describe("the header model chip and Switch AI", () => {
     const bot = { ...busyBot, busy: false, approvalMode: "custom", tasks: [{ threadId: "thread-1", approvalMode: "ask" }] } as unknown as Bot;
     fixture.bots = [bot];
     act(() => root.render(createElement(ModelRows, { bot, show: "model" })));
-    act(() => requestAiSwitch({ botId: "maus", threadId: "thread-1", turnId: "turn-1", place: "panel" }));
+    act(() => requestAiSwitch({ botId: "delio", threadId: "thread-1", turnId: "turn-1", place: "panel" }));
     pickCodex();
     act(() => buttonNamed("Switch with Ask")!.click());
-    expect(actions("setModel")).toEqual([expect.objectContaining({ updateBotDefault: true, resetApprovalToAsk: true, orChatAlone: { ask: false, name: "Maus" } })]);
+    expect(actions("setModel")).toEqual([expect.objectContaining({ updateBotDefault: true, resetApprovalToAsk: true, orChatAlone: { ask: false, name: "Delio" } })]);
   });
 
   describe("a Switch AI pick in Bot settings", () => {

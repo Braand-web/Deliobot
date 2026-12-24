@@ -49,12 +49,12 @@ export function heldInApps(conversationFolder: string): { bytes: number; files: 
   return held;
 }
 
-/** A test server's stand-in disk (`OMB_TEST_APP_FILES_DISK`, JSON `{ totalBytes, freeBytes }`), honoured only beside the
+/** A test server's stand-in disk (`ODB_TEST_APP_FILES_DISK`, JSON `{ totalBytes, freeBytes }`), honoured only beside the
  * test capability key, so the limits are checked the same on any machine the tests run on. */
 export function testDisk(env: NodeJS.ProcessEnv = process.env): ((path: string) => DiskReading) | undefined {
-  if (!env.OMB_TEST_INTERNAL_CAPABILITY_KEY || !env.OMB_TEST_APP_FILES_DISK) return undefined;
+  if (!env.ODB_TEST_INTERNAL_CAPABILITY_KEY || !env.ODB_TEST_APP_FILES_DISK) return undefined;
   try {
-    const { totalBytes, freeBytes } = JSON.parse(env.OMB_TEST_APP_FILES_DISK) as DiskReading;
+    const { totalBytes, freeBytes } = JSON.parse(env.ODB_TEST_APP_FILES_DISK) as DiskReading;
     return Number.isFinite(totalBytes) && Number.isFinite(freeBytes) ? () => ({ totalBytes, freeBytes }) : undefined;
   } catch {
     return undefined;

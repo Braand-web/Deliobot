@@ -103,7 +103,7 @@ describe("whether the next turn carries on a session", () => {
     expect(setup(codexWith("gpt-5.5"), { selection: { instanceId: "codex", model: "gpt-5.5+priority" } }).resumes()).toBe(true);
     expect(setup(codexWith("vendor/model"), {
       selection: { instanceId: "codex", model: "vendor/model+preview" },
-      codexRoute: { routedProvider: "openmaus_endpoint" },
+      codexRoute: { routedProvider: "opendelio_endpoint" },
     }).resumes()).toBe(false);
     expect(setup(codexWith(undefined), { selection: { instanceId: "codex", model: "gw::model-b" } }).resumes()).toBe(true);
     expect(setup({ handedMessages: { claude: handedAll({ model: "claude-sonnet-4" }) } }, {

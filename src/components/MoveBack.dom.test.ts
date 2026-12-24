@@ -40,14 +40,14 @@ const advanced = (on: boolean) => localStorage.setItem(ADVANCED_MODE_KEY, on ? "
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  window.ogb = { placeMove: page, cloudSendPage: cloudPage } as never;
+  window.odb = { placeMove: page, cloudSendPage: cloudPage } as never;
   advanced(false);
   state.now = { on: true, places: [{ ...MINI, state: "ready" }], sources: [{ ...MINI, state: "ready" }, { ...CLOUD, state: "ready" }], moves: [], here: { name: "Work laptop" } };
   state.facts = { bot: { id: "rover", name: "Rover" }, to: { key: "computer", name: "Work laptop" }, from: MINI, ai: null, folder: null, webhooks: 0 };
   for (const fn of [...Object.values(page), cloudPage.openMyCloud]) fn.mockClear();
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
-afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); delete (window as { ogb?: unknown }).ogb; localStorage.clear(); });
+afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); delete (window as { odb?: unknown }).odb; localStorage.clear(); });
 
 it.each([false, true])("advanced %s: a bot on a server has Move to this computer in its row's menu, and the confirm says what main read there", async (on) => {
   advanced(on);

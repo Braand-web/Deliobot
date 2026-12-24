@@ -2378,10 +2378,10 @@
           "run_on": {
             "type": "string",
             "enum": [
-              "maus",
+              "delio",
               "box"
             ],
-            "description": "maus (default) uses configured computer INCLUDING a self-hosted VPS, box uses cloud."
+            "description": "delio (default) uses configured computer INCLUDING a self-hosted VPS, box uses cloud."
           },
           "timeout_minutes": {
             "type": "integer",

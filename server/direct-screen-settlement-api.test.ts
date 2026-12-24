@@ -162,7 +162,7 @@ describe.skipIf(process.platform === "win32")("direct final-screen settlement", 
     const dump = JSON.parse(readFileSync(join(fixture, "provider.json"), "utf8"));
     expect((await api("POST", "/api/internal/browser/mcp", {
       method: "tools/call", params: { name: "agent_browser_open", arguments: { url: "https://example.com" } },
-    }, dump.mcpConfig.mcpServers.browser.env.OMB_MCP_TOKEN_BROWSER)).status).toBe(200);
+    }, dump.mcpConfig.mcpServers.browser.env.ODB_MCP_TOKEN_BROWSER)).status).toBe(200);
     gate("tools.gate");
     await events.until((candidate) => candidate.kind === "screen" && candidate.threadId === threadId, 15_000);
     gate("finish.gate");

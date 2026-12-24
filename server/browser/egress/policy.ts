@@ -21,7 +21,7 @@ export const REFUSAL_TEXT: Record<Refusal, string> = {
   "link-local": "a link-local address",
   metadata: "the cloud metadata service",
   reserved: "a reserved address",
-  fakeIp: "a reserved address in 198.18.0.0/15. If Fake-IP DNS supplied it, configure the resolver OpenDeliobot uses to return public IP addresses for this site",
+  fakeIp: "a reserved address in 198.18.0.0/15. If Fake-IP DNS supplied it, configure the resolver Deliobot uses to return public IP addresses for this site",
   rebinding: "a web address that points at this computer",
   reddit: "Reddit",
   "home-network": "the person's own computer or home network",
@@ -133,21 +133,21 @@ export async function refusalFor(
     if (kind === "reserved" && rules.host !== "desktop" && isIP(address) === 6 && listed(FAKE_IP, embeddedIPv4(address) ?? address)) return "fakeIp";
     if (kind === "reserved" && listed(FAKE_IP, address)) {
       if (rules.host !== "desktop") return "fakeIp";
-      // A desktop proxy can route the address back to this computer, so keep OpenDeliobot's own ports closed.
+      // A desktop proxy can route the address back to this computer, so keep Deliobot's own ports closed.
       if (rules.ownPort(port)) return "odb";
       kind = listed(own, address) ? "this-machine" : "private";
     }
     if (kind === "public") continue;
     if (kind === "metadata" || kind === "link-local" || kind === "reserved") return kind;
     if (kind === "private") {
-      // An entry in the owner's allow list opens a private range, never OpenDeliobot's own ports inside it: the switch
+      // An entry in the owner's allow list opens a private range, never Deliobot's own ports inside it: the switch
       // below refuses those, and an entry must not be a wider door than the switch.
       if (rules.host === "server" && rules.allowed(address, port)) {
         if (rules.ownPort(port)) return "odb";
         continue;
       }
       if (rules.host === "desktop" && rules.localNetwork) continue;
-      // The owner's switch opens the local network, but never OpenDeliobot's own ports through it (a Docker host's gateway).
+      // The owner's switch opens the local network, but never Deliobot's own ports through it (a Docker host's gateway).
       if (rules.host === "server" && rules.localNetwork) {
         if (rules.ownPort(port)) return "odb";
         continue;

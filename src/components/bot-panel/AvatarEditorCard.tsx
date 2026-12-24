@@ -11,7 +11,7 @@ import { type Bot } from "@/state/store";
 import { mayRename, useTeamPeople } from "@/state/team-people";
 import { EVERYDAY_BODY_IDS, FESTIVAL_IDS, FESTIVALS, isCarvedBody, type BotBodyId } from "../../../shared/bot-body";
 import { useFestivalDress, wornBody } from "@/lib/festival-dress";
-import { MausAvatar } from "../Avatar";
+import { DelioAvatar } from "../Avatar";
 import { WinkfoldBodyPicker } from "../WinkfoldBodyPicker";
 import { isWinkfoldBody } from "../../../shared/winkfold-bodies";
 import { AvatarImageGenerator } from "../AvatarImageGenerator";

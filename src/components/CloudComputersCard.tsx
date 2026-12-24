@@ -18,7 +18,7 @@ function cloudComputerCanSleep(instance: CloudComputerInventoryInstance): boolea
 
 const ASIDE_ACTION = `flex items-center gap-1.5 rounded-lg ${FIELD_EDGE} px-3 py-1.5 text-[12px] text-ink-secondary hover:bg-control hover:text-ink disabled:cursor-not-allowed disabled:opacity-40`;
 
-/** Settings' list of OpenMaus-managed cloud desktops. One set aside from a bot that still exists can be opened or taken back. */
+/** Settings' list of OpenDelio-managed cloud desktops. One set aside from a bot that still exists can be opened or taken back. */
 export function CloudComputersCard({
   instances,
   configured,

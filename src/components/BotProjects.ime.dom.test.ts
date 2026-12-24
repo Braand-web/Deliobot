@@ -14,9 +14,9 @@ vi.mock("@/state/store", async (importOriginal) => ({
 const { BotProjectDialog } = await import("./BotProjects");
 
 const BOT: Bot = {
-  id: "maus",
+  id: "delio",
   threadId: "current",
-  name: "Maus",
+  name: "Delio",
   title: "",
   description: "",
   notifications: true,

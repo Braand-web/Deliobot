@@ -15,7 +15,7 @@ vi.mock("./DesktopCapabilities", async (original) => ({
   ...await original<typeof import("./DesktopCapabilities")>(),
   useCaptionChrome: () => ({ dragProps: {}, padClass: "" }),
 }));
-vi.mock("./Avatar", () => ({ BotAvatar: () => null, MausAvatar: () => null }));
+vi.mock("./Avatar", () => ({ BotAvatar: () => null, DelioAvatar: () => null }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 
 const { PlacedBotPanel } = await import("./PlacedBotPanel");
@@ -102,7 +102,7 @@ beforeEach(() => {
   resetPlacePanelForTest();
   resetPlaceModelsForTest();
   for (const fn of [bridge.pickFolder, bridge.pickSkillFolder, bridge.setCredential, bridge.approvals.setMode, bridge.revealInFolder, bridge.screenFrame]) fn.mockClear();
-  window.ogb = bridge as never;
+  window.odb = bridge as never;
   vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.pathname + input.search : input.url;
     asked.push(`${(init?.method ?? "GET").toUpperCase()} ${url}`);
@@ -116,7 +116,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
-  delete (window as { ogb?: unknown }).ogb;
+  delete (window as { odb?: unknown }).odb;
 });
 
 describe("the panel of a My Cloud bot open in place", () => {

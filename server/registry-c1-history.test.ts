@@ -126,8 +126,8 @@ describe("registry-history.json persistence and flipBlocked rules", () => {
 describe("load-compare at start and threadRowsHealth()", () => {
   beforeEach(() => {
     freshDataDir();
-    process.env.OMB_THREAD_ROWS = "shadow";
-    process.env.OMB_THREAD_ROWS_CHECK = "";
+    process.env.ODB_THREAD_ROWS = "shadow";
+    process.env.ODB_THREAD_ROWS_CHECK = "";
   });
 
   it("classifies first start as skipped, clean restart as clean (with threads_list order), and exposes layout + history in health", () => {

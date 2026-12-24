@@ -71,7 +71,7 @@ export function codexLimitFacts(raw: string, route: CodexRoute, codexErrorInfo?:
 // "The 'gpt-6.1-sol' model is not supported when using Codex with a ChatGPT account."
 const PLAN_MODEL_REFUSED = /model is not supported when using Codex with a ChatGPT account/i;
 
-// A ChatGPT plan takes only text, image and file input (2026-11-17 report on OpenDeliobot 0.1.169): it refuses a request
+// A ChatGPT plan takes only text, image and file input (2026-11-17 report on Deliobot 0.1.169): it refuses a request
 // that carries audio with this code, and Codex keeps that audio in the saved session it resends every turn.
 export function codexPlanUnsupportedInput(raw: string, route: CodexRoute): boolean {
   return route === "plan" && raw.includes("subscription_sharing_unsupported_capability");

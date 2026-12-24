@@ -735,7 +735,7 @@ describe("turning a webhook back on, Run now, and a deleted bot's webhooks", () 
   it("keeps a recipe draft off until its first sample event arrives", () => {
     const h = harness();
     const { webhook, secret } = h.manager.create({
-      name: "Verify before on", prompt: "Review it", botId: "maus-1", enabled: false, verificationPending: true,
+      name: "Verify before on", prompt: "Review it", botId: "delio-1", enabled: false, verificationPending: true,
     });
     expect(() => h.manager.update(webhook.id, { enabled: true, verificationPending: false }))
       .toThrow("Send one sample event to this automation's address before turning it on.");
@@ -746,7 +746,7 @@ describe("turning a webhook back on, Run now, and a deleted bot's webhooks", () 
   it("does not let one update clear the verification a later update would turn on", () => {
     const h = harness();
     const { webhook } = h.manager.create({
-      name: "Verify before on", prompt: "Review it", botId: "maus-1", enabled: false, verificationPending: true,
+      name: "Verify before on", prompt: "Review it", botId: "delio-1", enabled: false, verificationPending: true,
     });
     expect(h.manager.update(webhook.id, { verificationPending: false })).toMatchObject({ verificationPending: true });
     expect(() => h.manager.update(webhook.id, { enabled: true })).toThrow("Send one sample event");

@@ -13,7 +13,7 @@ import { productName } from "@/lib/brand";
 import { imeComposing } from "@/lib/send-key";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 
-const PROVIDER_LABEL: Record<ImageProvider, string> = { ...CONNECTION_NAME, higgsfield: "Higgsfield", custom: "Custom" };
+const PROVIDER_LABEL: Record<ImageProvider, string> = { ...CONNECTION_NAME, fal: "Delio Media", higgsfield: "Higgsfield", custom: "Custom" };
 /** A key saved for images alone, from before a provider's connection covered them. It is used until it is removed. */
 const SEPARATE_KEYS = {
   openai: { credential: "openaiImageApiKey", patch: { imageGen: { key: "" } }, saved: (status: ImageGenStatus | undefined) => status?.openaiConfigured === true },
@@ -310,7 +310,7 @@ function ConnectionCard({ provider, status }: { provider: ConnectionProvider; st
   const scope = provider === "openrouter" || provider === "modelgo" ? [status?.primary, status?.fallback].filter((slot) => slot?.provider === provider).map((slot) => slot?.model).join(" ") : "";
   return (
     <MediaConnectionCard
-      connection={provider} block={`images-${provider}`} connected={status?.connections?.[provider] === true} scope={scope}
+      connection={provider} block={`images-${provider}`} connected={provider === "fal" ? status?.falConfigured === true || status?.delioMedia === true : status?.connections?.[provider] === true} scope={scope}
       {...(separateKey ? { separateKey } : {})} test={() => testProvider(provider)}
     />
   );

@@ -90,7 +90,7 @@ it("drops the interface tracking for a theme with its own font, and brings it ba
 
 it("tells the window's rail how the page looks, the skin and what the theme painted, and nothing once the theme comes off", async () => {
   const showLook = vi.fn();
-  vi.stubGlobal("ogb", { rail: { showLook } });
+  vi.stubGlobal("odb", { rail: { showLook } });
   await wear({ name: "Serif", font: "Georgia, serif", colors: { frame: "#101418" } }, "daylight");
   expect(showLook).toHaveBeenLastCalledWith({ skin: "daylight", paint: { "--color-frame": "#101418", "--font-sans": "Georgia, serif", "--tracking-ui": "0" } });
   const runtime = await import("./runtime");

@@ -170,7 +170,7 @@ it("makes no image for a goal's coordinator, whose files never reach the room's 
   f.savePlan({
     [lead.id]: {
       steps: [{ tool: "generate_image", arguments: { prompt: "a private sketch" }, expectError: true }],
-      reply: "Done.\n<openmaus-goal>{\"status\":\"completed\",\"detail\":\"Sketch made.\"}</openmaus-goal>",
+      reply: "Done.\n<opendelio-goal>{\"status\":\"completed\",\"detail\":\"Sketch made.\"}</opendelio-goal>",
     },
   });
   const room = await newRoom(f, "Goal room", lead, helper);

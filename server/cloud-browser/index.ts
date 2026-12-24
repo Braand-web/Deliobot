@@ -557,7 +557,7 @@ export function createCloudBrowser(deps: CloudBrowserDeps) {
       await closings.get(session);
       return doors.url(session);
     },
-    /** The session's runner beside its Chrome, when it opened with one (behind OMB_CLOUD_BROWSER_RUNNER=on); else null. */
+    /** The session's runner beside its Chrome, when it opened with one (behind ODB_CLOUD_BROWSER_RUNNER=on); else null. */
     runner: (session: string): RunnerClient | null => runners.get(session) ?? null,
     /** A bot's call (or a person's action) in the session's browser: real use, which keeps it open and the sandbox awake. */
     touch: (session: string): void => { if (lastUse.has(session)) lastUse.set(session, now()); },

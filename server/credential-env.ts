@@ -5,10 +5,12 @@
 export const WORKSPACE_CREDENTIAL_ENV = [
   "XAI_API_KEY",
   "MISTRAL_API_KEY",
+  "ODB_MINIMAX_API_KEY",
   "CEREBRAS_API_KEY",
   "ODB_GROQ_API_KEY",
   "ODB_GREENFERENCE_API_KEY",
-    "ODB_META_API_KEY",
+  "ODB_MODELGO_API_KEY",
+  "ODB_META_API_KEY",
   "ODB_DEEPSEEK_API_KEY",
   "ODB_ANTHROPIC_API_KEY",
   "ODB_ANTHROPIC_API_URL",
@@ -20,7 +22,7 @@ export const WORKSPACE_CREDENTIAL_ENV = [
   "ODB_OPENROUTER_API_KEY",
   "ODB_FAL_KEY",
   "ODB_DELIO_TOKEN",
-  "BOX_TOKEN", "ODB_BOAT_SIGN_IN",
+  "BOX_TOKEN", "ODB_BOAT_SIGN_IN", "ODB_MCP_SIGN_IN_KEY",
   "OPENCODE_API_KEY",
   "ODB_TTS_KEY",
   "ODB_FISH_AUDIO_API_KEY",
@@ -33,7 +35,7 @@ export const WORKSPACE_CREDENTIAL_ENV = [
   "ODB_OPENAI_IMAGE_KEY",
   "ODB_CUSTOM_IMAGE_KEY",
   "ODB_GEMINI_IMAGE_KEY",
-  "ODB_OPENAI_LIVE_KEY", "ODB_TREG_KEY", "ODB_POSTIZ_API_KEY",
+  "ODB_OPENAI_LIVE_KEY", "ODB_TREG_KEY", "ODB_POSTIZ_API_KEY", "ODB_HINDSIGHT_API_KEY",
   "COMPOSIO_API_KEY",
   "ODB_COMPOSIO_BROKER_TOKEN",
   "ODB_CLOUD_BOAT_TOKEN",
@@ -57,8 +59,21 @@ export function stripControlPlaneEnv(env: Record<string, string | undefined>): v
 }
 
 export function stripWorkspaceCredentialEnv(env: Record<string, string | undefined>): void {
-  for (const key of WORKSPACE_CREDENTIAL_ENV) delete env[key];
+  stripCredentialEnv(env, WORKSPACE_CREDENTIAL_ENV);
   stripControlPlaneEnv(env);
+}
+
+/** Provider keys, whatever their spelling: for a process that may hold none of them (a configured MCP server). */
+export function stripProviderCredentialEnv(env: Record<string, string | undefined>): void {
+  stripCredentialEnv(env, PROVIDER_CREDENTIAL_ENV);
+}
+
+/** Deletes every spelling of the named secrets: a copied Windows environment keeps a variable's own casing
+ * (`openai_api_key`), which an exact-name delete misses and the child still reads. A name in `keep` survives
+ * only in exactly that spelling. */
+export function stripCredentialEnv(env: Record<string, string | undefined>, names: readonly string[], keep: ReadonlySet<string> = new Set()): void {
+  const secret = new Set(names.map((name) => name.toUpperCase()));
+  for (const key of Object.keys(env)) if (secret.has(key.toUpperCase()) && !keep.has(key)) delete env[key];
 }
 
 const DESKTOP_STORE_KEY_ENV: ReadonlySet<string> = new Set(["MISTRAL_API_KEY", "CEREBRAS_API_KEY", "OPENAI_COMPAT_API_KEY", "ODB_OPENAI_API_KEY", "ODB_OPENROUTER_API_KEY", "ODB_FAL_KEY"]);
@@ -92,10 +107,12 @@ export const PROVIDER_CREDENTIAL_ENV = [
   "CEREBRAS_API_KEY",
   "GROQ_API_KEY",
   "GREENFERENCE_API_KEY",
-    "META_API_KEY",
+  "MODELGO_API_KEY",
+  "META_API_KEY",
   "DEEPSEEK_API_KEY",
   "CURSOR_API_KEY",
   "CURSOR_AUTH_TOKEN",
+  "QODER_PERSONAL_ACCESS_TOKEN",
 ] as const;
 
 /** Provider keys OpenCode reads from its environment (with ANTHROPIC_API_KEY set it lists Anthropic's models). */

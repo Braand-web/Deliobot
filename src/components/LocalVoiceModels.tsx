@@ -50,7 +50,7 @@ function ModelControl({ model, act }: { model: VoiceModelView; act: (action: Voi
  * the one in use, or Install for the default; Advanced lists them all, with which one every mic hears with. Nothing
  * downloads until Install is pressed. */
 export function LocalVoiceModels({ advanced = false }: { advanced?: boolean }) {
-  const bridge = window.ogb?.pointAndAsk;
+  const bridge = window.odb?.pointAndAsk;
   const [state, setState] = useState<VoiceState | null>(null);
   const read = useCallback(() => bridge?.voice?.("state").then(setState, () => {}), [bridge]);
   useEffect(() => { void read(); }, [read]);

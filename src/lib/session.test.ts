@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { setLocale } from "@/lib/i18n";
+import itPack from "@/locales/it.json";
+import { BROWSER_SIGN_IN } from "../../server/request-auth.ts";
 import {
   BROWSER_SIGN_IN_FAILED, cloudOwnerOf, defaultDeviceLabel, isConnected, isOwnerOrAdmin, newAttemptId, previewBrowserSignIn, profileForSession, readSessionState, reasonWorthShowing, SERVICE_TRUST_REASON, signInWithBrowserGrant,
   takeBrowserSignInFromLocation, takeInvitedEmailFromLocation, takePairingCodeFromLocation,
@@ -50,7 +53,7 @@ describe("the invited address on a pair link", () => {
   });
 });
 
-describe("the ODB Cloud page's \"Use in your browser\" link", () => {
+describe("the OMB Cloud page's \"Use in your browser\" link", () => {
   const credential = `odb_pair_${"b".repeat(43)}`;
   it("is taken off the address bar and out of history before anything renders, whatever it carries", () => {
     const replaceState = vi.fn();

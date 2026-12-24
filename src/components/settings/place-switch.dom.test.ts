@@ -26,7 +26,7 @@ afterEach(() => {
 
 it("offers main's menu of places beside the place Settings shows, naming the page to open there", async () => {
   const settingsMenu = vi.fn(async () => {});
-  vi.stubGlobal("ogb", { workspaces: { settingsPlaces: async () => 3, settingsMenu, onChanged: () => () => {} } });
+  vi.stubGlobal("odb", { workspaces: { settingsPlaces: async () => 3, settingsMenu, onChanged: () => () => {} } });
   flushSync(() => root.render(createElement(PlaceSwitch, { page: "ai" })));
   await vi.waitFor(() => expect(host.querySelector("[data-settings-place-switch]")).not.toBeNull());
   const button = host.querySelector<HTMLButtonElement>("[data-settings-place-switch]")!;
@@ -37,11 +37,11 @@ it("offers main's menu of places beside the place Settings shows, naming the pag
 });
 
 it("offers no switch with one place, in a browser, or on a paired desktop", async () => {
-  vi.stubGlobal("ogb", { workspaces: { settingsPlaces: async () => 1, settingsMenu: vi.fn(), onChanged: () => () => {} } });
+  vi.stubGlobal("odb", { workspaces: { settingsPlaces: async () => 1, settingsMenu: vi.fn(), onChanged: () => () => {} } });
   flushSync(() => root.render(createElement(PlaceSwitch, { page: "ai" })));
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(host.querySelector("[data-settings-place-switch]")).toBeNull();
-  vi.stubGlobal("ogb", { remoteClient: { active: true }, workspaces: { settingsPlaces: async () => 3, settingsMenu: vi.fn() } });
+  vi.stubGlobal("odb", { remoteClient: { active: true }, workspaces: { settingsPlaces: async () => 3, settingsMenu: vi.fn() } });
   flushSync(() => root.render(createElement(PlaceSwitch, { page: "devices" })));
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(host.querySelector("[data-settings-place-switch]")).toBeNull();
@@ -49,7 +49,7 @@ it("offers no switch with one place, in a browser, or on a paired desktop", asyn
 
 it("asks before Make … my home, saying what it does and how to go back, and starts the move only on yes", async () => {
   const makeHome = vi.fn(async () => ({ started: true }));
-  vi.stubGlobal("ogb", { workspaces: { makeHome, places: async () => ({ places: [] }) } });
+  vi.stubGlobal("odb", { workspaces: { makeHome, places: async () => ({ places: [] }) } });
   flushSync(() => root.render(createElement(MakeHomeLine, { id: "croissant", name: "croissant.home.arpa" })));
   expect(host.textContent).toContain("Moves this computer's bots, chats, memory and routines to croissant.home.arpa");
   host.querySelector<HTMLButtonElement>("[data-make-home-start]")!.click();

@@ -215,7 +215,7 @@ describe("a phone off screen with its stream still open", () => {
       const bot = await createBot(on, name, "quick", "claude-sonnet-5");
       expect((await api(on, "POST", `/api/bots/${bot.id}/messages`, { text: "done yet?" })).status).toBe(202);
       const done = await stream.until((frame) => frame.kind === "notify" && frame.notification?.kind === "done" && frame.notification?.botId === bot.id, 30_000);
-      const reached = (token: string) => sends().filter((push) => push.body.token === token && push.body.collapseId === `openmaus.${bot.threadId}.${done.seq}`).length;
+      const reached = (token: string) => sends().filter((push) => push.body.token === token && push.body.collapseId === `opendelio.${bot.threadId}.${done.seq}`).length;
       await expect.poll(() => reached(WITNESS), { timeout: 15_000 }).toBe(1);
       await new Promise((resolve) => setTimeout(resolve, 500));
       return reached(APNS_D);

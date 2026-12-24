@@ -3,14 +3,14 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { describe, expect, it } from "vitest";
 
-import { MausAvatar, type MausAvatarProps } from "./Avatar";
+import { DelioAvatar, type DelioAvatarProps } from "./Avatar";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 /** Renders, then lets the lazily loaded drawing arrive inside the same act. */
-async function render(root: Root, props: MausAvatarProps) {
+async function render(root: Root, props: DelioAvatarProps) {
   await act(async () => {
-    root.render(createElement(MausAvatar, props));
+    root.render(createElement(DelioAvatar, props));
     await import("./WinkfoldArt");
     await new Promise((resolve) => setTimeout(resolve, 0));
   });

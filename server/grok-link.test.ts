@@ -247,7 +247,7 @@ describe("the Grok Bot link", () => {
     expect(held.assets).toEqual([{ seq: 2, kind: "page", bot: "Tango", name: "Sales", bytes: 57 }, { seq: 3, kind: "file", bot: "tango", name: "notes/a.txt", bytes: 13 }]);
     expect(JSON.stringify(held)).not.toMatch(/12 sold|private words/);
     expect(move.assetsFor("TANGO").map((asset) => asset.seq)).toEqual([2, 3]);
-    expect(move.assetsFor("Maus")).toEqual([]);
+    expect(move.assetsFor("Delio")).toEqual([]);
     move.dropAssets([2]);
     expect(move.taken(3).assets.map((asset) => asset.seq)).toEqual([3]);
   });

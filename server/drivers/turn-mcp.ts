@@ -102,13 +102,13 @@ export function agentsBearerOf(servers: AcpMcpServer[]): string | null {
 }
 
 function stdioBearer(env: Record<string, unknown>, depth: number): string | null {
-  if (typeof env.OMB_COMMS_TOKEN === "string") return env.OMB_COMMS_TOKEN;
+  if (typeof env.ODB_COMMS_TOKEN === "string") return env.ODB_COMMS_TOKEN;
   if (depth === 0) return null;
   for (const [name, value] of Object.entries(env)) {
-    if (typeof value !== "string" || !(name === "OMB_GATE_UPSTREAM" || name.startsWith("OMB_GATE_CONFIG_"))) continue;
+    if (typeof value !== "string" || !(name === "ODB_GATE_UPSTREAM" || name.startsWith("ODB_GATE_CONFIG_"))) continue;
     try {
       const parsed = JSON.parse(value) as Record<string, unknown>;
-      const inner = name === "OMB_GATE_UPSTREAM" ? parsed.env : parsed;
+      const inner = name === "ODB_GATE_UPSTREAM" ? parsed.env : parsed;
       const found = inner && typeof inner === "object" ? stdioBearer(inner as Record<string, unknown>, depth - 1) : null;
       if (found !== null) return found;
     } catch { /* not a gate's JSON */ }
@@ -155,7 +155,7 @@ export function acpMcpServers(turn: SendTurnInput, options: { http?: boolean; en
   return options.http && options.textOnlyTools !== true ? acpOwnServersOverHttp(servers) : servers;
 }
 
-/** `servers` with each of OpenDeliobot's own stdio proxies as its endpoint on this server; every other server as it was. */
+/** `servers` with each of Deliobot's own stdio proxies as its endpoint on this server; every other server as it was. */
 export function acpOwnServersOverHttp(servers: AcpMcpServer[]): AcpMcpServer[] {
   return servers.map((server) => {
     if (!("command" in server)) return server;

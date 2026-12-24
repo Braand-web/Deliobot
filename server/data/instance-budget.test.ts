@@ -22,7 +22,7 @@ function engine(memoryBytes: number, overrides: Partial<DataEngineOptions> = {})
   const created = createDataEngine({
     botFolder: (botId) => join(folder, "bots", botId),
     dataDir: join(folder, "data"),
-    env: { ...process.env, OMB_DUCKDB_DIR: undefined, OMB_RESOURCES_PATH: undefined, OMB_DUCKDB_MEMORY_LIMIT: undefined },
+    env: { ...process.env, ODB_DUCKDB_DIR: undefined, ODB_RESOURCES_PATH: undefined, ODB_DUCKDB_MEMORY_LIMIT: undefined },
     memoryBytes,
     ...overrides,
   });
@@ -59,7 +59,7 @@ describe("instance slots", () => {
   });
 
   it("leaves a box whose DuckDB memory is set by hand alone", () => {
-    expect(instanceSlots(2 * GiB, SMALL_INSTANCE, { OMB_DUCKDB_MEMORY_LIMIT: "512MiB" })).toBe(Infinity);
+    expect(instanceSlots(2 * GiB, SMALL_INSTANCE, { ODB_DUCKDB_MEMORY_LIMIT: "512MiB" })).toBe(Infinity);
   });
 });
 

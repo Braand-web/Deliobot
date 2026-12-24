@@ -132,7 +132,7 @@ it("a turn streams in place: each delta of the reply shows live under the conver
 
 it("a bot on a server of the person's own opens the same way under that server's key, apart from My Cloud's bot with the same id", async () => {
   const openInPlace = vi.fn(async () => ({ ok: true })), open = vi.fn(async () => true);
-  window.ogb = { placesTogether: { openInPlace, open } } as never;
+  window.odb = { placesTogether: { openInPlace, open } } as never;
   let opened: string | undefined;
   await act(async () => { opened = await openPlaceBot("scout", store.dispatch, SERVER); });
   await settle();
@@ -159,7 +159,7 @@ it("a bot on a server of the person's own opens the same way under that server's
 
 it("a server that can't open it here opens that server's own page at the bot", async () => {
   const open = vi.fn(async () => true);
-  window.ogb = { placesTogether: { openInPlace: async () => ({ ok: false }), open } } as never;
+  window.odb = { placesTogether: { openInPlace: async () => ({ ok: false }), open } } as never;
   let opened: string | undefined;
   await act(async () => { opened = await openPlaceBot("scout", store.dispatch, SERVER); });
   expect(opened).toBe("there");
@@ -169,7 +169,7 @@ it("a server that can't open it here opens that server's own page at the bot", a
 
 it("what stays on its own page names the server by the person's name for it, and My Cloud in its own words", async () => {
   function Watch() { usePlacesTogether(); return null; }
-  window.ogb = { placesTogether: { state: async () => ({ v: 1, available: true, on: true, here: "computer", other: null,
+  window.odb = { placesTogether: { state: async () => ({ v: 1, available: true, on: true, here: "computer", other: null,
     places: [{ key: SERVER, kind: "own-server", name: "Mac mini", environmentId: "e", state: "ready", lastSeenAt: 1, bots: [], sections: [], newBot: true }] }), onChanged: () => () => {} } } as never;
   const host = createRoot(document.createElement("div"));
   await act(async () => host.render(createElement(Watch)));

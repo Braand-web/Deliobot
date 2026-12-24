@@ -19,7 +19,7 @@ const ON: AppConfig = { safetyFloor: { enabled: true } };
  * tests say the same thing on a Windows runner, where the gate is inert. */
 const HOST = "linux" as const;
 
-beforeEach(() => { delete process.env.OMB_SAFETY_FLOOR; });
+beforeEach(() => { delete process.env.ODB_SAFETY_FLOOR; });
 afterEach(() => bindSafetyFloor(() => ({})));
 
 describe("when the harness may answer a permission request itself", () => {

@@ -1,4 +1,4 @@
-// The desktop's one-shot recovery request (registry-recovery-env.ts): OMB_REGISTRY_RECOVERY acts only against the stop
+// The desktop's one-shot recovery request (registry-recovery-env.ts): ODB_REGISTRY_RECOVERY acts only against the stop
 // it answers, once, and is never left in the server's environment.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -50,7 +50,7 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
 });
 
-describe("OMB_REGISTRY_RECOVERY", () => {
+describe("ODB_REGISTRY_RECOVERY", () => {
   it("is taken out of the environment when it is read, so no child of the server inherits it", () => {
     const env: NodeJS.ProcessEnv = { [REGISTRY_RECOVERY_ENV]: " keep-rows:abc ", PATH: "/bin" };
     expect(takeRecoveryRequest(env)).toBe("keep-rows:abc");

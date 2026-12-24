@@ -1,5 +1,5 @@
 // Real server, started the way the desktop's recovery page restarts it: once with
-// OMB_REGISTRY_RECOVERY=<choice>:<stop id>. The choice is applied before the store opens and the server comes up; the
+// ODB_REGISTRY_RECOVERY=<choice>:<stop id>. The choice is applied before the store opens and the server comes up; the
 // same value on a later start, or on a folder that did not stop, changes nothing.
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";

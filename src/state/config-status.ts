@@ -1,8 +1,7 @@
 // What GET /api/config tells the app about the server and its settings (re-exported by store.tsx).
 import type { EffortLevel, LiveSettings } from "../../shared/wire";
 import type { ImageComplexity, ImageProvider } from "../../shared/image-generation";
-import type { MediaConnection } from "../../shared/media-connections";
-import type { VideoProvider } from "../../shared/video-generation";
+import type { BotSandboxStatus } from "../../shared/bot-sandbox";
 import type { FishSynthesis, FishTtsModel } from "../../shared/fish-voice";
 import type { ToolGroup } from "../../shared/tool-groups";
 import type { VoicePlaybackRate } from "../../shared/voice-playback";
@@ -33,6 +32,7 @@ export interface ConfigStatus {
   cerebras?: SavedKey;
   groq?: SavedKey;
   greenference?: SavedKey;
+  modelgo?: SavedKey;
   deepseek?: SavedKey;
   meta?: SavedKey;
   /** X research comes with Delio Cloud plans: `included` while this server holds the plan's relay credential;
@@ -50,6 +50,7 @@ export interface ConfigStatus {
   anthropic?: SavedKey & { everyClaudeBot?: boolean };
   openai?: SavedKey;
   openrouter?: SavedKey;
+  botSandbox?: BotSandboxStatus;
   fal?: SavedKey;
   /** A Delio account this app spends credits from: never the token. */
   delio?: { connected: boolean; workspace?: string };
@@ -203,9 +204,11 @@ export interface ConfigStatus {
     falConfigured?: boolean;
     /** No media key of the person's own: images, video and music go through the connected Delio account, paid in credits. */
     delioMedia?: boolean;
+    /** Which provider connections have a key: a media provider with none saved for itself uses its own connection first. */
+    connections?: { openai?: boolean; gemini?: boolean; openrouter?: boolean; xai?: boolean; modelgo?: boolean; fal?: boolean };
   };
   /** Video clips on fal.ai: the saved choices, and whether bots are offered generate_video now. */
-  videoGen?: import("../../shared/video-generation").VideoGenerationConfig & { ready: boolean };
+  videoGen?: import("../../shared/video-generation").VideoGenerationConfig & { ready: boolean; connections?: { openai?: boolean; gemini?: boolean; openrouter?: boolean; xai?: boolean; modelgo?: boolean; fal?: boolean } };
   /** Music, songs and sound effects on fal.ai, as `videoGen`. */
   musicGen?: import("../../shared/music-generation").MusicGenerationConfig & { ready: boolean };
   /** who's using the app — collected in onboarding, shown in the sidebar */

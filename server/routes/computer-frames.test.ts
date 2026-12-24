@@ -22,12 +22,12 @@ describe("map frame capture path", () => {
     const first = mapFramePath();
     const second = mapFramePath();
     expect(first).not.toBe(second);
-    expect(first).toMatch(/^\/tmp\/ogb-map-frame-[^/]+\.jpg$/);
-    expect(second).toMatch(/^\/tmp\/ogb-map-frame-[^/]+\.jpg$/);
+    expect(first).toMatch(/^\/tmp\/odb-map-frame-[^/]+\.jpg$/);
+    expect(second).toMatch(/^\/tmp\/odb-map-frame-[^/]+\.jpg$/);
   });
 
   it("clears earlier captures' files, never the one being taken", () => {
-    expect(MAP_FRAME_SWEEP).toBe("find /tmp -maxdepth 1 -name 'ogb-map-frame*.jpg' -mmin +1 -delete 2>/dev/null");
+    expect(MAP_FRAME_SWEEP).toBe("find /tmp -maxdepth 1 -name 'odb-map-frame*.jpg' -mmin +1 -delete 2>/dev/null");
   });
 });
 

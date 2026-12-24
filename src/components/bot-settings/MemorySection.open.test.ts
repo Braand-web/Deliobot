@@ -9,7 +9,7 @@ const fixture = vi.hoisted(() => ({ canOpenHere: true as boolean | undefined }))
 
 const overview: MemoryOverview = {
   botId: "scout",
-  workspacePath: "/home/maus/.opendeliobot/workspaces/scout",
+  workspacePath: "/home/delio/.opendeliobot/workspaces/scout",
   index: { lines: 1, bytes: 4, maxLines: 200, maxBytes: 24_000, loadedLines: 1, loadedBytes: 4, truncated: false, hash: "i1" },
   topics: [],
   logs: [],
@@ -86,7 +86,7 @@ describe("Open in Obsidian and Show in the file manager", () => {
     fixture.canOpenHere = false;
     await mount();
     expect(shown()).toEqual([false, false]);
-    expect(host.textContent).toContain("/home/maus/.opendeliobot/workspaces/scout");
+    expect(host.textContent).toContain("/home/delio/.opendeliobot/workspaces/scout");
   });
 
   it("are not offered by a server that does not say", async () => {

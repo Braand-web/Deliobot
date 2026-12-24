@@ -51,6 +51,7 @@ const ADOPT_REFUSED = {
 } as const;
 const LOCAL_ONLY = "Only the desktop app on the computer running Deliobot can bring in that computer's skills and tools.";
 const requestSchema = z.object({ skills: z.boolean().optional(), tools: z.boolean().optional() }).strict();
+const historySchema = z.object({ botId: z.string().min(1).max(200), grokName: z.string().trim().min(1).max(500) }).strict();
 
 /** GET finds what is new here; POST brings in the chosen kinds. The Grok Bot connector: POST turns the link on (its
  * address is on the connected-apps service, which relays each call to this server over a socket this server opens) or,

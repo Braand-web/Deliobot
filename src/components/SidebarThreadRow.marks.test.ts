@@ -14,7 +14,7 @@ const claude = {
 const botModel = { instanceId: "claude", model: "sonnet" };
 type Props = ComponentProps<typeof SidebarThreadRow>;
 const render = (task: Props["task"], extra: Partial<Props> = {}) => renderToStaticMarkup(createElement(SidebarThreadRow, {
-  task, ownerId: "maus", current: false, onSelect: vi.fn(), onRename: vi.fn(), onDelete: vi.fn(), locale: "en",
+  task, ownerId: "delio", current: false, onSelect: vi.fn(), onRename: vi.fn(), onDelete: vi.fn(), locale: "en",
   defaultModel: botModel, instances: [claude], ...extra,
 }));
 

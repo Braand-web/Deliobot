@@ -293,7 +293,7 @@ function heardCapture(message: PointMainMessage): boolean | Promise<boolean> {
 /** A single bot's message box takes captures while it is mounted; a room's never does (its drafts are `group:`). */
 export function usePointCaptureIntake(draftId: string, threadId: string): void {
   useEffect(() => {
-    const bridge = typeof window === "undefined" ? undefined : window.ogb?.pointCaptures;
+    const bridge = typeof window === "undefined" ? undefined : window.odb?.pointCaptures;
     if (!bridge || !threadId || !draftId.startsWith("bot:")) return;
     const target = { draftId, threadId };
     captureTargets.push(target);

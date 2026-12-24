@@ -1,7 +1,7 @@
 // Why a cloud computer did not wake, as one typed reason (WakeVerdict), whichever relay answered. A Cloud relay that knows
 // them gives `wake: {reason, retry, newComputerHelps, retryAt?}` on every refused resume; an older one, or the provider
 // itself with a person's own key, gives only a status and a code, read here by the same table the relay keeps
-// (openmaus-cloud server/cloud-wake-reason.ts), so both answer alike. The app's own reasons say what a wait saw when
+// (opendelio-cloud server/cloud-wake-reason.ts), so both answer alike. The app's own reasons say what a wait saw when
 // nothing refused it: a computer that stayed stopping or asleep, a state it could not read, a computer that was gone.
 //
 // `retry`: `soon` (the same wait may ask again), `later` (back off, until `retryAt` when known), `never` (this computer as

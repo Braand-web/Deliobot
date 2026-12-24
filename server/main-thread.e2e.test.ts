@@ -300,8 +300,8 @@ it("replaces an archived main with the chat where the person most recently sent 
     writeFileSync(join(dataDir, "room-plan.json"), JSON.stringify({
       [bot.id]: { turns: [
         { reply: "Noted." },
-        { reply: '<openmaus-goal>{"status":"continue","next":"Solo","instruction":"Check the draft","detail":"Draft ready."}</openmaus-goal>' },
-        { reply: '<openmaus-goal>{"status":"completed","detail":"Checked."}</openmaus-goal>' },
+        { reply: '<opendelio-goal>{"status":"continue","next":"Solo","instruction":"Check the draft","detail":"Draft ready."}</opendelio-goal>' },
+        { reply: '<opendelio-goal>{"status":"completed","detail":"Checked."}</opendelio-goal>' },
       ] },
     }));
     const path = `/api/bots/${bot.id}`;

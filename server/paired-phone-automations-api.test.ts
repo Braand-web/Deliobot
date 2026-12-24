@@ -70,7 +70,7 @@ describe("automations from a phone on a desktop pairing", () => {
   it("makes, changes, tests, readdresses and deletes a webhook with the desktop editor's fields only", async () => {
     const bot = (await owner("POST", "/api/bots", { name: "Hooks" })).body.bot;
     const room = (await owner("POST", "/api/groups", { name: "Ops", memberIds: [bot.id] })).body.group;
-    const draft = { name: "Deploys", prompt: "Summarize the deploy", botId: bot.id, runOn: "maus", enabled: true, verificationPending: false, eventTypes: ["push"], maxPendingRuns: 3 };
+    const draft = { name: "Deploys", prompt: "Summarize the deploy", botId: bot.id, runOn: "delio", enabled: true, verificationPending: false, eventTypes: ["push"], maxPendingRuns: 3 };
     const made = await phone("POST", "/api/webhooks", draft);
     expect(made.status, made.text).toBe(201);
     expect(made.body.webhook).toMatchObject({ name: "Deploys", botId: bot.id, eventTypes: ["push"], maxPendingRuns: 3 });
@@ -90,7 +90,7 @@ describe("automations from a phone on a desktop pairing", () => {
     const paused = await phone("PATCH", `/api/webhooks/${id}`, { enabled: false, verificationPending: false });
     expect(paused.status, paused.text).toBe(200);
     expect(paused.body.webhook.enabled).toBe(false);
-    expect((await phone("POST", `/api/webhooks/${id}/test`, { event: "openmaus.test", message: "hi" })).status).toBe(202);
+    expect((await phone("POST", `/api/webhooks/${id}/test`, { event: "opendelio.test", message: "hi" })).status).toBe(202);
     const rotated = await phone("POST", `/api/webhooks/${id}/rotate`);
     expect(rotated.status, rotated.text).toBe(200);
     expect(rotated.body.credential.secret).not.toBe(made.body.credential.secret);

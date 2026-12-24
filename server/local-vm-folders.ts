@@ -110,7 +110,7 @@ export async function saveDesktopFolders(target: LocalVmTarget, input: unknown, 
 
 export async function localDocker(runner: CommandRunner) {
   const socket = /^(unix:\/\/\/|npipe:\/\/\/\/\.\/pipe\/)/;
-  if (process.env.OMB_LOCAL_VM_PATH_MAP || (process.env.DOCKER_HOST && !socket.test(process.env.DOCKER_HOST))) return false;
+  if (process.env.ODB_LOCAL_VM_PATH_MAP || (process.env.DOCKER_HOST && !socket.test(process.env.DOCKER_HOST))) return false;
   const host = (await runner("docker", [
     "context", "inspect", "--format", '{{(index .Endpoints "docker").Host}}',
   ])).stdout.trim();

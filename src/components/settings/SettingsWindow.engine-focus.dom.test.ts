@@ -97,7 +97,7 @@ beforeEach(() => {
     if (action.type === "toggleAppSettings" && action.section) fx.section = action.section;
     for (const listener of Array.from(fx.listeners)) listener();
   });
-  vi.stubGlobal("ogb", undefined);
+  vi.stubGlobal("odb", undefined);
   Element.prototype.scrollIntoView = vi.fn();
   opener = document.createElement("button");
   document.body.append(opener);

@@ -166,7 +166,7 @@ describe("background model settings", () => {
   it("names the engines the server relies on itself, each once: the helper and the saved model for new bots", () => {
     expect(reliedOnEngines({}, {})).toEqual([]);
     expect(reliedOnEngines({ helper: { instanceId: "grok" }, defaultModelSelection: { instanceId: "claude" }, newBotDefaults: { profile: { modelSelection: { instanceId: "claude" } } } }, {})).toEqual(["grok", "claude"]);
-    expect(reliedOnEngines({ helper: { instanceId: "grok" } }, { OMB_HELPER_INSTANCE: "" }), "switched off").toEqual([]);
+    expect(reliedOnEngines({ helper: { instanceId: "grok" } }, { ODB_HELPER_INSTANCE: "" }), "switched off").toEqual([]);
   });
 
   it("is unset by default, and needs an instance before a model means anything", () => {

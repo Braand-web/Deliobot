@@ -16,7 +16,7 @@ export const ttsConfigSchema = z.object({
   cartesiaModel: z.string().trim().max(100).optional(),
   cartesiaLanguage: z.string().trim().regex(/^(?:[a-z]{2,3}(?:-[A-Z]{2})?)?$/, "Use a Cartesia language code such as nl or en-GB").optional(),
   voice: z.string().optional(),
-  provider: z.enum(["auto", ...voiceProviders]).optional(),
+  provider: z.enum(voiceProviders).optional(),
   baseUrl: z.string().trim().max(2048)
     .refine((value) => !value || /^https?:\/\//i.test(value), "the Chatterbox server address must start with http:// or https://").optional(),
   model: z.string().optional(),

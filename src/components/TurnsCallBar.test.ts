@@ -8,14 +8,14 @@ import type { Bot, Message } from "@/state/store";
 const speechStart = vi.fn(async (_options?: unknown) => {});
 const speechStop = vi.fn(async () => {});
 let transcripts: Array<(line: { text?: string; partial?: boolean }) => void> = [];
-window.ogb = {
+window.odb = {
   platform: "darwin",
   speechStart,
   speechStop,
   speechFinish: async () => {},
   onSpeechTranscript: (cb: (line: { text?: string; partial?: boolean }) => void) => { transcripts.push(cb); return () => { transcripts = transcripts.filter((one) => one !== cb); }; },
   onSpeechEnd: () => () => {},
-} as unknown as typeof window.ogb;
+} as unknown as typeof window.odb;
 
 const { CallOverlay } = await import("./CallView");
 const { BotEditorStore, initialState, reducer } = await import("@/state/store");

@@ -54,7 +54,7 @@ export function useComposerDictation({ draftId, text, onText }: {
     cancel.current = cancelSession;
     finish.current = recordsClips(bridge) ? () => void bridge.speechFinish?.() : null;
     // A local speech model hears the recording once it ends, so the mic's stop finishes it rather than dropping it.
-    if (!finish.current) void globalThis.window?.ogb?.pointAndAsk?.voice?.("state").then((voice) => {
+    if (!finish.current) void globalThis.window?.odb?.pointAndAsk?.voice?.("state").then((voice) => {
       if (active && voice?.available && voice.inUse && cancel.current === cancelSession) finish.current = () => void bridge.speechFinish?.();
     }, () => {});
     // The desktop numbers a local model's session; a line from another session is an older one's, heard late.

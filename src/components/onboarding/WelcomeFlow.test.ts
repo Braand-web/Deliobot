@@ -15,7 +15,7 @@ const f = vi.hoisted(() => ({ state: {} as Record<string, unknown>, dispatch: vi
 vi.mock("@/state/store", () => ({ useStore: () => ({ state: f.state, dispatch: f.dispatch }), api: f.api }));
 vi.mock("@/state/api", () => ({ api: f.api }));
 vi.mock("@/lib/analytics", () => ({ track: f.track, setEmailGateDone: vi.fn(), emailGateDone: () => false, setAnalyticsEnabled: f.usageData }));
-vi.mock("@/components/Avatar", () => ({ BotAvatar: () => null, MausAvatar: () => null }));
+vi.mock("@/components/Avatar", () => ({ BotAvatar: () => null, DelioAvatar: () => null }));
 vi.mock("@/components/EngineSetup", async (original) => {
   const { createElement: h } = await import("react");
   return { ...(await original<typeof import("@/components/EngineSetup")>()),
@@ -36,7 +36,7 @@ const freeOpenCode: InstanceInfo = {
 const notInstalledOpenCode = { ...freeOpenCode, snapshot: { state: "unavailable" }, aiTest: undefined,
   install: { docsUrl: "https://example.test", server: { standalone: { version: "1", downloadBytes: 1 } } } } as InstanceInfo;
 const signIn = (): InstanceInfo => ({ ...claude(false), snapshot: { state: "available", authenticated: false }, authentication: { method: "paste-code" } } as InstanceInfo);
-const maus = { id: "maus", threadId: "t", name: "Delio", title: "", description: "", notifications: true, color: "chrome", unread: false,
+const delio = { id: "delio", threadId: "t", name: "Delio", title: "", description: "", notifications: true, color: "chrome", unread: false,
   modelSelection: { instanceId: "claude", model: "m" }, messages: [], defaultBot: {}, chiefOfStaff: true };
 const whatsNew = [WHATS_NEW_NOTICE, ...WHATS_NEW_COVERS];
 
@@ -68,7 +68,7 @@ beforeEach(() => {
     if (path.endsWith("/check")) { f.checks.push(path); return { ok: true }; }
     return path === "/api/instances" ? { instances: f.state.instances } : JSON.parse(init?.body ?? "{}");
   });
-  f.state = { instances: [claude(true)], config: { onboarding: EMPTY_ONBOARDING, profile: { name: "" } }, bots: [maus], groups: [], hydrated: true, cloudAdd: null };
+  f.state = { instances: [claude(true)], config: { onboarding: EMPTY_ONBOARDING, profile: { name: "" } }, bots: [delio], groups: [], hydrated: true, cloudAdd: null };
   stageIntro(null);
   host = document.createElement("div");
   document.body.append(host);
@@ -85,9 +85,9 @@ describe("a new install with an AI working", () => {
     await show();
     for (const gone of ["Meet Delio", "Next", "Introducing your Chief of Staff", "Create Chief of Staff", "Hand off any task"]) expect(text()).not.toContain(gone);
     expect(host.querySelector("h1, [role=dialog], [data-demo-composer]")).toBeNull();
-    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("maus");
-    expect(f.dispatch).toHaveBeenCalledWith({ type: "updateBot", botId: "maus", patch: { welcomed: true } });
-    expect(introStaged("maus"), "its first messages arrive one at a time").toBe(true);
+    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("delio");
+    expect(f.dispatch).toHaveBeenCalledWith({ type: "updateBot", botId: "delio", patch: { welcomed: true } });
+    expect(introStaged("delio"), "its first messages arrive one at a time").toBe(true);
     expect(f.checks, "nothing is sent to the AI").toEqual([]);
     expect(completed()).toEqual([{ reason: "completed", at: "chat", replay: false }]);
     await act(async () => {});
@@ -95,9 +95,9 @@ describe("a new install with an AI working", () => {
   });
 
   it("makes Delio the Chief where there is none, and puts it back in the sidebar", async () => {
-    f.state = { ...f.state, bots: [{ ...maus, chiefOfStaff: false, sidebarHidden: true }] };
+    f.state = { ...f.state, bots: [{ ...delio, chiefOfStaff: false, sidebarHidden: true }] };
     await show();
-    expect(f.dispatch).toHaveBeenCalledWith({ type: "updateBot", botId: "maus", patch: { welcomed: true, sidebarHidden: false, chiefOfStaff: true } });
+    expect(f.dispatch).toHaveBeenCalledWith({ type: "updateBot", botId: "delio", patch: { welcomed: true, sidebarHidden: false, chiefOfStaff: true } });
   });
 
   it("waits for the bots, the AIs and who is signed in before it decides anything", async () => {
@@ -109,11 +109,11 @@ describe("a new install with an AI working", () => {
     expect(host.querySelector("[data-welcome]")?.getAttribute("data-welcome"), "an empty cover while it waits").toBe("waiting");
     f.state = { ...f.state, instances: [claude(true)] };
     await show();
-    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("maus");
+    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("delio");
   });
 
   it("opens the chat that is there where Delio met the person already, another bot is the Chief, or there is no Delio", async () => {
-    for (const bots of [[{ ...maus, welcomed: true }], [{ ...maus, chiefOfStaff: false }, { ...maus, id: "research", defaultBot: undefined, chiefOfStaff: true }], []]) {
+    for (const bots of [[{ ...delio, welcomed: true }], [{ ...delio, chiefOfStaff: false }, { ...delio, id: "research", defaultBot: undefined, chiefOfStaff: true }], []]) {
       f.onDone.mockReset();
       f.dispatch.mockReset();
       f.state = { ...f.state, bots };
@@ -145,7 +145,7 @@ describe("What's new", () => {
     expect(localStorage.getItem(WHATS_NEW_NOTICE)).toBeNull();
 
     f.api.mockClear();
-    f.state = { ...f.state, config: { onboarding: EMPTY_ONBOARDING }, bots: [{ ...maus, tasks: [{ threadId: "t", title: "", createdAt: 1, usage: { turns: 2 } }] }] };
+    f.state = { ...f.state, config: { onboarding: EMPTY_ONBOARDING }, bots: [{ ...delio, tasks: [{ threadId: "t", title: "", createdAt: 1, usage: { turns: 2 } }] }] };
     await act(async () => root.unmount());
     root = createRoot(host);
     await show();
@@ -218,8 +218,8 @@ describe("with no AI working yet", () => {
     f.state = { ...f.state, instances: [signIn()] };
     await show();
     await press("Set up later");
-    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("maus");
-    expect(introStaged("maus")).toBe(true);
+    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("delio");
+    expect(introStaged("delio")).toBe(true);
     expect(completed()).toEqual([{ reason: "skipped", at: "meet", replay: false }]);
   });
 
@@ -231,7 +231,7 @@ describe("with no AI working yet", () => {
     await show();
     await act(async () => {});
     expect(f.checks).toEqual(["/api/instances/claude/check"]);
-    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("maus");
+    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("delio");
     expect(completed()).toEqual([{ reason: "completed", at: "meet", replay: false }]);
   });
 
@@ -267,7 +267,7 @@ describe("with no AI working yet", () => {
     await show();
     await act(async () => {});
     expect(f.checks).toEqual(["/api/instances/opencodeGo/check"]);
-    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("maus");
+    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("delio");
   });
 
   it("uses an OpenCode that already works only once its pill is pressed", async () => {
@@ -276,7 +276,7 @@ describe("with no AI working yet", () => {
     expect(f.onDone).not.toHaveBeenCalled();
     await press("Connect OpenCode");
     await act(async () => {});
-    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("maus");
+    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("delio");
   });
 
   it("Escape sets up later, and Enter presses the first pill, never past an AI still to connect", async () => {
@@ -288,7 +288,7 @@ describe("with no AI working yet", () => {
     await act(async () => { host.querySelector("[data-connect-ai]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
     expect(f.onDone, "Escape closed the dialog only").not.toHaveBeenCalled();
     await key("Escape");
-    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("maus");
+    expect(f.onDone).toHaveBeenCalledExactlyOnceWith("delio");
   });
 });
 

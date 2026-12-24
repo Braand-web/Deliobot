@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ClipboardList, Undo2 } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 
 import { t } from "@/lib/i18n";
 import { memoInLocale } from "@/lib/locale-memo";
@@ -11,7 +11,6 @@ import { KEPT_FILES_MS, type DigestFiles } from "../../shared/digest";
 import { traceRootId } from "../../shared/usage-trace";
 import { EXCERPT_SUMMARY_HEADER } from "../../shared/wire";
 import { TraceDialog } from "./lazy-screens";
-import { api } from "@/state/api";
 
 const WORK_KEY: Record<"noFiles" | "oneFile" | "files", Record<"oneTool" | "tools", LocaleKey>> = {
   noFiles: { oneTool: "chat.digestChipNoFilesOne", tools: "chat.digestChipNoFiles" },
@@ -80,7 +79,6 @@ export const DigestChip = memoInLocale(function DigestChip({ message, canPutBack
   const [putBackError, setPutBackError] = useState<string | null>(null);
   const digest = message.digest;
   if (!digest) return null;
-  if (undo?.only) return message.undo ? <div className="flex justify-start text-[12px]"><UndoButton message={message} botId={undo.botId} threadId={undo.threadId} /></div> : null;
   const files = digest.files ? digest.files.changed.length + digest.files.added.length + digest.files.deleted.length + (digest.files.truncated ?? 0) : null;
   const worked = digest.tools.length || digest.toolCalls || digest.toolsDropped || files || digest.memory.length || digest.memoryDropped;
   const tools = digest.toolCalls ?? `${digest.tools.reduce((n, tool) => n + tool.count, 0)}${digest.toolsDropped ? "+" : ""}`;
@@ -100,7 +98,6 @@ export const DigestChip = memoInLocale(function DigestChip({ message, canPutBack
         <button type="button" onClick={() => setTracing(true)} className="shrink-0 text-accent hover:underline" data-testid="view-trace">
           {t("trace.view")}
         </button>
-        {undo && <UndoButton message={message} botId={undo.botId} threadId={undo.threadId} />}
       </span>
       {canPutBack && canRedoFiles(digest) && (
         <>

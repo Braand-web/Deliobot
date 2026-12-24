@@ -38,13 +38,13 @@ describe("the address picker", () => {
   });
 
   it("takes a typed address another device could open, and says why it can't take the rest", () => {
-    expect(customOrigin("maus.example.com")).toBe("https://maus.example.com");
+    expect(customOrigin("delio.example.com")).toBe("https://delio.example.com");
     expect(customOrigin("192.168.1.20:9000")).toBe("http://192.168.1.20:9000");
     expect(customOrigin("http://studio.local:8799/")).toBe("http://studio.local:8799");
-    expect(customOrigin("https://maus.example.com/pair")).toBeNull();
+    expect(customOrigin("https://delio.example.com/pair")).toBeNull();
     expect(customProblem("127.0.0.1:8799")).toBe("loopback");
     expect(customProblem("http://localhost")).toBe("loopback");
-    expect(customProblem("http://maus.example.com")).toBe("public-http");
+    expect(customProblem("http://delio.example.com")).toBe("public-http");
     expect(customProblem("not an address")).toBe("invalid");
     expect(customProblem("")).toBeNull();
   });

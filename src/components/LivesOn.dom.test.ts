@@ -49,11 +49,11 @@ beforeEach(() => {
   status = [online()];
   offers = ["mini"];
   store.instances = [{ displayName: "Claude", driverKind: "claude", snapshot: { state: "available" } }, { displayName: "Codex", driverKind: "codex", snapshot: { state: "available" } }];
-  window.ogb = { placesTogether: together, environments, workspaces, cloudSendPage } as never;
+  window.odb = { placesTogether: together, environments, workspaces, cloudSendPage } as never;
   for (const fn of [...Object.values(together), ...Object.values(environments), ...Object.values(workspaces), ...Object.values(cloudSendPage), onNewBot, onClose, onChoosing]) fn.mockClear();
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
-afterEach(async () => { await act(async () => root.unmount()); container.remove(); resetPlacesTogetherForTest(); vi.unstubAllGlobals(); delete (window as { ogb?: unknown }).ogb; });
+afterEach(async () => { await act(async () => root.unmount()); container.remove(); resetPlacesTogetherForTest(); vi.unstubAllGlobals(); delete (window as { odb?: unknown }).odb; });
 
 it("with one place it is today's one New bot item, and the bot says nothing about where it lives", async () => {
   said = null; saved = [LOCAL];
@@ -105,7 +105,7 @@ it("a server of the one list makes the bot there with its own defaults and opens
   const dispatched: unknown[] = [];
   store.dispatch = (action) => { dispatched.push(action); };
   const openInPlace = vi.fn(async () => ({ ok: true }));
-  (window.ogb as { placesTogether: unknown }).placesTogether = { ...together, openInPlace };
+  (window.odb as { placesTogether: unknown }).placesTogether = { ...together, openInPlace };
   vi.stubGlobal("EventSource", class { onopen = null; onerror = null; onmessage = null; close() {} });
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     made.push([String(url), init]);
@@ -212,7 +212,7 @@ it("a My Cloud page that wouldn't hear the request is dimmed with one plain line
 it("on My Cloud's page the Cloud is here and This computer is the other place", async () => {
   said = joined("cloud");
   choice = { home: "computer", state: "ready", ais: [] };
-  window.ogb = { placesTogether: together, workspaces: { ...workspaces, state: vi.fn(async () => ({ local: false, name: "My Cloud" })) } } as never;
+  window.odb = { placesTogether: together, workspaces: { ...workspaces, state: vi.fn(async () => ({ local: false, name: "My Cloud" })) } } as never;
   await renderMenu();
   expect(q("[data-new-bot]")!.textContent).toBe("New botOn My Cloud");
   await choose();
@@ -315,7 +315,7 @@ it("Change lists each server of the person's own this bot can move to; one that 
     state: vi.fn(async () => ({ on: true, moves: [], places: [{ key: "s0a1b2c3d", name: "Mac mini", state: "ready" }, { key: "s11111111", name: "Old box", state: "update" }, { key: "s22222222", name: "Shared box", state: "shared" }] })),
     facts: vi.fn(async () => ({ bot: { id: "scout", name: "Scout" }, to: { key: "s0a1b2c3d", name: "Mac mini" }, ai: null, folder: null })), start: vi.fn(async () => ({ started: true })), onChanged: vi.fn(() => () => {}),
   };
-  window.ogb = { placesTogether: together, environments, workspaces, cloudSendPage, placeMove } as never;
+  window.odb = { placesTogether: together, environments, workspaces, cloudSendPage, placeMove } as never;
   resetPlaceMovesForTest();
   offers = [];
   cloudSendPage.botMoveState.mockResolvedValue({ available: false, moving: [] });

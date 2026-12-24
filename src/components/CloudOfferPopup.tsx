@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import type { CloudOfferView } from "@/lib/cloud-offer-popup";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
-import { MausAvatar } from "./Avatar";
+import { DelioAvatar } from "./Avatar";
 import { NotNowButton, PRIMARY_BUTTON } from "./NoticeCard";
 
 export const CLOUD_OFFER_POPUP = "[data-cloud-offer-popup]";
@@ -54,7 +54,7 @@ export function CloudOfferPopup({ view, onBuy, onDismiss, onNever }: { view: Clo
     <div className="ui-scrim fixed inset-0 z-50 flex items-center justify-center p-4 motion-reduce:animate-none">
       <div role="dialog" aria-modal="true" aria-labelledby={TITLE} data-cloud-offer-popup="" tabIndex={-1}
         className="ui-modal animate-pop-in relative max-h-full overflow-y-auto overscroll-contain outline-none flex w-[min(380px,calc(100vw-32px))] flex-col items-center border-0 px-6 pb-3 pt-8 text-center text-ink motion-reduce:animate-none">
-        <div aria-hidden="true"><MausAvatar color="chrome" size={52} state="idle" animated={false} /></div>
+        <div aria-hidden="true"><DelioAvatar color="chrome" size={52} state="idle" animated={false} /></div>
         <h2 id={TITLE} className="mt-5 text-[19px] font-semibold leading-6 tracking-[-0.012em]">{t("cloudOffer.title")}</h2>
         <ul className="mt-3 flex flex-col gap-1.5 self-stretch text-start text-[14px] leading-5 text-ink-secondary">
           {POINTS.map(point => <li key={point} className="flex items-start gap-2">

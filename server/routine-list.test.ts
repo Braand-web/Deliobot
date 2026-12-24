@@ -66,7 +66,7 @@ function world(seed: number, sizes: { routines?: number; runs?: number } = {}) {
       id: at > 0 && next(8) === 0 ? routines[next(at)]!.id : `r${at}`,
       name: `Routine ${at}`,
       prompt: next(4) === 0 ? "Read C:\\Users\\ada\\notes.txt and /Users/ada/notes.txt, then report." : "Report.",
-      target: "bot", botId: `bot${next(3)}`, runOn: "maus", enabled: next(5) !== 0,
+      target: "bot", botId: `bot${next(3)}`, runOn: "delio", enabled: next(5) !== 0,
       schedule: kind === 0 ? { type: "once", at: NOW + DAY } : kind === 1 ? { type: "daily", time: "09:00", weekdays: [1, 2, 3] }
         : kind === 2 ? { type: "interval", everyMinutes: 30, anchorAt: NOW } : { type: "limit_reset", engine: "claude", repeat: "once", at: NOW + DAY },
       durationMinutes: 15,
@@ -91,7 +91,7 @@ function world(seed: number, sizes: { routines?: number; runs?: number } = {}) {
     runs.push({
       // Now and then two runs share an id.
       id: at > 0 && next(25) === 0 ? runs[next(at)]!.id : `run${at}`,
-      routineId, routineName: "Routine", target: "bot", botId: "bot0", runOn: "maus", manual: false,
+      routineId, routineName: "Routine", target: "bot", botId: "bot0", runOn: "delio", manual: false,
       scheduledFor: NOW - next(30) * DAY,
       status, createdAt,
       ...(ended === 0 ? {} : ended === 1 ? { finishedAt: createdAt } : { finishedAt: createdAt + next(3) * (DAY / 2) }),

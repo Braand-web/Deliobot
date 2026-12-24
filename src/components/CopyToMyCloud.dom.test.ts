@@ -26,11 +26,11 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   setLocale("en");
   listeners = [];
-  window.ogb = { cloudSendPage: page } as never;
+  window.odb = { cloudSendPage: page } as never;
   for (const fn of Object.values(page)) fn.mockClear();
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
-afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); delete (window as { ogb?: unknown }).ogb; });
+afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); delete (window as { odb?: unknown }).odb; });
 
 it("the offer asks to copy, says what stays, and \"Not now\" tells main so it is never asked again", async () => {
   await strip({ ...base, copy: { phase: "offer" } });

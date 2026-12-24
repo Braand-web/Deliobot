@@ -101,7 +101,7 @@ describe("the Topics drawer inside a room thread", () => {
   });
 
   it("folds a closed thread until asked, but never the one open", () => {
-    const closed = { closedAt: at, closedBy: { id: "maus", name: "Delio" } } as Partial<GroupTask>;
+    const closed = { closedAt: at, closedBy: { id: "delio", name: "Delio" } } as Partial<GroupTask>;
     render([thread("shut", closed), thread("open-shut", closed, 5), thread("live", {}, 10)], { selected: "open-shut" });
     expect(rows()).toEqual(["live", "open-shut"]);
     const fold = document.querySelector<HTMLButtonElement>("#room-topics-drawer [data-feed-fold]")!;

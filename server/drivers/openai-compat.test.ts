@@ -1534,14 +1534,14 @@ describe("opt-in custom OpenAI-compatible request headers", () => {
         instanceId: "gw-off", displayName: "Off", enabled: true,
         config: OpenAICompatDriver.decodeConfig({
           url: "https://gw.example/v1", model: "m1",
-          customHeaders: { enabled: false, headers: [{ name: "X-Maus-Thread-ID", value: "{threadId}" }] },
+          customHeaders: { enabled: false, headers: [{ name: "X-Delio-Thread-ID", value: "{threadId}" }] },
         }),
         environment: { OPENAI_COMPAT_API_KEY: "test-api-key-123456" },
       });
       const recOff = recordEvents(offInst.adapter);
       await offInst.adapter.sendTurn({ threadId: "t-off", botId: "b1", text: "hi" });
       await recOff.until((e) => e.type === "turn.completed");
-      expect(seenRequests[0]!.headers["x-maus-thread-id"]).toBeUndefined();
+      expect(seenRequests[0]!.headers["x-delio-thread-id"]).toBeUndefined();
       expect(seenRequests[0]!.redirect, "the key is never carried through a redirect").toBe("error");
       recOff.stop();
       await offInst.dispose();
@@ -1554,9 +1554,9 @@ describe("opt-in custom OpenAI-compatible request headers", () => {
           customHeaders: {
             enabled: true,
             headers: [
-              { name: "X-Maus-Thread-ID", value: "{threadId}", required: true },
-              { name: "X-Maus-Bot-ID", value: "{botId}", required: false },
-              { name: "X-Maus-Turn-ID", value: "{turnId}", required: false },
+              { name: "X-Delio-Thread-ID", value: "{threadId}", required: true },
+              { name: "X-Delio-Bot-ID", value: "{botId}", required: false },
+              { name: "X-Delio-Turn-ID", value: "{turnId}", required: false },
               { name: "X-Provider-ID", value: "{providerInstanceId}", required: true },
               { name: "X-Gateway-Token", value: "gw-secret-token-xyz", secret: true },
             ],
@@ -1574,16 +1574,16 @@ describe("opt-in custom OpenAI-compatible request headers", () => {
       await recOn.until(() => completedCount() >= 3);
 
       const chatReqs = seenRequests.slice(1);
-      expect(chatReqs[0]!.headers["x-maus-thread-id"]).toBe("thread-alpha");
-      expect(chatReqs[0]!.headers["x-maus-bot-id"]).toBe("bot-one");
+      expect(chatReqs[0]!.headers["x-delio-thread-id"]).toBe("thread-alpha");
+      expect(chatReqs[0]!.headers["x-delio-bot-id"]).toBe("bot-one");
       expect(chatReqs[0]!.headers["x-provider-id"]).toBe("gw-on");
       expect(chatReqs[0]!.headers["x-gateway-token"]).toBe("gw-secret-token-xyz");
       expect(chatReqs[0]!.redirect).toBe("error");
-      expect(chatReqs[1]!.headers["x-maus-thread-id"]).toBe("thread-beta");
+      expect(chatReqs[1]!.headers["x-delio-thread-id"]).toBe("thread-beta");
       // chatAttempt === 4 was truncated, so retried once on attempt 5 for thread-alpha: same turnId!
-      expect(chatReqs[2]!.headers["x-maus-thread-id"]).toBe("thread-alpha");
-      expect(chatReqs[3]!.headers["x-maus-thread-id"]).toBe("thread-alpha");
-      expect(chatReqs[2]!.headers["x-maus-turn-id"]).toBe(chatReqs[3]!.headers["x-maus-turn-id"]);
+      expect(chatReqs[2]!.headers["x-delio-thread-id"]).toBe("thread-alpha");
+      expect(chatReqs[3]!.headers["x-delio-thread-id"]).toBe("thread-alpha");
+      expect(chatReqs[2]!.headers["x-delio-turn-id"]).toBe(chatReqs[3]!.headers["x-delio-turn-id"]);
       // Echoed sensitive custom header value must be scrubbed from streamed deltas.
       const completed = recOn.events.filter((e) => e.type === "item.completed");
       expect(completed.some((e) => JSON.stringify(e).includes("gw-secret-token-xyz"))).toBe(false);
@@ -1594,7 +1594,7 @@ describe("opt-in custom OpenAI-compatible request headers", () => {
       await expect(onInst.generateText!("summarize")).rejects.toThrow(/threadId/);
       expect(seenRequests).toHaveLength(countBeforeFail);
       await expect(onInst.generateText!("summarize", { threadId: "thread-compact" })).resolves.toBe("non-stream ok");
-      expect(seenRequests.at(-1)!.headers["x-maus-thread-id"]).toBe("thread-compact");
+      expect(seenRequests.at(-1)!.headers["x-delio-thread-id"]).toBe("thread-compact");
 
       // Non-streaming generateText with optional {threadId} omits it cleanly and still sends static/{providerInstanceId} headers
       const optInst = await OpenAICompatDriver.create({
@@ -1604,8 +1604,8 @@ describe("opt-in custom OpenAI-compatible request headers", () => {
           customHeaders: {
             enabled: true,
             headers: [
-              { name: "X-Maus-Thread-ID", value: "{threadId}", required: false },
-              { name: "X-Gateway-Client", value: "maus", required: true },
+              { name: "X-Delio-Thread-ID", value: "{threadId}", required: false },
+              { name: "X-Gateway-Client", value: "delio", required: true },
             ],
           },
         }),
@@ -1613,8 +1613,8 @@ describe("opt-in custom OpenAI-compatible request headers", () => {
       });
       await expect(optInst.generateText!("summarize")).resolves.toBe("non-stream ok");
       const nonStreamReq = seenRequests.at(-1)!;
-      expect(nonStreamReq.headers["x-gateway-client"]).toBe("maus");
-      expect(nonStreamReq.headers["x-maus-thread-id"]).toBeUndefined();
+      expect(nonStreamReq.headers["x-gateway-client"]).toBe("delio");
+      expect(nonStreamReq.headers["x-delio-thread-id"]).toBeUndefined();
       expect(nonStreamReq.redirect).toBe("error");
       await optInst.dispose();
       recOn.stop();

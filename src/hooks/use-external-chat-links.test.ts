@@ -140,7 +140,7 @@ describe("useDesktopNotificationOpens", () => {
 
   it("dispatches the card's denial for the original task even when another task is selected", () => {
     const onDeny = vi.fn();
-    vi.stubGlobal("window", { ogb: { desktopNotifications: { onOpen: vi.fn(), onDeny } } });
+    vi.stubGlobal("window", { odb: { desktopNotifications: { onOpen: vi.fn(), onDeny } } });
     const dispatch = vi.fn();
     opens(ready, dispatch);
     onDeny.mock.calls[0][0]({ threadId: "scout-work", requestId: "req", messageId: "card" });

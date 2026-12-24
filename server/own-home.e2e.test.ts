@@ -19,7 +19,7 @@ beforeAll(async () => {
   // Each server's routine clock moves on when the test says so (server/testing/routine-clock-hooks.mjs), so Soon comes due
   // as soon as the move is done instead of on the wall clock.
   const clock = new URL("./testing/routine-clock-hooks.mjs", import.meta.url).href;
-  fx = await launchOwnHomeFixture({ env: { OMB_TEST_ROUTINE_CLOCK: "1", NODE_OPTIONS: `--import=${clock}` } });
+  fx = await launchOwnHomeFixture({ env: { ODB_TEST_ROUTINE_CLOCK: "1", NODE_OPTIONS: `--import=${clock}` } });
   garage = await fx.addServer("Garage server");
   family = await fx.addServer("Family server", { ODB_SIGNIN_MEMBER_EMAILS: "friend@example.test" });
 }, hostTimeout(120_000));

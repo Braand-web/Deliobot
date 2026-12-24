@@ -134,7 +134,7 @@ describe("the button's state", () => {
 describe("a request", () => {
   it.runIf(process.platform === "linux" || process.platform === "darwin").each([
     { version: undefined, folder: ".opendeliobot" },
-    { version: "0.1.199", folder: "Maus owner's data" },
+    { version: "0.1.199", folder: "Delio owner's data" },
   ])("updates the service's installed copy in $folder, including when its release check fails", async ({ version, folder }) => {
     const root = mkdtempSync(join(tmpdir(), "odb-service-update-"));
     dirs.push(root);
@@ -146,7 +146,7 @@ describe("a request", () => {
     const errors: string[] = [];
     expect(runServiceCommand({
       action: "install", dataDir, port: 8799, script: join(cachedPackage, "dist-server", "opendeliobot.js"),
-      node: "/usr/bin/node", platform: "linux", home: root, user: "maus",
+      node: "/usr/bin/node", platform: "linux", home: root, user: "delio",
       installCopy: (destination, requested) => {
         expect(destination).toBe(prefix);
         expect(requested).toBe(version ?? "latest");

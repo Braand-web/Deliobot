@@ -11,7 +11,7 @@ import { canonicalJson } from "../shared/package-format.ts";
 
 import { writeFileAtomic } from "./atomic.ts";
 import { newId } from "./contracts.ts";
-import { readSections, sectionContextKey, sectionMemoryKey, ensureSectionMemoryKey, sectionContextLabel } from "./section-context.ts";
+import { readSections, sectionMemoryKey, ensureSectionMemoryKey, sectionContextLabel } from "./section-context.ts";
 
 export const TEAM_MEMORY_KINDS = ["person", "place", "decision", "term"] as const;
 export type TeamMemoryKind = (typeof TEAM_MEMORY_KINDS)[number];
@@ -229,21 +229,6 @@ export class TeamMemory {
     return { entry: { ...entry, revision: teamMemoryRevision(entry) }, status };
   }
 
-  /** A fact memory upkeep heard the person state: added and accepted, replacing the one under its key, unless already held. */
-  learn(section: string | null | undefined, input: TeamMemoryInput, source: TeamMemorySource): boolean {
-    const normalized = TeamMemory.normalize(input);
-    if (this.entries(section).some((entry) => entry.status === "accepted" && entry.key === normalized.key && sameName(entry.detail, normalized.detail))) return false;
-    const { entry } = this.propose(section, normalized, source);
-    try {
-      const resolution = this.resolve(section, entry.id, "accept");
-      return resolution.claimed && resolution.state === "accepted";
-    } catch (error) {
-      if (!(error instanceof TeamMemoryConflict)) throw error;
-      this.resolve(section, entry.id, "reject");
-      return false;
-    }
-  }
-
   resolve(section: string | null | undefined, id: string, answer: "accept" | "reject", expectedRevision?: string): TeamMemoryResolution {
     const entries = this.entries(section, true);
     const index = entries.findIndex((entry) => entry.id === id);
@@ -429,16 +414,5 @@ export class TeamMemory {
 
   systemPrompt(section: string | null | undefined): string {
     return this.promptSelection(section).text;
-  }
-
-  /** A department's bots read the memory every bot shares as well as their department's own. */
-  promptFor(section: string | null | undefined): string {
-    return sectionContextKey(section) ? this.systemPrompt("") + this.systemPrompt(section) : this.systemPrompt(section);
-  }
-
-  searchWithShared(section: string | null | undefined, query: string, limit = 12, range?: { since?: number; until?: number }): TeamMemoryEntry[] {
-    if (!sectionContextKey(section)) return this.search(section, query, limit, range);
-    const own = this.search(section, query, limit, range);
-    return [...own, ...this.search("", query, limit, range).filter((entry) => !own.some((mine) => mine.id === entry.id))].slice(0, Math.min(25, Math.max(1, limit)));
   }
 }

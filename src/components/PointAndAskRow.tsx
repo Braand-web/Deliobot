@@ -7,7 +7,7 @@ import { SettingRow, Switch } from "./SettingsPrimitives";
  * in config.json: until the input can send, nobody is offered it. Turned off here, it stays listed so it can be turned
  * back on. */
 export function PointAndAskRow() {
-  const bridge = window.ogb?.pointAndAsk;
+  const bridge = window.odb?.pointAndAsk;
   const [state, setState] = useState<PointAndAskState | null>(null);
   const [listed, setListed] = useState(false);
   const [busy, setBusy] = useState(false);

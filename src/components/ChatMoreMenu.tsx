@@ -17,7 +17,6 @@ import {
 import { conversationTranscript } from "@/lib/conversation-transcript";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { openProblemReport } from "@/lib/report-problem";
 import { localizedTaskTitle } from "@/lib/task-title";
 import { useContextAction } from "./ContextWarning";
 import { ELEVATED_CONTROL, ELEVATED_HOVER, ELEVATED_OPEN } from "./elevated";
@@ -217,12 +216,6 @@ export function useChatMoreItems(profile: Bot, phoneHeader = false): { items: Si
         if (typeof content === "string") save(content);
         else void content.then(save).catch((cause) => dispatch({ type: "error", message: cause instanceof Error ? cause.message : String(cause) }));
       },
-    },
-    {
-      key: "report",
-      label: t("report.menu"),
-      icon: <LifeBuoy size={16} />,
-      onSelect: () => void Promise.resolve(hasMessages ? transcript() : "").then((text) => openProblemReport({ bot: bot.name, transcript: text })),
     },
     ...(usage ? [{
       key: "usage",

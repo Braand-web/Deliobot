@@ -91,7 +91,7 @@ it("reads the bot again as background work when the stream starts over", async (
 
 it("a bot on a server of the person's own streams on its own place's route and never asks whether My Cloud is awake", async () => {
   const openInPlace = vi.fn(async () => ({ ok: true }));
-  vi.stubGlobal("window", { ogb: { placesTogether: { openInPlace } } });
+  vi.stubGlobal("window", { odb: { placesTogether: { openInPlace } } });
   keepLive("s0123abcd:scout", () => {}, platform());
   expect(made[0]!.url).toBe("/api/places/s0123abcd/events?bot=s0123abcd%3Ascout");
   made[0]!.onopen?.();

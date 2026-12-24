@@ -120,7 +120,7 @@ describe("the Windows launcher that has no console", () => {
     const flagsPath = join(folder, "profile folder", "chrome-launcher.args");
     const packaged = { ...flagged, language: "de-DE" };
     writeLauncher(path, packaged, "win32", flagsPath);
-    const env = { ...process.env, OMB_CHROME_LAUNCHER_ARGS: flagsPath };
+    const env = { ...process.env, ODB_CHROME_LAUNCHER_ARGS: flagsPath };
     expect(spawnSync(path, [standIn, ...engine], { windowsHide: true, env }).status).toBe(7);
     expect(JSON.parse(readFileSync(out, "utf8"))).toEqual([...engine, ...launcherFlags(packaged, "win32")]);
   }, 120_000);
@@ -195,13 +195,13 @@ describe("the display, language and time zone the launcher gives Chrome", () => 
   });
 
   it("uses the desktop app's system language when the server has no POSIX locale, as on a Mac", () => {
-    expect(browserLanguage({ OMB_HOST_LOCALE: "zh-CN" })).toBe("zh-CN");
-    expect(languageList(browserLanguage({ OMB_HOST_LOCALE: "zh-CN" }))).toBe("zh-CN,zh,en-US,en");
-    expect(browserLanguage({ OMB_HOST_LOCALE: "zh-CN" }, "ja")).toBe("ja");
-    expect(browserLanguage({ OMB_HOST_LOCALE: "zh-CN", LANG: "fr_FR.UTF-8" })).toBe("fr-FR");
-    expect(browserLanguage({ OMB_HOST_LOCALE: "zh-CN", LANG: "C.UTF-8" })).toBe("en-US");
-    expect(browserLanguage({ OMB_HOST_LOCALE: "zh_CN; rm" })).toBeUndefined();
-    expect(browserLanguage({ OMB_HOST_LOCALE: "" })).toBeUndefined();
+    expect(browserLanguage({ ODB_HOST_LOCALE: "zh-CN" })).toBe("zh-CN");
+    expect(languageList(browserLanguage({ ODB_HOST_LOCALE: "zh-CN" }))).toBe("zh-CN,zh,en-US,en");
+    expect(browserLanguage({ ODB_HOST_LOCALE: "zh-CN" }, "ja")).toBe("ja");
+    expect(browserLanguage({ ODB_HOST_LOCALE: "zh-CN", LANG: "fr_FR.UTF-8" })).toBe("fr-FR");
+    expect(browserLanguage({ ODB_HOST_LOCALE: "zh-CN", LANG: "C.UTF-8" })).toBe("en-US");
+    expect(browserLanguage({ ODB_HOST_LOCALE: "zh_CN; rm" })).toBeUndefined();
+    expect(browserLanguage({ ODB_HOST_LOCALE: "" })).toBeUndefined();
   });
 
   it("gives Chrome the server's time zone, where Chrome reads TZ", () => {

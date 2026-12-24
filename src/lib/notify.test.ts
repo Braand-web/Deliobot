@@ -210,7 +210,7 @@ describe("on the desktop app, where main shows the banner so its click outlives 
   it("offers the translated denial only on the original approval banner", () => {
     installNotification("granted");
     const show = vi.fn(async (_note: object) => true);
-    vi.stubGlobal("window", { ogb: { desktopNotifications: { show, onDeny: vi.fn() } } });
+    vi.stubGlobal("window", { odb: { desktopNotifications: { show, onDeny: vi.fn() } } });
     const denial = { threadId: frame.threadId, requestId: "req", messageId: "card" };
     const approval: NotifyFrame = { ...frame, kind: "approval", denial };
     showNotification(approval, vi.fn());

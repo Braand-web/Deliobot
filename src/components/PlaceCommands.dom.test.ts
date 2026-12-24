@@ -48,12 +48,12 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   said = state();
   between = both();
-  window.ogb = { placesTogether: page } as never;
+  window.odb = { placesTogether: page } as never;
   for (const fn of Object.values(page)) fn.mockClear();
   setAdvancedMode(false);
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
-afterEach(async () => { await act(async () => root.unmount()); container.remove(); resetPlacesTogetherForTest(); setAdvancedMode(false); vi.unstubAllGlobals(); delete (window as { ogb?: unknown }).ogb; });
+afterEach(async () => { await act(async () => root.unmount()); container.remove(); resetPlacesTogetherForTest(); setAdvancedMode(false); vi.unstubAllGlobals(); delete (window as { odb?: unknown }).odb; });
 
 it("Simple: nothing about places, links or commands is shown or asked", async () => {
   await render();

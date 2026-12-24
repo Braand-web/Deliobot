@@ -61,7 +61,7 @@ describe("research with the person's own treg key", () => {
     const { fetcher, calls } = fakeFetch({ body: { endpoint: PEOPLE } }, { body: { people: [] } });
     let asked = 0;
     const assertAllowed = () => { asked += 1; if (asked > 1) throw new Error("the research key changed"); };
-    await expect(createResearchClient(OWN, { fetcher, assertAllowed }).call({ id: "apollo.people.search", params: { q: "maus" } })).rejects.toThrow("the research key changed");
+    await expect(createResearchClient(OWN, { fetcher, assertAllowed }).call({ id: "apollo.people.search", params: { q: "delio" } })).rejects.toThrow("the research key changed");
     expect(calls).toHaveLength(1);
   });
 

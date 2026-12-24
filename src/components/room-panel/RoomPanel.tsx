@@ -1,3 +1,4 @@
+import { groupDisplayName } from "@/lib/group-name";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight, FileText, Folder, MessagesSquare, Users, X } from "lucide-react";
@@ -6,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { closeRoomPanel } from "@/lib/room-panel";
 import { responderShortLabel } from "@/lib/room-responder";
+import { imeComposing } from "@/lib/send-key";
 import type { LocaleKey } from "@/locales";
 import type { Bot, Group } from "@/state/store";
 import { sameItems, useStoreSelector } from "@/state/store-select";
@@ -15,7 +17,7 @@ import { ManageMembersPanel } from "../ManageMembersPanel";
 import { useBulletinEditor } from "../RoomBulletin";
 import { RoomMoreMenu } from "../RoomMoreMenu";
 import { RoomWorkingFolder, roomWorkingFolder } from "../RoomWorkingFolder";
-import { buttonCls, Card, ColRow, NavRow, PageHeader, roundButtonCls, rowCls, RowText } from "../bot-panel/rows";
+import { buttonCls, Card, ColRow, NavRow, PageHeader, PageIntro, roundButtonCls, rowCls, RowText } from "../bot-panel/rows";
 import { sidePanelCls } from "../bot-panel/side-panel";
 import { ResponderPage } from "./ResponderPage";
 
@@ -34,7 +36,7 @@ function RoomHero({ group, members }: { group: Group; members: Bot[] }) {
           <BotAvatar key={member.id} bot={member} state="happy" size={52} animated={false} />
         ))}
       </div>
-      <h2 id="room-panel-title" className="mt-2.5 max-w-full truncate px-1.5 text-[18px] font-semibold text-ink">{group.name}</h2>
+      <h2 id="room-panel-title" className="mt-2.5 max-w-full truncate px-1.5 text-[18px] font-semibold text-ink">{groupDisplayName(group)}</h2>
       {group.description && <p className="mt-px line-clamp-2 max-w-full text-[13px] text-ink-secondary">{group.description}</p>}
     </div>
   );
@@ -50,6 +52,10 @@ function InstructionsRow({ group }: { group: Group }) {
     editRef.current?.focus();
   }, [bulletin.open]);
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (imeComposing(event.nativeEvent)) {
+      if (event.key === "Escape") event.stopPropagation();
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -142,7 +148,7 @@ export function RoomPanel({ group, overlay = false }: { group: Group; overlay?: 
   // next Escape still lands in the panel.
   useEffect(() => {
     if (page !== null) {
-      bodyRef.current?.querySelector<HTMLElement>("[data-panel-back]")?.focus();
+      dialogRef.current?.querySelector<HTMLElement>("[data-panel-back]")?.focus();
     } else if (leftPage.current) {
       bodyRef.current?.querySelector<HTMLElement>(`[data-panel-page="${leftPage.current}"]`)?.focus();
       leftPage.current = null;
@@ -162,6 +168,12 @@ export function RoomPanel({ group, overlay = false }: { group: Group; overlay?: 
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const closeButton = (
+    <button type="button" onClick={() => closeRoomPanel({ refocus: true })} aria-label={t("botSettings.simple.close")} className={roundButtonCls}>
+      <X size={16} className="pointer-events-none" />
+    </button>
+  );
+
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== "Escape" || event.defaultPrevented || page === null) return;
     event.preventDefault();
@@ -178,13 +190,15 @@ export function RoomPanel({ group, overlay = false }: { group: Group; overlay?: 
         tabIndex={-1}
         data-room-panel
         onKeyDown={onKeyDown}
-        className={sidePanelCls(overlay, true)}
+        className={sidePanelCls(overlay, "room")}
       >
         <div {...dragProps} className="flex h-[52px] shrink-0 items-center justify-end gap-2 px-3.5">
-          <RoomMoreMenu group={group} />
-          <button type="button" onClick={() => closeRoomPanel({ refocus: true })} aria-label={t("botSettings.simple.close")} className={roundButtonCls}>
-            <X size={16} className="pointer-events-none" />
-          </button>
+          {page === null ? <>
+            <RoomMoreMenu group={group} />
+            {closeButton}
+          </> : (
+            <PageHeader back={groupDisplayName(group)} title={t(PAGES[page].title)} onBack={back} action={<div className="flex items-center gap-2"><RoomMoreMenu group={group} />{closeButton}</div>} />
+          )}
         </div>
 
         <div ref={bodyRef} className="@container relative min-h-0 flex-1 overflow-y-auto px-5 pb-7">
@@ -220,8 +234,8 @@ export function RoomPanel({ group, overlay = false }: { group: Group; overlay?: 
             </>
           ) : (
             <div data-panel-page-view={page}>
-              <span id="room-panel-title" className="sr-only">{group.name}</span>
-              <PageHeader back={group.name} title={t(PAGES[page].title)} intro={t(PAGES[page].intro)} onBack={back} />
+              <span id="room-panel-title" className="sr-only">{groupDisplayName(group)}</span>
+              <PageIntro>{t(PAGES[page].intro)}</PageIntro>
               <div className="mt-4 flex flex-col gap-3">
                 {page === "responder" ? <ResponderPage group={group} members={members} /> : <RoomWorkingFolder group={group} heading={false} />}
               </div>

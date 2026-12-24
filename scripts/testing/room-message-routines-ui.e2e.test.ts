@@ -10,7 +10,7 @@ import { agentBrowser, sessionEnv, UI_TOOLS_DIR, type UiHandle } from "./control
 import { fixtureApi } from "./preview-fixture.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
-const enabled = process.env.OMB_UI_E2E === "1" || Boolean(resolveAgentBrowserBinary({ dataDir: UI_TOOLS_DIR, env: process.env }));
+const enabled = process.env.ODB_UI_E2E === "1" || Boolean(resolveAgentBrowserBinary({ dataDir: UI_TOOLS_DIR, env: process.env }));
 let child: ChildProcess | undefined;
 afterAll(() => waitForExit(child, { signal: "SIGINT", graceMs: 30_000 }));
 
@@ -65,7 +65,7 @@ afterAll(() => waitForExit(child, { signal: "SIGINT", graceMs: 30_000 }));
   await ui("click", "--name", "Schedule message");
   await expect.poll(async () => (await api("GET", "/api/routines")).routines.length).toBe(1);
   const [routine] = (await api("GET", "/api/routines")).routines;
-  expect(routine).toMatchObject({ name: "Fixture standup", target: "room-message", groupId: group.id, prompt: "@everyone Share the fixture plan", runOn: "maus" });
+  expect(routine).toMatchObject({ name: "Fixture standup", target: "room-message", groupId: group.id, prompt: "@everyone Share the fixture plan", runOn: "delio" });
   await expect.poll(() => evaluate(`document.querySelector(${JSON.stringify(composer)}).value`)).toBe("");
   expect((await api("GET", "/api/routines")).runs).toHaveLength(0);
   console.log(`Scheduled room message screenshots: ${fixture!.logPath}.room-message-{midnight,daylight}-{1440,390}.png`);

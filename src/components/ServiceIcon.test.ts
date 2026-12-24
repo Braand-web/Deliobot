@@ -59,7 +59,7 @@ describe("an app's icon", () => {
     act(() => usage.serverPrivacyArrived({ usageData: true, dailyCheckin: true }));
     act(() => { void usage.setLocalUsageChoice(false); });
     expect(logo(), "usage data off").toBe(UNKNOWN.logo);
-    act(() => usage.serverPrivacyArrived({ usageData: false, usageDataForcedBy: "OMB_TELEMETRY", dailyCheckin: true }));
+    act(() => usage.serverPrivacyArrived({ usageData: false, usageDataForcedBy: "ODB_TELEMETRY", dailyCheckin: true }));
     expect(logo(), "forced off by the server").toBe(UNKNOWN.logo);
     act(() => usage.serverPrivacyArrived({ offTheGrid: true, usageDataChoice: true, dailyCheckinChoice: true, usageData: false, dailyCheckin: false }));
     expect(logo(), "Off the grid").toBe(UNKNOWN.logo);

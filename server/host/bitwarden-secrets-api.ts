@@ -1,5 +1,5 @@
-// Bitwarden Secrets Manager through its public HTTP API, written for OpenDeliobot: no code or package from Bitwarden's
-// SDK or its `bws` tool (both under the Bitwarden SDK License), so OpenDeliobot stays Apache-2.0.
+// Bitwarden Secrets Manager through its public HTTP API, written for Deliobot: no code or package from Bitwarden's
+// SDK or its `bws` tool (both under the Bitwarden SDK License), so Deliobot stays Apache-2.0.
 import { createDecipheriv, createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 
 import { BITWARDEN_SERVERS } from "../../shared/logins.ts";

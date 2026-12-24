@@ -128,7 +128,7 @@ describe("a bot's run history", () => {
 
   it("hides the controls that only act on the list of automations", () => {
     const many = Array.from({ length: 10 }, (_, index) => ({
-      id: `r${index}`, name: `Job ${index}`, prompt: "Do it.", target: "bot" as const, botId: index % 2 ? other.id : bot.id, runOn: "maus" as const, enabled: true,
+      id: `r${index}`, name: `Job ${index}`, prompt: "Do it.", target: "bot" as const, botId: index % 2 ? other.id : bot.id, runOn: "delio" as const, enabled: true,
       schedule: { type: "daily" as const, time: "09:00", weekdays: [1, 2, 3, 4, 5] }, durationMinutes: 30, nextRunAt: Date.now() + 3_600_000, createdAt: 0, updatedAt: 0,
     }));
     fixture.state = { ...initialState, bots: [bot, other], routines: many, routineRuns: runs, routinesFocus: { section: "history", botId: bot.id, nonce: 1 } };

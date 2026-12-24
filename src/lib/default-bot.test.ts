@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chiefChoices, chiefFor, chiefStepFits, createChiefPatch, hiddenFromSidebar, INTRO_CHIPS, introChips, myDefaultBot, setupSteps, someoneElsesDefaultBot } from "./default-bot";
+import { chiefFor, meetsDelio, createChiefPatch, hiddenFromSidebar, INTRO_CHIPS, introChips, myDefaultBot, setupSteps, someoneElsesDefaultBot } from "./default-bot";
 import { partitionSidebarBots } from "./sidebar-layout";
 import type { DefaultBotFields } from "../../shared/default-bot";
 
@@ -50,7 +50,7 @@ describe("Delio's identity is its mark, never its name", () => {
 });
 
 describe("what Delio offers to set up", () => {
-  const fresh = { aiReady: false, ownBots: 0, onCloud: false, team: false, remote: false };
+  const fresh = { aiReady: false, ownBots: 0, onCloud: false, team: false, remote: false, promotions: true };
 
   it("in Advanced mode, as on a new install before: an AI, bots, apps, the phone and the Cloud", () => {
     expect(setupSteps(fresh)).toEqual(["ai", "bots", "apps", "phone", "cloud"]);
@@ -68,6 +68,21 @@ describe("what Delio offers to set up", () => {
     expect(INTRO_CHIPS).toBe(3);
   });
 
+  it("offers to turn notifications on only where they are known to be off, after the phone and before the Cloud", () => {
+    expect(introChips({ ...fresh, aiReady: true, notificationsOff: true })).toEqual(["apps", "phone", "notify", "cloud"]);
+    expect(introChips({ ...fresh, aiReady: true, appsConnected: true, phonePaired: true, notificationsOff: true })).toEqual(["notify", "cloud"]);
+    expect(introChips({ ...fresh, aiReady: true, notificationsOff: false })).not.toContain("notify");
+    expect(introChips({ ...fresh, aiReady: true })).not.toContain("notify");
+    expect(introChips({ ...fresh, aiReady: true, ownBots: 2, notificationsOff: true })).toEqual([]);
+    expect(introChips({ ...fresh, team: true, notificationsOff: true })).toEqual([]);
+  });
+
+  it("offers the Cloud only while Promotional messages are on; nothing else changes", () => {
+    expect(setupSteps({ ...fresh, promotions: false })).toEqual(["ai", "bots", "apps", "phone"]);
+    expect(introChips({ ...fresh, promotions: false })).toEqual(["ai", "apps", "phone"]);
+    expect(introChips({ ...fresh, aiReady: true, appsConnected: true, phonePaired: true, notificationsOff: true, promotions: false })).toEqual(["notify"]);
+  });
+
   it("never offers a bot (the sidebar's + adds one), nor nags a person who is set up or a Team Cloud member", () => {
     expect(introChips(fresh)).not.toContain("bots");
     expect(introChips({ ...fresh, aiReady: true, ownBots: 3, importFound: true })).toEqual([]);
@@ -80,20 +95,20 @@ describe("the first run's Chief step", () => {
   const delio = { id: "delio", defaultBot: {}, chiefOfStaff: true };
 
   it("shows for a Delio not yet introduced, where it is the Chief or there is none", () => {
-    expect(chiefStepFits([delio], delio)).toBe(true);
-    expect(chiefStepFits([{ ...delio, chiefOfStaff: false }], { ...delio, chiefOfStaff: false })).toBe(true);
+    expect(meetsDelio([delio], delio)).toBe(true);
+    expect(meetsDelio([{ ...delio, chiefOfStaff: false }], { ...delio, chiefOfStaff: false })).toBe(true);
   });
 
   it("is skipped where another bot is the Chief, once Delio has met the person, and with no Delio", () => {
     const other = { ...delio, chiefOfStaff: false };
-    expect(chiefStepFits([other, { id: "research", chiefOfStaff: true }], other)).toBe(false);
-    expect(chiefStepFits([{ ...delio, welcomed: true }], { ...delio, welcomed: true })).toBe(false);
-    expect(chiefStepFits([{ id: "research" }], undefined)).toBe(false);
+    expect(meetsDelio([other, { id: "research", chiefOfStaff: true }], other)).toBe(false);
+    expect(meetsDelio([{ ...delio, welcomed: true }], { ...delio, welcomed: true })).toBe(false);
+    expect(meetsDelio([{ id: "research" }], undefined)).toBe(false);
   });
 
   it("keeps a Chief in another department out of it", () => {
     const other = { ...delio, chiefOfStaff: false };
-    expect(chiefStepFits([other, { id: "sales", chiefOfStaff: true, section: "Sales" }], other)).toBe(true);
+    expect(meetsDelio([other, { id: "sales", chiefOfStaff: true, section: "Sales" }], other)).toBe(true);
   });
 });
 
@@ -109,13 +124,7 @@ describe("who becomes the Chief of Staff on the first run", () => {
     expect(chiefFor([{ ...delio, chiefOfStaff: false }, { id: "old", chiefOfStaff: true, hidden: true }], delio)).toBeUndefined();
   });
 
-  it("offers the person's own bots there to choose from, never Delio, a hidden bot or someone else's", () => {
-    const bots: Candidate[] = [delio, research, { id: "sales", section: "Sales" }, { id: "gone", hidden: true }, { id: "ada-delio", defaultBot: { person: "ada@example.com" } }];
-    expect(chiefChoices(bots, delio, null).map((bot) => bot.id)).toEqual(["research"]);
-    expect(chiefChoices([delio], delio, null)).toEqual([]);
-  });
-
-  it("Create makes Delio the Chief only where there is none, and never takes the role from a Chief someone has", () => {
+  it("the first run makes Delio the Chief only where there is none, and never takes the role from a Chief someone has", () => {
     expect(createChiefPatch({ defaultBot: {} }, undefined)).toEqual({ welcomed: true, chiefOfStaff: true });
     expect(createChiefPatch({ defaultBot: {} }, delio)).toEqual({ welcomed: true });
     expect(createChiefPatch({ defaultBot: {}, sidebarHidden: true }, delio), "back in the sidebar").toEqual({ welcomed: true, sidebarHidden: false });

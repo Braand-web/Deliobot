@@ -11,14 +11,14 @@ import { ServerSetup } from "./ServerSetup";
 let host: HTMLDivElement;
 let root: Root;
 const done = (over: Partial<InstallView> = {}): InstallView => ({
-  status: "done", target: "maus@203.0.113.7", name: "Hetzner box", notes: [], machine: { user: "maus", os: "Linux", arch: "x86_64" },
+  status: "done", target: "delio@203.0.113.7", name: "Hetzner box", notes: [], machine: { user: "delio", os: "Linux", arch: "x86_64" },
   steps: { connect: "done", check: "done", install: "done", start: "done", pair: "done" }, result: { id: "hetzner", name: "Hetzner box", version: "0.1.194" }, ...over,
 });
 const settle = async () => { for (let i = 0; i < 8; i++) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
 
 function mount(view: InstallView, workspaces: Record<string, unknown> = {}) {
   const onFinished = vi.fn();
-  (window as unknown as { ogb: unknown }).ogb = {
+  (window as unknown as { odb: unknown }).odb = {
     serverInstall: { hosts: async () => [], onState: (cb: (next: InstallView) => void) => { cb(view); return () => {}; }, cancel: async () => ({ ...view, status: "idle" }), start: vi.fn() },
     workspaces,
   };
@@ -37,7 +37,7 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   document.body.innerHTML = "";
-  delete (window as unknown as { ogb?: unknown }).ogb;
+  delete (window as unknown as { odb?: unknown }).odb;
 });
 
 it("Ready says it runs on its own only when it does", async () => {
@@ -55,7 +55,7 @@ it("without linger, Ready says only that it runs while this app is connected, an
   expect(ready.textContent).not.toContain("runs on its own and stays connected");
   expect(ready.querySelector("[data-setup-ready-line]")?.textContent).toBe("Open it to sign in an AI there and add your phone.");
   expect(ready.querySelector("[data-setup-linger] p")?.textContent).toBe("Hetzner box runs while this app is connected to it. To keep it running on its own, ask an admin of that machine to run:");
-  expect(ready.textContent).toContain("sudo loginctl enable-linger maus");
+  expect(ready.textContent).toContain("sudo loginctl enable-linger delio");
   expect(ready.textContent).not.toContain("$USER");
 });
 

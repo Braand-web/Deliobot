@@ -235,9 +235,9 @@ describe("resolve, update, remove", () => {
 
   it("lets the person edit and delete, and keeps the file private", () => {
     const { entry } = memory.propose("", { kind: "term", name: "ODB", detail: "Deliobot" }, source);
-    const edited = memory.update("", entry.id, { detail: "Deliobot, the app", aliases: ["OpenMaus"] });
+    const edited = memory.update("", entry.id, { detail: "Deliobot, the app", aliases: ["OpenDelio"] });
     expect(edited?.detail).toBe("Deliobot, the app");
-    expect(edited?.aliases).toEqual(["OpenMaus"]);
+    expect(edited?.aliases).toEqual(["OpenDelio"]);
     expect(memory.remove("", entry.id)).toBe(true);
     expect(memory.remove("", entry.id)).toBe(false);
     if (process.platform !== "win32") expect(statSync(join(dir, "team-memory.json")).mode & 0o777).toBe(0o600);

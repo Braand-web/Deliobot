@@ -217,14 +217,14 @@ export function AddDevicePanel(props: AddDeviceProps) {
   };
   const backTo = kind && !start ? t("devicesPage.add") : t("settings.page.devices");
   const [serverByHand, setServerByHand] = useState(false);
-  const joined = kind && known && (kind !== "server" || serverByHand || !window.ogb?.serverInstall)
+  const joined = kind && known && (kind !== "server" || serverByHand || !window.odb?.serverInstall)
     ? devices.find((device) => !known.has(device.id) && GROUP_OF[kind](device))
     : undefined;
   const shared = network?.state === "ready" && network.shared;
   const networkReady = Boolean(shared && tailnetAddress);
   const stepAction: NetworkAction | null = shared && !tailnetAddress ? (onCheck ? { label: t("remote.checkAgain"), run: onCheck, busy: checking } : null) : networkAction;
   const title = kind ? t(TITLE[kind]) : t("devicesPage.add");
-  const lede = kind ? t(kind === "server" && !serverByHand && window.ogb?.serverInstall ? "serverSetup.lede" : LEDE[kind], { app: productName() }) : t("devicesPage.addFlow.chooseLede");
+  const lede = kind ? t(kind === "server" && !serverByHand && window.odb?.serverInstall ? "serverSetup.lede" : LEDE[kind], { app: productName() }) : t("devicesPage.addFlow.chooseLede");
   const backRef = useRef(back);
   backRef.current = back;
 

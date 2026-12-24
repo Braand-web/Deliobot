@@ -113,7 +113,7 @@ describe("package export", () => {
           target: "room-message",
           groupId: "private-room-id",
           botId: "private-id",
-          runOn: "maus",
+          runOn: "delio",
           enabled: true,
           schedule: { type: "daily", time: "10:30", weekdays: [1] },
           durationMinutes: 30,

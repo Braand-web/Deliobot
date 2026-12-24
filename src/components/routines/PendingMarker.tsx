@@ -1,6 +1,6 @@
 import type { PendingOnCalendar } from "../../../shared/bot-pending";
 import { t } from "@/lib/i18n";
-import { MAUS_COLORS } from "@/lib/mascot";
+import { DELIO_COLORS } from "@/lib/mascot";
 import { calendarTop, HOUR_HEIGHT } from "@/lib/routine-calendar";
 import { niceTime } from "@/lib/schedule-label";
 import type { BotApartFromTurns } from "@/state/apart-from-turns";
@@ -15,7 +15,7 @@ export function PendingMarker({ item, bot, top, onOpen }: {
   top: number;
   onOpen: (item: PendingOnCalendar) => void;
 }) {
-  const kind = PENDING_KINDS[item.kind], Icon = kind.icon, color = MAUS_COLORS[bot.color];
+  const kind = PENDING_KINDS[item.kind], Icon = kind.icon, color = DELIO_COLORS[bot.color];
   const label = `${item.text} · ${bot.name} · ${t(kind.line, { when: niceTime(item.at) })}`;
   return (
     <button type="button" data-calendar-pending={item.kind} aria-label={label} title={label}

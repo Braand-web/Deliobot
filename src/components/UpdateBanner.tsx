@@ -18,9 +18,6 @@ function friendlyError(message?: string): string {
   return message.split("\n")[0].slice(0, 140);
 }
 
-/** A ready update put off with Later is offered again after this long: many people never look for the sidebar's update button. */
-export const REMIND_AFTER_MS = 3 * 60 * 60_000;
-
 type UpdateBannerProps = {
   sidebarIndicator?: boolean;
 };
@@ -47,11 +44,6 @@ function UpdatedLine({ version, onSeen }: { version: string; onSeen: () => void 
 export function UpdateBanner({ sidebarIndicator = false }: UpdateBannerProps) {
   const s = useUpdaterState();
   const [dismissed, setDismissed] = useState<string | null>(null);
-  useEffect(() => {
-    if (!dismissed?.startsWith("downloaded:")) return;
-    const timer = window.setTimeout(() => setDismissed(null), REMIND_AFTER_MS);
-    return () => window.clearTimeout(timer);
-  }, [dismissed]);
   const [pending, setPending] = useState<"install" | "check" | null>(null);
   const status = s?.status;
   useEffect(() => setPending(null), [status]);
@@ -60,7 +52,7 @@ export function UpdateBanner({ sidebarIndicator = false }: UpdateBannerProps) {
     return <UpdatedLine version={s.updated} onSeen={() => void window.odb?.updater?.seen?.().catch(() => {})} />;
   }
   if (!s || s.status === "idle" || s.status === "checking" || s.status === "downloading" || s.status === "preparing") return null;
-  if (sidebarIndicator && s.status === "installing") return null;
+  if (sidebarIndicator && (s.status === "downloaded" || s.status === "installing")) return null;
   const key = `${s.status}:${s.version ?? ""}`;
   if (dismissed === key) return null;
   const updater = window.odb!.updater!;
@@ -69,10 +61,9 @@ export function UpdateBanner({ sidebarIndicator = false }: UpdateBannerProps) {
   // Ubuntu system packages can't be swapped under a running app: the command is copied and a terminal opens.
   const handoff = s.installMode === "handoff";
 
-  const download = s.installMode === "download";
   const title =
     s.status === "downloaded"
-      ? t(download ? "update.download.title" : "update.banner.ready", { app: productName(), version: s.version ?? "" })
+      ? t("update.banner.ready", { app: productName(), version: s.version ?? "" })
       : installing
         ? handoff
           ? t("settings.updates.openingTerminal")
@@ -82,9 +73,7 @@ export function UpdateBanner({ sidebarIndicator = false }: UpdateBannerProps) {
           : t("update.banner.failed");
   const subtitle =
     s.status === "downloaded"
-      ? download
-        ? t("update.download.body")
-        : handoff
+      ? handoff
         ? t("update.banner.copyCommand")
         : s.installsByItself
           ? t("update.card.idleNote", { app: productName() })
@@ -154,17 +143,13 @@ export function UpdateBanner({ sidebarIndicator = false }: UpdateBannerProps) {
                 <>
                   <Loader2 size={13} className="animate-spin" /> {t(handoff ? "settings.updates.opening" : "settings.updates.restartingShort")}
                 </>
-              ) : download ? (
-                <>
-                  <PackageOpen size={13} /> {t("update.download.action")}
-                </>
               ) : handoff ? (
                 <>
                   <PackageOpen size={13} /> {t("settings.updates.install")}
                 </>
               ) : (
                 <>
-                  <RefreshCw size={13} className="shrink-0" /> <span className="whitespace-nowrap">{t("update.card.restart")}</span>
+                  <RefreshCw size={13} /> {t("update.card.restart")}
                 </>
               )}
             </button>

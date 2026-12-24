@@ -25,7 +25,7 @@ it("after a restart, typing in a blank chat starts its engine from the bot's kep
     .filter((launch: { argv: string[] }) => launch.argv.includes("--input-format")) as Array<{ pid: number; argv: string[] }>;
   const start = async () => {
     const log = openSync(logPath, "a", 0o600);
-    const env = { ...verificationServerEnvironment({}, dataDir, Number(new URL(url).port)), OMB_ENGINE_PRESTART: "unmetered", FAKE_CLAUDE_LAUNCHES: launchesFile,
+    const env = { ...verificationServerEnvironment({}, dataDir, Number(new URL(url).port)), ODB_ENGINE_PRESTART: "unmetered", FAKE_CLAUDE_LAUNCHES: launchesFile,
       FAKE_CLAUDE_MCP_RECONNECT: join(dataDir, "relists.jsonl"), FAKE_CLAUDE_STARTUP_MS: "800" };
     server = spawn(process.execPath, verificationServerArgs(env), { cwd: fileURLToPath(new URL("..", import.meta.url)), env, stdio: ["ignore", log, log] });
     closeSync(log);

@@ -488,7 +488,7 @@ describe("a bot's last launch, kept across a restart", () => {
     after.prestart.threadMade("bot", NEXT);
     expect(after.started).toHaveLength(1);
     const bearers = after.credentials.get(NEXT)!;
-    expect(after.started[0]!.integrations!.agents!.env).toEqual({ OMB_THREAD_ID: NEXT, OMB_COMMS_TOKEN: bearers.get("bot agents")!.token });
+    expect(after.started[0]!.integrations!.agents!.env).toEqual({ ODB_THREAD_ID: NEXT, ODB_COMMS_TOKEN: bearers.get("bot agents")!.token });
     expect(bearers.get("bot agents")!.token).toMatch(/^[a-f0-9]{48}$/);
     expect(bearers.get("bot agents")!.grants).toBe(grantsOf(NEXT, "agents", "full"));
   });
@@ -508,8 +508,8 @@ describe("a bot's last launch, kept across a restart", () => {
   it("keeps a launch with connected apps and this computer, whose bearers are placeholders, but not one whose own server holds a key", () => {
     const connectors = "c".repeat(48), control = "e".repeat(48);
     const input = { integrations: {
-      composio: { command: "node", args: ["connector-proxy.js"], env: { OMB_CONNECTOR_UPSTREAM_HEADERS: JSON.stringify({ authorization: `Bearer ${connectors}` }), OMB_CONNECTOR_TOKEN: connectors, OMB_THREAD_ID: FIRST } },
-      localComputer: { command: "node", args: ["local-computer-proxy.js"], env: { OMB_CONTROL_TOKEN: control, OMB_CONTROL_URL: "http://127.0.0.1:1/api/internal/computer-control?botId=bot" }, scope: "local-computer" },
+      composio: { command: "node", args: ["connector-proxy.js"], env: { ODB_CONNECTOR_UPSTREAM_HEADERS: JSON.stringify({ authorization: `Bearer ${connectors}` }), ODB_CONNECTOR_TOKEN: connectors, ODB_THREAD_ID: FIRST } },
+      localComputer: { command: "node", args: ["local-computer-proxy.js"], env: { ODB_CONTROL_TOKEN: control, ODB_CONTROL_URL: "http://127.0.0.1:1/api/internal/computer-control?botId=bot" }, scope: "local-computer" },
     } };
     const launch = { instanceId: "claude", threadId: FIRST, shape: "s", input: JSON.stringify(input),
       bearers: [{ slot: "bot connectors", grants: "{}", token: connectors }, { slot: "bot computer", grants: "{}", token: control }] };
@@ -527,7 +527,7 @@ describe("a bot's last launch, kept across a restart", () => {
     try {
       const file = join(dir, "engine-launches.json");
       const placeholder = "omb-bearer-0123456789abcdef-0";
-      const plain = { instanceId: "claude", threadId: FIRST, shape: "s", input: JSON.stringify({ integrations: { agents: { env: { OMB_COMMS_TOKEN: placeholder } } } }), bearers: [{ slot: "bot agents", grants: "{}", token: placeholder }] };
+      const plain = { instanceId: "claude", threadId: FIRST, shape: "s", input: JSON.stringify({ integrations: { agents: { env: { ODB_COMMS_TOKEN: placeholder } } } }), bearers: [{ slot: "bot agents", grants: "{}", token: placeholder }] };
       const keyed = { ...plain, threadId: NEXT, input: JSON.stringify({ integrations: { custom: { mine: { command: "npx", args: [], env: { NOTION_KEY: "ntn_secret_value_123" } } } } }) };
       writeFileSync(file, JSON.stringify({ plain, keyed }));
       const loaded = savedLaunches(file).load();
@@ -542,17 +542,17 @@ describe("a bot's last launch, kept across a restart", () => {
     ["a database URL with its password", { DATABASE_URL: "postgresql://admin:pass-word-1.example.com:5432/app" }],
     ["nothing secret at all", { LOG_LEVEL: "info" }],
   ])("keeps no launch that mounts the bot's own MCP server holding %s", (_what, env) => {
-    const launch = { instanceId: "claude", threadId: FIRST, shape: "s", input: JSON.stringify({ integrations: { agents: { env: { OMB_COMMS_TOKEN: "a".repeat(48) } }, custom: { mine: { command: "npx", args: ["-y", "mine"], env } } } }), bearers: [{ slot: "bot agents", grants: "{}", token: "a".repeat(48) }] };
+    const launch = { instanceId: "claude", threadId: FIRST, shape: "s", input: JSON.stringify({ integrations: { agents: { env: { ODB_COMMS_TOKEN: "a".repeat(48) } }, custom: { mine: { command: "npx", args: ["-y", "mine"], env } } } }), bearers: [{ slot: "bot agents", grants: "{}", token: "a".repeat(48) }] };
     expect(redactLaunch(launch)).toBeNull();
   });
 
   it.each([
-    ["a bearer it does not know as one", { OMB_OTHER: "f".repeat(48) }],
+    ["a bearer it does not know as one", { ODB_OTHER: "f".repeat(48) }],
     ["a credential by its name", { GITHUB_TOKEN: "ghp_abc" }],
     ["a provider key", { OPENAI: "sk-abcdefghijklmnopqrstu" }],
   ])("keeps no launch that would still hold %s", (_what, env) => {
-    const launch = { instanceId: "claude", threadId: FIRST, shape: "s", input: JSON.stringify({ integrations: { agents: { env: { OMB_COMMS_TOKEN: "a".repeat(48), ...env } } } }), bearers: [{ slot: "bot agents", grants: "{}", token: "a".repeat(48) }] };
+    const launch = { instanceId: "claude", threadId: FIRST, shape: "s", input: JSON.stringify({ integrations: { agents: { env: { ODB_COMMS_TOKEN: "a".repeat(48), ...env } } } }), bearers: [{ slot: "bot agents", grants: "{}", token: "a".repeat(48) }] };
     expect(redactLaunch(launch)).toBeNull();
-    expect(redactLaunch({ ...launch, input: JSON.stringify({ integrations: { agents: { env: { OMB_COMMS_TOKEN: "a".repeat(48), OMB_SKILL_AUTHORING_ENABLED: "1", OMB_HOOK_TOKEN_FILE: "/tmp/x" } } } }) })).not.toBeNull();
+    expect(redactLaunch({ ...launch, input: JSON.stringify({ integrations: { agents: { env: { ODB_COMMS_TOKEN: "a".repeat(48), ODB_SKILL_AUTHORING_ENABLED: "1", ODB_HOOK_TOKEN_FILE: "/tmp/x" } } } }) })).not.toBeNull();
   });
 });

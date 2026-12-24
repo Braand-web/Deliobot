@@ -32,7 +32,7 @@ async function pairPhone(made: { code: string }, label: string): Promise<{ token
 }
 
 beforeAll(async () => {
-  fx = await launchCloudSendFixture({ env: { OMB_BUG_REPORT_URL: "http://127.0.0.1:18999/devs-sink" }, onePasswordToken: `ops_fake-team-phones-${randomBytes(8).toString("hex")}`, team: { id: "team-acme-1", name: "Acme" } });
+  fx = await launchCloudSendFixture({ env: { ODB_BUG_REPORT_URL: "http://127.0.0.1:18999/devs-sink" }, onePasswordToken: `ops_fake-team-phones-${randomBytes(8).toString("hex")}`, team: { id: "team-acme-1", name: "Acme" } });
   team = fx.team!;
   owner = (await team.pair(OWNER)).token!;
   admin = (await team.pair(ADMIN)).token!;

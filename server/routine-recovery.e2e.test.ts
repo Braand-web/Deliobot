@@ -28,7 +28,7 @@ afterEach(async () => {
   fixture = restarted = events = undefined;
 });
 
-const RETRY_CLOCK = { OMB_TEST_RETRY_CLOCK: "1" };
+const RETRY_CLOCK = { ODB_TEST_RETRY_CLOCK: "1" };
 
 async function server(env: NodeJS.ProcessEnv = {}) {
   fixture = await launchVerificationServer({ ...process.env, ...RETRY_CLOCK, ...env });

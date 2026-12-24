@@ -28,6 +28,8 @@ export interface PhoneHostDeps {
   bot(id: string): BotRecord | undefined | null;
   /** The owner whose phones a turn may use, or null when the turn is not provably the owner's. */
   turnOwner(capability: TurnCapability): string | null;
+  /** Whose phones this install offers, whatever kind of turn is asking: what a tool list may say the bot could use. */
+  owner(): string | null;
   /** True when the thread is a room, so the activity row names its author. */
   inRoom(threadId: string): boolean;
   appendMessage(threadId: string, message: Record<string, unknown>): void;
@@ -80,6 +82,13 @@ export function createPhoneHost(deps: PhoneHostDeps): PhoneHost {
     return phonesOf(owner).some((phone) => granted.some((cap) => allows(phone, cap)));
   };
   const prompt = (bot: PhoneBot, owner: string | null) => (owner === null ? "" : phoneSystemPrompt(bot, phonesOf(owner).map(({ registration }) => registration)));
+  /** The install owner's phones at the bot's current grants, independent of this turn. */
+  const couldUse = (bot: PhoneBot, name: string): boolean => {
+    const owner = deps.owner();
+    if (owner === null) return false;
+    const phones = phonesOf(owner);
+    return phones.length > 0 && phoneAccess(bot, merged(phones), name).ok;
+  };
   return {
     mounts,
     integration(bot, owner, mint, harnessUrl) {
@@ -135,16 +144,8 @@ export function createPhoneHost(deps: PhoneHostDeps): PhoneHost {
         // The tool list is part of the cached prefix, so it stays the same on owner and non-owner turns; authorize still decides every call.
         listable: (name) => {
           const bot = deps.bot(capability.botId);
-          if (!bot) return { ok: false, text: GONE_TEXT };
-          const owner = deps.turnOwner(capability);
-          const phones = owner === null ? [] : phonesOf(owner);
-          const verdict = owner === null ? denied(name, NOT_OWNER_TEXT, "phone:not-owner", "chat.notice.phone.notOwner")
-            : phones.length === 0 ? denied(name, PHONE_NO_PHONE_TEXT, "phone:no-phone", "chat.notice.phone.noPhone")
-              : phoneAccess(bot, merged(phones), name);
-          for (const row of verdict.rows) {
-            appendDecision(deps.dataDir, { threadId: capability.threadId, botId: bot.id, botName: bot.name, tool: row.tool, decision: row.decision, source: "connector-scope", rule: row.rule, ...(row.summary ? { summary: row.summary, summaryCode: row.summaryCode, summaryParams: row.summaryParams } : {}) });
-          }
-          return verdict.ok ? { ok: true } : { ok: false, text: verdict.text };
+          if (!bot) return false;
+          return deps.turnOwner(capability) === null ? couldUse(bot, name) : authorize(name).ok;
         },
         // A named phone is looked up among all of the owner's phones; the default only among those allowing the tool's app.
         phone: (preferred, name) => {

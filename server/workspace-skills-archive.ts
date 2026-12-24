@@ -217,7 +217,7 @@ export function readSkillArchive(archiveBytes: Buffer, filename = "skill.zip"): 
   if (archiveBytes.length === 0 || archiveBytes.length > ARCHIVE_MAX_BYTES) {
     return { error: "The skill archive is empty or too large to import." };
   }
-  const tempPath = join(tmpdir(), `omb-skill-${randomUUID()}.zip`);
+  const tempPath = join(tmpdir(), `odb-skill-${randomUUID()}.zip`);
   try {
     writeFileSync(tempPath, archiveBytes, { mode: 0o600 });
     const { total, records } = listZipSync(tempPath, { maxEntries: ARCHIVE_MAX_ENTRIES, maxDirectoryBytes: 2 * 1024 * 1024 });

@@ -10,7 +10,7 @@ import type { useCloudPlan } from "../ProIntroduction";
 
 /** null while main reads whether an organization runs this desktop. */
 function useOrganization(): boolean | null {
-  const bridge = window.ogb?.organization;
+  const bridge = window.odb?.organization;
   const [organization, setOrganization] = useState<boolean | null>(bridge ? null : false);
   useEffect(() => {
     if (!bridge) return;
@@ -28,9 +28,9 @@ function useOrganization(): boolean | null {
  * while any of them is unknown. `plan`: the caller's useCloudPlan(). */
 export function useCloudOffered(plan: ReturnType<typeof useCloudPlan>): boolean {
   const { config, configLoaded } = useStoreSelector((s) => ({ config: s.config, configLoaded: s.config !== null }), sameFields);
-  const remote = window.ogb?.remoteClient?.active === true;
-  const here = localDesktopPage() && !remote && Boolean(window.ogb?.cloudAccount) && config?.cloudHome !== true;
-  const desktop = here ? window.ogb?.desktopNotices : undefined;
+  const remote = window.odb?.remoteClient?.active === true;
+  const here = localDesktopPage() && !remote && Boolean(window.odb?.cloudAccount) && config?.cloudHome !== true;
+  const desktop = here ? window.odb?.desktopNotices : undefined;
   const desktopState = useDesktopNotices(desktop);
   const organization = useOrganization();
   return here && configLoaded && cloudOfferFor({

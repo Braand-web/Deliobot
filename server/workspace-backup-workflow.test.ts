@@ -64,7 +64,7 @@ it("starts the server with the original workspace once a restore's starts ran ou
     commitPendingWorkspaceRestore(target, staged.id);
     writeFileSync(join(target, ".backups", RESTORE_ATTEMPTS_FILE), JSON.stringify({ id: staged.id, starts: RESTORE_START_LIMIT, startedAt: new Date().toISOString(), checked: true }));
     const env = verificationServerEnvironment({}, join(source, "home"), Number(new URL(fixture.info.url).port));
-    env.OMB_DATA_DIR = target;
+    env.ODB_DATA_DIR = target;
     mkdirSync(env.TMPDIR!, { recursive: true });
     const log = openSync(fixture.info.logPath, "a", 0o600);
     try {

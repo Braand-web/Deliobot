@@ -2960,7 +2960,7 @@ describe("RoutineManager", () => {
     expect(() => h.manager.create({ ...base, groupId: null })).toThrow(/Choose a room/);
     expect(() => h.manager.create({ ...base, runOn: "cloud" })).toThrow(/only run on this computer/i);
     expect(() => h.manager.create({ ...base, attachments: [{ id: "brief", kind: "file", name: "brief.txt", path: "/tmp/brief.txt", size: 10 }] })).toThrow(/do not support attachments/i);
-    expect(h.manager.create(base)).toMatchObject({ target: "room-message", groupId: "room-1", runOn: "maus" });
+    expect(h.manager.create(base)).toMatchObject({ target: "room-message", groupId: "room-1", runOn: "delio" });
   });
 
   it("keeps a scheduled message's picked bots and hands them to its start, until its words change", async () => {
@@ -4557,7 +4557,7 @@ describe("runs that report into a chat", () => {
 
   it("keeps that a wait's follow-up may use the lent computer only on a wait's run", () => {
     const h = harness();
-    const event = { prompt: "[Wait finished: the build] Deploy.", botId: "maus-1", runOn: "maus" as const, receivedAt: Date.now() };
+    const event = { prompt: "[Wait finished: the build] Deploy.", botId: "delio-1", runOn: "delio" as const, receivedAt: Date.now() };
     const lent = h.manager.enqueueWebhook({ ...event, webhookId: "wait:w1", webhookName: "the build", deliveryId: "w1", eventSource: "wait", waitLends: true });
     const app = h.manager.enqueueWebhook({ ...event, webhookId: "trigger-1", webhookName: "Mail", deliveryId: "m1", eventSource: "app", waitLends: true });
     const hook = h.manager.enqueueWebhook({ ...event, webhookId: "hook", webhookName: "Hook", deliveryId: "d1", waitLends: true });
@@ -4732,7 +4732,7 @@ describe("schedule automations that keep one conversation", () => {
       h.manager.create({ ...daily, schedule: { type: "limit_reset", engine: "claude", repeat: "every_reset" } as never }),
       h.manager.create({ ...daily, target: "room-goal", botId: "chief-1", groupId: "room-1" }),
       h.manager.create({ ...daily, useLentComputer: true }),
-      h.manager.create({ ...daily, botIds: ["maus-1", "maus-2"] }),
+      h.manager.create({ ...daily, botIds: ["delio-1", "delio-2"] }),
       h.manager.create({ ...daily, sameConversation: false }),
     ];
     expect(created.map((routine) => routine.sameConversation)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
@@ -4749,14 +4749,14 @@ describe("schedule automations that keep one conversation", () => {
   it("turns it on once for routines saved before it was the default, and a routine turned off afterwards stays off", () => {
     const file = tempFile(), at = new Date(2026, 7, 17, 8, 0, 0).getTime();
     const saved = (id: string, extra: Record<string, unknown> = {}) => ({
-      id, name: id, prompt: "Write the brief", target: "bot", botId: "maus-1", runOn: "maus", enabled: true, schedule: daily.schedule,
+      id, name: id, prompt: "Write the brief", target: "bot", botId: "delio-1", runOn: "delio", enabled: true, schedule: daily.schedule,
       durationMinutes: 30, attachments: [], nextRunAt: at + 3_600_000, createdAt: at - 1000, updatedAt: at - 1000, ...extra,
     });
     writeFileSync(file, JSON.stringify({ version: 1, routines: [
       saved("repeating"), saved("chosen-on", { sameConversation: true }), saved("once", { schedule: { type: "once", at: at + 3_600_000 } }),
       saved("limit-reset", { schedule: { type: "limit_reset", engine: "claude", repeat: "every_reset", at: at + 3_600_000 } }),
       saved("room-goal", { target: "room-goal", botId: "chief-1", groupId: "room-1" }), saved("lent", { useLentComputer: true }),
-      saved("several", { botIds: ["maus-1", "maus-2"] }), saved("brief", { checks: ["mail"], access: "read-and-draft", deliver: "brief" }),
+      saved("several", { botIds: ["delio-1", "delio-2"] }), saved("brief", { checks: ["mail"], access: "read-and-draft", deliver: "brief" }),
       saved("continuity", { continuity: true }),
     ], runs: [] }));
     const h = harness(at);
@@ -4790,7 +4790,7 @@ describe("schedule automations that keep one conversation", () => {
 describe("one routine as it is held (server/routines.ts)", () => {
   it("has what the list's row says about the routine itself, with no health worked out, and nothing for an id no routine has", async () => {
     const h = harness(Date.parse("2026-09-13T08:00:00Z"));
-    const input = () => ({ name: "Health check", prompt: "Check the fixture", botId: "maus-1", schedule: { type: "cron" as const, expression: "*/5 * * * *", timeZone: "UTC" } });
+    const input = () => ({ name: "Health check", prompt: "Check the fixture", botId: "delio-1", schedule: { type: "cron" as const, expression: "*/5 * * * *", timeZone: "UTC" } });
     const first = h.manager.create(input()), second = h.manager.create({ ...input(), name: "Second", prompt: "Another" });
     h.setNow(first.nextRunAt!); await h.manager.tick();
     for (const id of [first.id, second.id]) {

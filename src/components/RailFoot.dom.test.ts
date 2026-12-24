@@ -8,7 +8,7 @@ import { RailFoot } from "./RailFoot";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => {
   document.body.innerHTML = "";
-  delete (window as { ogb?: unknown }).ogb;
+  delete (window as { odb?: unknown }).odb;
   vi.unstubAllGlobals();
 });
 
@@ -18,7 +18,7 @@ it("the rail's own page draws its foot once the page beside can open what it ask
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "no" }), { status: 401, headers: { "content-type": "application/json" } })));
   let tell: (unread: boolean | null) => void = () => {};
   const railAct = vi.fn(async () => {});
-  Object.assign(window, { ogb: {
+  Object.assign(window, { odb: {
     rail: { act: railAct, onUnread: (callback: (unread: boolean | null) => void) => { tell = callback; return () => {}; } },
     cloudAccount: {
       state: async () => ({ status: "connected", entitlement: { plan: "pro", status: "active", expiresAt: null, version: 1 } }),

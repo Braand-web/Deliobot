@@ -79,7 +79,7 @@ function FootButtons({ view }: { view: FootView }) {
 
 /** What the foot asks the page beside it to open; main accepts only these (RAIL_ACTIONS, electron/chrome-rail.mjs). */
 type RailAction = "team-map" | "plan" | "announcements" | "shortcuts" | "about";
-const railAct = (action: RailAction) => void window.ogb?.rail?.act?.(action)?.catch(() => {});
+const railAct = (action: RailAction) => void window.odb?.rail?.act?.(action)?.catch(() => {});
 
 /** The window rail's foot, on the rail's own page: what it opens, it asks the page beside it to open (RailFootRelay), and
  * that page says when it has news. The rail's page has no store of its own; the plan comes from this desktop's account. */
@@ -93,7 +93,7 @@ function RailFootButtons({ onMenu }: { onMenu: (open: boolean) => void }) {
   // Null until the page beside says it can open what these buttons ask for (RailFootRelay): none on an older Cloud's
   // page, or before a page is past its sign-in. That page's own account menu keeps them meanwhile.
   const [unread, setUnread] = useState<boolean | null>(null);
-  useEffect(() => window.ogb?.rail?.onUnread?.(setUnread), []);
+  useEffect(() => window.odb?.rail?.onUnread?.(setUnread), []);
   useEffect(() => { if (unread === null) onMenu(false); }, [unread, onMenu]);
   const entry = useUpdateEntry(false);
   // A ready or failed update is raised to the account menu's top row, so Help doesn't offer it twice.
@@ -113,13 +113,13 @@ export function RailFootRelay() {
   const dispatch = useStoreDispatch();
   const { unread } = useAnnouncements();
   const [about, setAbout] = useState(false);
-  useEffect(() => window.ogb?.rail?.onAct?.((action) => {
+  useEffect(() => window.odb?.rail?.onAct?.((action) => {
     if (action === "team-map") dispatch({ type: "showTeamMap" });
     else if (action === "plan") dispatch({ type: "toggleAppSettings", open: true, section: "plan" });
     else if (action === "announcements") dispatch({ type: "showAnnouncements" });
     else if (action === "shortcuts") dispatch({ type: "toggleShortcuts", open: true });
     else setAbout(true);
   }), [dispatch]);
-  useEffect(() => { void window.ogb?.rail?.setUnread?.(unread)?.catch(() => {}); }, [unread]);
+  useEffect(() => { void window.odb?.rail?.setUnread?.(unread)?.catch(() => {}); }, [unread]);
   return about ? <AboutDialog open onClose={() => setAbout(false)} /> : null;
 }

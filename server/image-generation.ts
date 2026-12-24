@@ -6,6 +6,7 @@ import { decodeGeneratedImage } from "./generated-image.ts";
 import { generateHiggsfieldImage, higgsfieldReady } from "./higgsfield-mcp.ts";
 import { mediaKey, type ConnectionCredentials, type KeySource } from "./media-connections.ts";
 import { MODELGO_API, MODELGO_HOST, modelgoCatalog, modelgoImageApi, modelgoNotOffered, modelgoRefusal } from "./modelgo-media.ts";
+import { createFalSchemaCache, falDownload, falError, falInput, falRun, FAL_QUEUE_URL } from "./fal.ts";
 import { BASE_ASPECTS, capabilitiesProblem, openrouterImageCapabilities } from "./image-model-capabilities.ts";
 
 export const IMAGE_GENERATION_TIMEOUT_MS = 120_000;
@@ -21,6 +22,7 @@ const geminiResponseSchema = z.object({
 });
 
 export interface ImageCredentials extends ConnectionCredentials {
+  fal?: { key?: string; url?: string };
   imageGen?: ImageGenerationConfig;
 }
 
@@ -270,6 +272,14 @@ const PROVIDERS: Record<ImageProvider, ImageProviderEntry> = {
     body: () => ({}),
     options: { aspect: BASE_ASPECTS, ...noExtras, maxReferences: null },
   },
+  fal: {
+    name: "fal.ai",
+    missing: "Add a fal.ai API key first",
+    ownKey: (cfg) => cfg.fal?.key,
+    url: () => FAL_QUEUE_URL,
+    body: () => ({}),
+    options: { aspect: BASE_ASPECTS, ...noExtras, maxReferences: 0 },
+  },
   custom: {
     name: "Custom",
     missing: "Set a valid custom image API URL and model first",
@@ -455,6 +465,22 @@ function unreached(error: unknown): boolean {
   return typeof code === "string" && UNREACHED_CODES.has(code);
 }
 
+const falSchemas = createFalSchemaCache();
+const IMAGE_MIMES = ["image/png", "image/jpeg", "image/webp"] as const;
+const IMAGE_DOWNLOAD_MAX_BYTES = 10 * 1024 * 1024;
+/** fal.ai runs its request through a queue and answers with a URL on its media hosts, never inline data, so it has its own
+ * path; `falDownload` holds that URL to fal's own hosts. "auto" is the strongest general model in Settings' list. */
+async function generateFalImage(key: string, model: string, request: ImageRequest, fetchImpl: typeof fetch, timeoutMs: number, cancel?: AbortSignal): Promise<GeneratedImage> {
+  const id = model && model !== "auto" ? model : "fal-ai/nano-banana-pro";
+  const fields = await falSchemas(id, { key, fetchImpl });
+  const result = await falRun(id, falInput(fields, { prompt: request.prompt, aspect: request.aspect ?? "1:1" }), { key, fetchImpl, timeoutMs, signal: cancel });
+  const images = Array.isArray(result.images) ? result.images : [];
+  const url = images.map((image) => (image && typeof image === "object" ? (image as { url?: unknown }).url : undefined)).find((value): value is string => typeof value === "string");
+  if (!url) throw falError(`fal.ai returned no image (model ${id})`, 502);
+  const file = await falDownload(url, { maxBytes: IMAGE_DOWNLOAD_MAX_BYTES, mimes: IMAGE_MIMES, fetchImpl, timeoutMs: 60_000, signal: cancel });
+  return { bytes: file.bytes, mime: file.mime as GeneratedImage["mime"] };
+}
+
 export async function generateImageWith(
   cfg: ImageCredentials,
   slot: ImageSlot,
@@ -466,6 +492,7 @@ export async function generateImageWith(
   if (!imageSlotConfigured(cfg, slot)) fail(PROVIDERS[slot.provider].missing, 409, true);
   const provider = slot.provider === "modelgo" ? await modelgoImages(slot.model, Boolean(request.edit || request.references?.length), fetchImpl)
     : slot.provider === "gemini" && geminiImageModel(slot.model) ? GEMINI_IMAGE_MODELS : PROVIDERS[slot.provider];
+  if (slot.provider === "fal") return generateFalImage(imageProviderKey(cfg, "fal"), slot.model, request, fetchImpl, timeoutMs, cancel);
   const { edit } = request;
   const gpt26 = supportsImageComplexity(slot);
   const nativeEdit = Boolean(edit && gpt26 && provider.editUrl);

@@ -84,13 +84,13 @@ export function WelcomeFlow({ onDone, embedded = false, hosted = false }: {
     track("onboarding_completed", { reason, at: screen === "connect" ? "meet" : "chat", replay: false });
     setEmailGateDone("submitted");
     if (!embedded) markWelcomeFinished();
-    const maus = myDefaultBot(state.bots, viewer);
-    const meets = !hosted && meetsDelio(state.bots, maus);
-    if (maus && meets) {
-      dispatch({ type: "updateBot", botId: maus.id, patch: createChiefPatch(maus, chiefFor(state.bots, maus)) });
-      stageIntro(maus.id);
+    const delio = myDefaultBot(state.bots, viewer);
+    const meets = !hosted && meetsDelio(state.bots, delio);
+    if (delio && meets) {
+      dispatch({ type: "updateBot", botId: delio.id, patch: createChiefPatch(delio, chiefFor(state.bots, delio)) });
+      stageIntro(delio.id);
     }
-    onDone(maus && meets ? maus.id : null);
+    onDone(delio && meets ? delio.id : null);
     // Someone new (no welcome finished before, no reply yet) has no What's new to catch up on.
     const newcomer = !state.config?.onboarding?.completedAt && state.firstReply !== false;
     const patch = firstRunPatch(state.config?.onboarding, new Date(), newcomer ? skipWhatsNew() : []);

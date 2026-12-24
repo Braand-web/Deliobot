@@ -668,8 +668,8 @@ export async function waitForJob(
       ...(wait > 0 ? { wait: String(wait) } : {}), ...(version !== undefined ? { version } : {}) });
     const job: Record<string, any> = await fetcher(`/api/threads/${encodeURIComponent(threadId)}/job?${params.toString()}`,
       options.signal ? { signal: options.signal } : {}).catch((error: unknown) => { // a server without the route; a gone conversation is itself
-      throw error instanceof OpenDeliobotApiError && error.status === 404 && !/no such conversation/.test(error.message)
-        ? new OpenDeliobotApiError(404, "This OpenDeliobot server cannot report a conversation's job (GET /api/threads/:id/job); update it, then wait again.") : error;
+      throw error instanceof DeliobotApiError && error.status === 404 && !/no such conversation/.test(error.message)
+        ? new DeliobotApiError(404, "This OpenDeliobot server cannot report a conversation's job (GET /api/threads/:id/job); update it, then wait again.") : error;
     });
     since = Number(job.since);
     if (job.version !== version) options.onProgress?.(job);

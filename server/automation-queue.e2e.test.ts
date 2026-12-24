@@ -52,7 +52,7 @@ it("delivers original JSON to a pinned Python worker and holds ambiguous results
     writeFileSync(script, "raise SystemExit(0)");
     await expect(run()).rejects.toMatchObject({ code: 1 });
     expect((await status()).head?.state).toBe("queued");
-    approve("import os, pathlib, sys\nassert 'OMB_DATA_DIR' not in os.environ\npathlib.Path('body').write_bytes(sys.stdin.buffer.read())\n");
+    approve("import os, pathlib, sys\nassert 'ODB_DATA_DIR' not in os.environ\npathlib.Path('body').write_bytes(sys.stdin.buffer.read())\n");
     expect((await run()).stdout.trim()).toBe("done");
     expect(readFileSync(join(dir, "body"))).toEqual(Buffer.from(body));
 

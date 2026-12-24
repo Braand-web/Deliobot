@@ -96,7 +96,6 @@ export function phoneSecretAAD(context: Pick<
   "keyId" | "deviceId" | "botId" | "threadId" | "messageId" | "target" | "requestKey"
 >): Uint8Array {
   const fields = [
-    // A wire constant shared with the phone app, like PHONE_SECRET_INFO: it keeps its original bytes.
     "opendeliobot-phone-credential-v1",
     context.keyId,
     context.deviceId,

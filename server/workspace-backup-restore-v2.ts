@@ -26,12 +26,12 @@ import {
 export interface StagedV2Manifest extends V2Index {}
 
 export function isV2StagedManifest(value: unknown): value is StagedV2Manifest {
-  return record(value) && value.archiveVersion === 2 && value.format === "openmaus.workspace-backup";
+  return record(value) && value.archiveVersion === 2 && value.format === "opendelio.workspace-backup";
 }
 
 export function validateV2Index(value: unknown): V2Index {
-  if (!record(value) || value.format !== "openmaus.workspace-backup" || value.archiveVersion !== 2 || !record(value.summary) ||
-    value.summary.format !== "openmaus.workspace-backup" || value.summary.version !== 1 ||
+  if (!record(value) || value.format !== "opendelio.workspace-backup" || value.archiveVersion !== 2 || !record(value.summary) ||
+    value.summary.format !== "opendelio.workspace-backup" || value.summary.version !== 1 ||
     typeof value.summary.id !== "string" || !UUID_V4.test(value.summary.id) ||
     typeof value.summary.createdAt !== "string" || !Number.isFinite(Date.parse(value.summary.createdAt)) ||
     typeof value.summary.appVersion !== "string" ||
@@ -100,7 +100,7 @@ function checkVersionCompatibility(backupVersion: string, currentAppVersion?: st
   const versions = [backupVersion, currentAppVersion ?? ""].map((v) => /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(v)?.slice(1).map(Number));
   if (versions[0] && versions[1]) {
     for (let i = 0; i < 3; i++) {
-      if (versions[0][i]! > versions[1][i]!) throw new Error("This backup was made by a newer OpenDelio version. Update the app before restoring it.");
+      if (versions[0][i]! > versions[1][i]!) throw new Error("This backup was made by a newer Deliobot version. Update the app before restoring it.");
       if (versions[0][i]! < versions[1][i]!) break;
     }
   }

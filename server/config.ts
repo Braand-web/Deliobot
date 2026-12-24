@@ -9,9 +9,9 @@ import { z } from "zod";
 import type { ImageGenerationConfig } from "../shared/image-generation.ts";
 import { delioInstanceConfigs } from "./delio-account.ts";
 import { mediaGenerationShape } from "./media-config.ts";
-import type { VideoGenerationConfig } from "../shared/video-generation.ts";
+import { videoGenPatchSchema, type VideoGenerationConfig } from "./video-generation-config.ts";
 import type { MusicGenerationConfig } from "../shared/music-generation.ts";
-import { imageGenConfigSchema, imageGenPatchSchema, keepKeysOutOfImageModels, type ImageGenCredentialPatch } from "./image-generation-config.ts";
+import { imageGenConfigSchema, imageGenPatchSchema, imageGenWithEnv, keepKeysOutOfImageModels, type ImageGenCredentialPatch } from "./image-generation-config.ts";
 import { botAvatarUrlSchema } from "../shared/bot-avatar.ts";
 import { writeFileAtomic } from "./atomic.ts";
 import { isValidSshAlias, normalizeVpsConfig, storedVpsServersSchema, vpsConfigSchema, vpsIdleConfigSchema, vpsServersSchema, type VpsConfig, type VpsServer } from "./vps-config.ts";
@@ -21,6 +21,8 @@ import { anthropicKeyEnv } from "./anthropic-key-env.ts";
 import { withoutComputerEngine } from "./computer-engine-removal.ts";
 import { templateModel } from "../shared/new-bot-defaults.ts";
 import { withTemplateModel, newBotDefaultsSchema, type NewBotDefaults } from "./new-bot-defaults.ts";
+import type { PrivacyConfig } from "../shared/privacy.ts";
+import { parseStoredConfigWith, readStoredConfig, forgetRecoveredConfigWarning } from "./stored-config.ts";
 import { replaySettings } from "./replay-settings.ts";
 import { EFFORT_LEVELS, GLOBAL_EFFORT_LEVELS, type EffortLevel } from "../shared/wire.ts";
 import { isModelVariant, type InstanceConfigMap, type McpServerSpec, type ModelSelection } from "./contracts.ts";
@@ -34,7 +36,7 @@ import { migrateLegacyFeatureFlags } from "./legacy-feature-flags.ts";
 import { settledFileCache, settledFileStamp } from "./settled-file.ts";
 import { isRemoteMcpServer, mcpServerServes, parseStoredMcpServer } from "./mcp-registry.ts"; import { postizKeyHeaders } from "./postiz/connection.ts";
 import { parseJson, schemaIssue, type JsonObject, type JsonValue } from "./schema.ts";
-import { deciderConfigSchema, type DeciderConfig } from "./decider/config.ts";
+import { deciderConfigSchema, deciderPatchSchema, type DeciderConfig } from "./decider/config.ts";
 import { withDelioFeatureDefaults } from "./delio-feature-defaults.ts";
 import { applyOpenAiCompatHeaderDefaults, openAiCompatConfigHeadersSchema, type OpenAICompatCustomHeadersConfig } from "./drivers/openai-compat-headers.ts";
 import { fishKeyFromLiveKey, liveConfigSchema, liveConfigWithEnv, liveSettingEnv, type LiveConfig } from "./live-config.ts";
@@ -300,7 +302,7 @@ const appConfigSchema = z.object({
   mistral: z.object({ key: secretText }).optional(), minimax: z.object({ key: secretText }).optional(),
   cerebras: z.object({ key: secretText }).optional(), treg: z.object({ key: secretText }).optional(), postiz: z.object({ key: secretText, url: optionalText }).optional(), hindsight: z.object({ enabled: z.boolean().optional(), key: secretText, replaceMemory: z.boolean().optional(), bank: z.enum(["perBot", "shared"]).optional() }).optional(),
   groq: z.object({ key: secretText, url: optionalText }).optional(),
-  greenference: z.object({ key: secretText }).optional(),
+  greenference: z.object({ key: secretText }).optional(), modelgo: z.object({ key: secretText }).optional(),
   meta: z.object({ key: secretText, url: optionalText }).optional(),
   deepseek: z.object({ key: secretText }).optional(),
   xai: z.object({ key: secretText, url: optionalText }).optional(),
@@ -427,7 +429,7 @@ export interface AppConfig extends HelperConfig, Pick<z.output<typeof appConfigS
   mistral?: { key?: string }; minimax?: { key?: string };
   cerebras?: { key?: string }; treg?: { key?: string }; /** Postiz: an organisation API key and the server it belongs to (blank: Postiz Cloud). */ postiz?: { key?: string; url?: string }; /** Hindsight Cloud as every bot's outside memory: on only with `enabled` and a key. `replaceMemory` (off by default) uses it instead of each bot's built-in memory; `bank` picks one bank per bot (`perBot`, the default) or one for all bots (`shared`). */ hindsight?: { enabled?: boolean; key?: string; replaceMemory?: boolean; bank?: "perBot" | "shared" };
   groq?: { key?: string; url?: string };
-  greenference?: { key?: string };   meta?: { key?: string; url?: string };
+  greenference?: { key?: string }; modelgo?: { key?: string };   meta?: { key?: string; url?: string };
   /** DeepSeek API key for the DeepSeek Harness engine (`dsh`). */
   deepseek?: { key?: string };
   /** `everyClaudeBot`: the key runs every Claude bot instead of its login; unset means true. */
@@ -695,7 +697,7 @@ export function loadConfig(): AppConfig {
   }
   // Env wins over the file for every credential: the desktop shell injects them as env at spawn.
   for (const [name, env] of [["mistral", "MISTRAL_API_KEY"], ["cerebras", "CEREBRAS_API_KEY"], ["groq", "ODB_GROQ_API_KEY"], ["meta", "ODB_META_API_KEY"],
-    ["deepseek", "ODB_DEEPSEEK_API_KEY"], ["greenference", "ODB_GREENFERENCE_API_KEY"], ["xai", "XAI_API_KEY"]] as const) {
+    ["deepseek", "ODB_DEEPSEEK_API_KEY"], ["greenference", "ODB_GREENFERENCE_API_KEY"], ["modelgo", "ODB_MODELGO_API_KEY"], ["xai", "XAI_API_KEY"]] as const) {
     cfg[name] = { ...cfg[name], ...(process.env[env] !== undefined ? { key: process.env[env] } : {}) };
   }
   if (process.env.ODB_TREG_KEY !== undefined) cfg.treg = { ...cfg.treg, key: process.env.ODB_TREG_KEY }; if (process.env.ODB_POSTIZ_API_KEY !== undefined) cfg.postiz = { ...cfg.postiz, key: process.env.ODB_POSTIZ_API_KEY }; if (process.env.ODB_HINDSIGHT_API_KEY !== undefined) cfg.hindsight = { ...cfg.hindsight, key: process.env.ODB_HINDSIGHT_API_KEY };
@@ -758,7 +760,7 @@ export function syncCredentialEnv(patch: Partial<Omit<AppConfig, "threads" | "ne
     [patch.mistral?.key, "MISTRAL_API_KEY"], [patch.minimax?.key, "ODB_MINIMAX_API_KEY"],
     [patch.cerebras?.key, "CEREBRAS_API_KEY"], [patch.treg?.key, "ODB_TREG_KEY"], [patch.postiz?.key, "ODB_POSTIZ_API_KEY"], [patch.hindsight?.key, "ODB_HINDSIGHT_API_KEY"],
     [patch.groq?.key, "ODB_GROQ_API_KEY"],
-    [patch.greenference?.key, "ODB_GREENFERENCE_API_KEY"],     [patch.meta?.key, "ODB_META_API_KEY"],
+    [patch.greenference?.key, "ODB_GREENFERENCE_API_KEY"],     [patch.meta?.key, "ODB_META_API_KEY"], [patch.modelgo?.key, "ODB_MODELGO_API_KEY"],
     [patch.deepseek?.key, "ODB_DEEPSEEK_API_KEY"],
     [patch.anthropic?.key, "ODB_ANTHROPIC_API_KEY"],
     [patch.openaiCompat?.key, "OPENAI_COMPAT_API_KEY"],
@@ -871,7 +873,7 @@ export function saveConfig(
   const keepImageModels = keepKeysOutOfImageModels(disk, checkedPatch.imageGen);
   const storedProfiles = storedBrowserProfilesSchema.safeParse(disk.browserProfiles);
   if (storedProfiles.success) disk.browserProfiles = storedProfiles.data;
-  for (const key of ["xai", "anthropic", "mistral", "cerebras", "treg", "postiz", "groq", "greenference", "meta", "deepseek", "openai", "openrouter", "fal", "delio", "openaiCompat", "composio", "box", "opencodeGo", "tts", "decider", "imageGen", "videoGen", "musicGen", "auto", "live", "profile", "rooms", "mcp", "threads", "threadTitles", "context", "memory", "localVm", "vpsIdle", "features", "budgets", "billing", "decisions", "loopGuard", "onboarding", "browserEngine", "newBots", "safetyFloor"] as const) {
+  for (const key of ["xai", "anthropic", "mistral", "cerebras", "treg", "postiz", "groq", "greenference", "modelgo", "meta", "deepseek", "openai", "openrouter", "fal", "delio", "openaiCompat", "composio", "box", "opencodeGo", "tts", "decider", "imageGen", "videoGen", "musicGen", "auto", "live", "profile", "rooms", "mcp", "threads", "threadTitles", "context", "memory", "localVm", "vpsIdle", "features", "budgets", "billing", "decisions", "loopGuard", "onboarding", "browserEngine", "newBots", "safetyFloor"] as const) {
     const section = checkedPatch[key];
     if (!section) { if (section === null && key === "delio") delete disk[key]; continue; }
     const current = jsonObjectSchema.safeParse(disk[key]);
@@ -1073,6 +1075,7 @@ export function instanceOwnsRouting(
       return own(entry.environment?.GREENFERENCE_API_KEY) || ownUrl("https://llm.eu.greenference.com/v1");
     case "meta":
       return own(entry.environment?.META_API_KEY) || ownUrl("https://api.meta.ai/v1", cfg.meta?.url);
+    case "modelgo": return own(entry.environment?.MODELGO_API_KEY) || ownUrl("https://api.modelgo.ai/v1");
     case "deepseekAgent": case "mistralVibeAgent":
       // A second DeepSeek Harness or Vibe CLI account brings its own key; the workspace key fills only an instance without one.
       return own(entry.environment?.[entry.driver === "deepseekAgent" ? "DEEPSEEK_API_KEY" : "MISTRAL_API_KEY"]);

@@ -32,7 +32,7 @@ export function scopeHint(slugs: readonly string[]): string {
     // the person left unticked on the provider's consent screen: signing in again with it ticked fixes it.
     const toolkit = slug.split("_")[0] ?? "";
     const named = GOOGLE_APPS[toolkit] ?? app ?? "the app";
-    return `OpenDeliobot note: ${app ?? "The app"} refused this because the connected account has not granted the permission this action needs. `
+    return `Deliobot note: ${app ?? "The app"} refused this because the connected account has not granted the permission this action needs. `
       + `${app === "Google" ? "Google's sign-in screen lets a person leave a permission unticked, and then every call that needs it fails. " : ""}`
       + `Tell the person to open Connected apps, go to the Connected tab, choose Disconnect on ${named}, then Connect it again `
       + "and allow every permission the sign-in screen asks for. If it still fails after that, the default Composio connection does not "

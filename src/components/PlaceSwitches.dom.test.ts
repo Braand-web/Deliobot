@@ -39,12 +39,12 @@ const render = async () => {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   said = state();
-  window.ogb = { placesTogether: page } as never;
+  window.odb = { placesTogether: page } as never;
   for (const fn of Object.values(page)) fn.mockClear();
   setAdvancedMode(false);
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
-afterEach(async () => { await act(async () => root.unmount()); container.remove(); resetPlacesTogetherForTest(); setAdvancedMode(false); vi.unstubAllGlobals(); delete (window as { ogb?: unknown }).ogb; });
+afterEach(async () => { await act(async () => root.unmount()); container.remove(); resetPlacesTogetherForTest(); setAdvancedMode(false); vi.unstubAllGlobals(); delete (window as { odb?: unknown }).odb; });
 
 it("Simple: nothing while the places are together, no switch per place", async () => {
   await render();

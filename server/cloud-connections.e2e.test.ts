@@ -167,7 +167,7 @@ it("moves the MCP servers with their secrets and sign-ins, the keys and the conn
 
 it("a My Cloud with connected apps of its own keeps them, and a bot there is told which of its apps to connect once", async () => {
   // My Cloud reads the connected-apps service again after 1 s, not 20 (server/testing/connections-clock-hooks.mjs).
-  const fresh = await launchCloudSendFixture({ onePasswordToken: TOKEN, broker, cloudEnv: { OMB_TEST_CONNECTIONS_CLOCK: "1" },
+  const fresh = await launchCloudSendFixture({ onePasswordToken: TOKEN, broker, cloudEnv: { ODB_TEST_CONNECTIONS_CLOCK: "1" },
     cloudExecArgv: ["--import", new URL("./testing/connections-clock-hooks.mjs", import.meta.url).href] });
   try {
     const cloudInstallation = await cloudInstallationOf([fresh.desktopInstallation!.id, fx.desktopInstallation!.id]);

@@ -4,7 +4,7 @@ import type { RoutineRun } from "@/lib/routines";
 import { panelRuns } from "./panel-runs";
 
 const run = (id: string, over: Partial<RoutineRun> = {}): RoutineRun => ({
-  id, routineId: "r", routineName: "Job", target: "bot", botId: "a", runOn: "maus", scheduledFor: 1, createdAt: 1, status: "completed", manual: false, ...over,
+  id, routineId: "r", routineName: "Job", target: "bot", botId: "a", runOn: "delio", scheduledFor: 1, createdAt: 1, status: "completed", manual: false, ...over,
 });
 const runs = ["r1", "r2", "r3", "r4", "r5", "r6", "r7"].map((id) => run(id));
 

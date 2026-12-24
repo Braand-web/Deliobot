@@ -52,8 +52,8 @@ function makeDeps(overrides: Omit<Partial<AuthSessionRouteDeps>, "sessions"> & {
       removeDevice: () => true,
       ...sessionOverrides,
     },
-    cookieName: "omb_session",
-    publicUrl: () => "https://maus.example",
+    cookieName: "odb_session",
+    publicUrl: () => "https://delio.example",
     serverName: () => "Studio Mac",
     relay: () => null,
     phoneSecretsReady: () => true,
@@ -103,13 +103,13 @@ describe("auth session and pairing management routes", () => {
     expect(res1.status).toBe(200);
     expect(await res1.json()).toEqual({ ok: true });
     expect(revoke).toHaveBeenCalledWith("s-1");
-    expect(res1.headers.get("set-cookie")).toContain("omb_session=;");
+    expect(res1.headers.get("set-cookie")).toContain("odb_session=;");
 
     auth = { kind: "loopback", scopes: ["admin", "client"] };
     const res2 = await fetch(`${base}/api/auth/logout`, { method: "POST" });
     expect(res2.status).toBe(200);
     expect(revoke).toHaveBeenCalledTimes(1);
-    expect(res2.headers.get("set-cookie")).toContain("omb_session=;");
+    expect(res2.headers.get("set-cookie")).toContain("odb_session=;");
   });
 
   it("handles POST, GET, and DELETE /api/auth/pairing", async () => {
@@ -141,7 +141,7 @@ describe("auth session and pairing management routes", () => {
     expect(listedWithRelay.status).toBe(200);
     expect(await listedWithRelay.json()).toEqual({
       pairings: [{ id: "p-1", label: "Phone", scopes: ["client"], expiresAt: 1_000, createdAt: 500 }],
-      publicUrl: "https://maus.example",
+      publicUrl: "https://delio.example",
       relay: { state: "connected" },
     });
 
@@ -149,7 +149,7 @@ describe("auth session and pairing management routes", () => {
     const listedWithoutRelay = await fetch(`${base}/api/auth/pairing`);
     expect(await listedWithoutRelay.json()).toEqual({
       pairings: [{ id: "p-1", label: "Phone", scopes: ["client"], expiresAt: 1_000, createdAt: 500 }],
-      publicUrl: "https://maus.example",
+      publicUrl: "https://delio.example",
     });
 
     const delOk = await fetch(`${base}/api/auth/pairing/p-1`, { method: "DELETE" });
@@ -197,7 +197,7 @@ describe("auth session and pairing management routes", () => {
 
     const delSelf = await fetch(`${base}/api/auth/sessions/s-1`, { method: "DELETE" });
     expect(delSelf.status).toBe(200);
-    expect(delSelf.headers.get("set-cookie")).toContain("omb_session=;");
+    expect(delSelf.headers.get("set-cookie")).toContain("odb_session=;");
 
     auth = { kind: "loopback", scopes: ["admin", "client"] };
     const getLoopback = await fetch(`${base}/api/auth/sessions`);

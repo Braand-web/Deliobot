@@ -1232,7 +1232,7 @@ describe("a browser on this machine is not the owner", () => {
   it("counts as signed in, for the public descriptor, only what the gate lets in signed in", () => {
     const opts = (extra: object = {}) => ({ sessions, cookieName, loopbackMutationToken: "owner-token", companionMutationToken: "relay-secret", ...extra });
     const signedIn = (headers: Record<string, string>, extra?: object) => hasAuthenticatedRequest(request(headers), opts(extra));
-    const remote = { host: "maus.example.test", "x-forwarded-for": "203.0.113.5" };
+    const remote = { host: "delio.example.test", "x-forwarded-for": "203.0.113.5" };
     const { code } = sessions.openPairing({ scopes: ["client"] });
     const paired = sessions.exchange({ code, label: "CLI check", source: "127.0.0.1" });
     if (!paired.ok) throw new Error(paired.error);
@@ -1242,8 +1242,8 @@ describe("a browser on this machine is not the owner", () => {
     expect(signedIn({ host: "localhost", authorization: "Bearer oms_session" })).toBe(false);
     expect(signedIn({ ...remote, authorization: `Bearer ${paired.token}` })).toBe(true);
     expect(signedIn({ ...remote, authorization: "Bearer odb_sess_not-a-session" })).toBe(false);
-    expect(signedIn({ host: "maus.example.test", cookie: `${cookieName}=${paired.token}` })).toBe(true);
-    expect(signedIn({ host: "maus.example.test", origin: "https://evil.example", cookie: `${cookieName}=${paired.token}` })).toBe(false);
+    expect(signedIn({ host: "delio.example.test", cookie: `${cookieName}=${paired.token}` })).toBe(true);
+    expect(signedIn({ host: "delio.example.test", origin: "https://evil.example", cookie: `${cookieName}=${paired.token}` })).toBe(false);
     // This machine: a program, the desktop app's own page, but no other browser page and no LAN or proxied caller.
     expect(signedIn({ host: "127.0.0.1:8799" })).toBe(true);
     expect(signedIn({ ...ownUi, "x-opendeliobot-desktop-owner": "owner-token" })).toBe(true);

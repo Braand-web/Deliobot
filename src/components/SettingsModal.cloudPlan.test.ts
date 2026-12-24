@@ -51,7 +51,7 @@ describe.each(["Simple", "Advanced"] as const)("%s Settings → Plan & billing o
 });
 
 it("drawn as a page it fills its host under a Back bar, with no scrim, sheet or close X", () => {
-  vi.stubGlobal("window", { ogb: {} });
+  vi.stubGlobal("window", { odb: {} });
   const sheet = render(), page = renderToStaticMarkup(createElement(SettingsModal, { paged: true }));
   expect(sheet).toContain("glass-popup-frame"); expect(sheet).toContain("glass-scrim");
   expect(page).toContain("data-settings-paged"); expect(page).toContain("absolute inset-0");

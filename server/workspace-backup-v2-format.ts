@@ -56,7 +56,7 @@ export interface V2ChunkRecord {
 }
 
 export interface V2Index {
-  format: "openmaus.workspace-backup";
+  format: "opendelio.workspace-backup";
   archiveVersion: 2;
   summary: WorkspaceBackupSummary;
   sourceDataDir: string;
@@ -198,7 +198,7 @@ export function verifyKeyCheck(masterKey: Buffer, jobId: string, salt: Buffer, e
 
 export function deriveChunkKey(masterKey: Buffer, jobId: string, salt: Buffer, chunkIndex: number, chunkFlags: number): Buffer {
   const info = Buffer.alloc(16 + 16 + 4 + 4);
-  Buffer.from("omb-ws-v2-chunk:").copy(info, 0);
+  Buffer.from("odb-ws-v2-chunk:").copy(info, 0);
   uuidToBytes(jobId).copy(info, 16);
   info.writeUInt32BE(chunkIndex >>> 0, 32);
   info.writeUInt32BE(chunkFlags >>> 0, 36);

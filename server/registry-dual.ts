@@ -2,7 +2,7 @@
 // the only truth while unflipped), and after each successful write the threads whose text changed written to registry.db
 // as rows (registry-rows.ts), compared in the background with memory (registry-verify.ts). Nothing reads the rows yet.
 // At start the folder's state (folderState) is inspected BEFORE any switch is consulted: a flipped folder ignores
-// OMB_THREAD_ROWS=off, ignores remote rowsOff, and is never retired by a refreshed remote flag.
+// ODB_THREAD_ROWS=off, ignores remote rowsOff, and is never retired by a refreshed remote flag.
 import { fileText, foldIdentity, foldIdentitySliced, scanFileTexts, type OwnerText, type Sliced } from "./bots-text.ts";
 import { DATA_DIR } from "./config.ts";
 import { serverVersion } from "./environment.ts";
@@ -305,7 +305,7 @@ export function startThreadRows(): void {
   const registry = active?.registry;
   // The remote switch is refreshed on its own timer too, so a server nobody opens still gets it; one that turns rows off
   // for this version stops them at once on an unflipped folder. Only while rows are on (the flag can only turn them off),
-  // and never with OMB_DISABLE_ANNOUNCEMENTS, which stops every download of these files.
+  // and never with ODB_DISABLE_ANNOUNCEMENTS, which stops every download of these files.
   if (registry && !threadRowsFlagStore().disabled) startThreadRowsFlagRefresh(threadRowsFlagStore, Math.random, applyThreadRowsSwitch);
   // A few seconds after listening, so the start misses the health probes of a fresh boot; its work is sliced anyway.
   if (registry) setTimeout(() => { if (active?.registry === registry) registry.start(); }, THREAD_ROWS_START_DELAY_MS).unref?.();

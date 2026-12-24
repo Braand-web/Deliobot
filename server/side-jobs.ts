@@ -322,6 +322,31 @@ export function createSideJobs(deps: SideJobsDeps): SideJobs {
     }, { signal: options.signal, interactive: SEEN_SOON.has(job), onWait: waiting }) }
     : found;
 
+  const helperText = (job: SideJob, bot: SideJobBot, helper: NonNullable<ReturnType<typeof usableHelper>>): SideJobText => ({
+    via: "helper",
+    generateText: booked(job, bot, helper.instance, helper.call, { kind: "helper", botId: bot.id, job }, () => (helper.model ? { model: helper.model } : {})),
+  });
+
+  /** A memory or summary job whose engine call fails (a usage limit, a sign-in that lapsed) is written by the helper. */
+  const relayed = (job: SideJob, bot: SideJobBot, own: SideJobInstance, found: SideJobText): SideJobText => !RELAYED.has(job) ? found : {
+    ...found,
+    generateText: async (prompt, options = {}) => {
+      try {
+        return await found.generateText(prompt, options);
+      } catch (error) {
+        options.signal?.throwIfAborted();
+        if (error instanceof Error && "code" in error && error.code === "spend_cap") throw error;
+        const current = deps.bot(bot.id);
+        if (!current || !helperModelAllowed(current)) throw error;
+        const helper = usableHelper();
+        if (!helper || helper.instance.instanceId === own.instanceId) throw error;
+        deps.log?.(`helper model: ${bot.name}'s ${job} text failed on ${own.instanceId}, so ${helper.instance.instanceId} writes it`);
+        const { signal, timeoutMs } = options;
+        return helperText(job, bot, helper).generateText(prompt, { ...(signal ? { signal } : {}), ...(timeoutMs ? { timeoutMs } : {}) });
+      }
+    },
+  };
+
   function meetingSelection(bot: SideJobBot, own: SideJobInstance) {
     const selection = bot.modelSelection;
     if (own.instanceId !== selection.instanceId || !own.enabled) return null;
@@ -394,7 +419,7 @@ export function createSideJobs(deps: SideJobsDeps): SideJobs {
     if (!helper) return null;
     const model = helper.model ?? (job === "thread-title" && deps.modelAllowed ? helper.instance.models.default : undefined);
     if (job === "thread-title" && deps.modelAllowed && (!model || !deps.modelAllowed({ instanceId: helper.instance.instanceId, model }))) return null;
-    return { via: "helper", generateText: booked(job, bot, helper.instance, helper.call, { kind: "helper", botId: bot.id, job }, () => (model ? { model } : {})) };
+    return helperText(job, bot, { ...helper, model: model ?? helper.model });
   }
 
   function session(job: "meeting-director", botId: string, system: string): TextSession | null {

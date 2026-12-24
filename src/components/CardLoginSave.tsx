@@ -14,7 +14,7 @@ import { LoginForm } from "./LoginForm";
 const sameStrings = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /** fill_login reaches only the built-in browser (and My Chrome); a desktop paired to another host relays no passwords. */
-export const canSaveCardLogin = (place: Surface) => place === "browser" && window.ogb?.remoteClient?.active !== true;
+export const canSaveCardLogin = (place: Surface) => place === "browser" && window.odb?.remoteClient?.active !== true;
 
 /** The masked username and password form a sign-in card opens to save a login for its site, then settle the card. */
 export function CardLoginSave({ botId, botName, threadId, messageId, url, site, note, onClose, onSaved }: {

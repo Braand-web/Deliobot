@@ -222,12 +222,12 @@ describe("saving a login from a bot's sign-in step", () => {
   });
 
   it("is not offered from a desktop paired to another computer", async () => {
-    (window as unknown as { ogb: unknown }).ogb = { remoteClient: { active: true } };
+    (window as unknown as { odb: unknown }).odb = { remoteClient: { active: true } };
     try {
       await show([row("m1", signIn())]);
       expect(button("Save a login")).toBeUndefined();
     } finally {
-      delete (window as unknown as { ogb?: unknown }).ogb;
+      delete (window as unknown as { odb?: unknown }).odb;
     }
   });
 });

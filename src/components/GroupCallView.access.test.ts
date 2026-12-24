@@ -7,10 +7,10 @@ import type { Bot, Group } from "@/state/store";
 
 const start = vi.hoisted(() => vi.fn(async () => {}));
 let settle: (answer: string) => void = () => {};
-window.ogb = {
+window.odb = {
   platform: "darwin", speechStart: async () => {}, speechStop: async () => {}, onSpeechTranscript: () => () => {}, onSpeechEnd: () => () => {},
   meetingAccess: () => new Promise((resolve) => { settle = resolve as typeof settle; }),
-} as unknown as typeof window.ogb;
+} as unknown as typeof window.odb;
 vi.mock("@/lib/meeting", async (original) => ({ ...await original<typeof import("@/lib/meeting")>(), startMeeting: start }));
 vi.mock("./CallView", async (original) => ({
   ...await original<typeof import("./CallView")>(),

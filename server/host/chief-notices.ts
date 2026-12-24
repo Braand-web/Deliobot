@@ -72,11 +72,11 @@ export const FOLDED_LISTED = 5;
 export const MEMORY_RETRY_TEXT = "[Deliobot started this again by itself, once: the last run was stopped to free memory on this Cloud. "
   + "Continue the request above from where it stopped and finish it. If the same problem comes back, say exactly what is blocking and stop.]";
 
-export const SERVER_MEMORY_RETRY_TEXT = "[OpenDeliobot started this again by itself, once: the last run was stopped to free memory on this server. "
+export const SERVER_MEMORY_RETRY_TEXT = "[Deliobot started this again by itself, once: the last run was stopped to free memory on this server. "
   + "Continue the request above from where it stopped and finish it. If the same problem comes back, say exactly what is blocking and stop.]";
 
 /** A run the server had no room to start is the server's shortage: it starts again by itself, and no AI is asked about it. */
-export const ROOM_RETRY_TEXT = "[OpenDeliobot started this again by itself, once: the last run could not start because this server had no room for another program. "
+export const ROOM_RETRY_TEXT = "[Deliobot started this again by itself, once: the last run could not start because this server had no room for another program. "
   + "Continue the request above from where it stopped and finish it. If the same problem comes back, say exactly what is blocking and stop.]";
 
 /** The bot that asked, with reply resume, for this thread's newest assignment, and whether it asked a question (consult). */
@@ -140,7 +140,7 @@ export function createChiefNotices(deps: ChiefNoticeDeps) {
     return null;
   }
 
-  /** The one way a teammate's stopped thread runs again: a Chief's retry_thread and OpenDeliobot's automatic retry both
+  /** The one way a teammate's stopped thread runs again: a Chief's retry_thread and Deliobot's automatic retry both
    * start it here, after the same refusal checks. Throws the refusal, or why the start failed. A Chief's retry of an idle
    * thread whose bot is busy elsewhere (at its turn limit, or in a room's turn) waits in that thread's queue instead, and
    * the queue starts it when the bot frees up. A thread that still runs, shuts down or already waits is refused as before. */

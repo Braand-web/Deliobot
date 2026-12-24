@@ -24,7 +24,7 @@ export function chatgptPlanCodexArgs(renewing = false): string[] {
       "-c", `model_providers.openai_chatgpt_plan.auth.args=[${JSON.stringify(SPAWNED_PROXIES.chatgptPlanToken)}]`,
       "-c", "model_providers.openai_chatgpt_plan.auth.refresh_interval_ms=30000",
       "-c", "model_providers.openai_chatgpt_plan.auth.timeout_ms=60000",
-    ] : ["-c", 'model_providers.openai_chatgpt_plan.env_key="OPENDELIOBOT_CHATGPT_TOKEN"']),
+    ] : ["-c", 'model_providers.openai_chatgpt_plan.env_key="DELIOBOT_CHATGPT_TOKEN"']),
     "-c", 'model_providers.openai_chatgpt_plan.wire_api="responses"',
     "-c", "model_providers.openai_chatgpt_plan.requires_openai_auth=false",
     "-c", "model_providers.openai_chatgpt_plan.supports_websockets=false",
@@ -34,7 +34,7 @@ export function chatgptPlanCodexArgs(renewing = false): string[] {
     // image generation out: off here whatever a later Codex decides.
     "-c", "features.image_generation=false",
     "-c", "shell_environment_policy.ignore_default_excludes=false",
-    // OPENDELIOBOT_CHATGPT_TOKEN is excluded via extendShellExclusions: a `-c exclude` here would replace the lower layers' list.
+    // DELIOBOT_CHATGPT_TOKEN is excluded via extendShellExclusions: a `-c exclude` here would replace the lower layers' list.
   ];
 }
 

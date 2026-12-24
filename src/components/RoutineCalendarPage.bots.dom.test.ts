@@ -23,7 +23,7 @@ const bot = (id: string, name: string): Bot => ({
 });
 const bots = [bot("atlas", "Atlas"), bot("bea", "Bea"), bot("cyd", "Cyd")];
 const routine: Routine = {
-  id: "daily", name: "Daily notes", prompt: "Write the notes.", target: "bot", botId: "atlas", botIds: ["atlas", "bea"], runOn: "maus", enabled: true,
+  id: "daily", name: "Daily notes", prompt: "Write the notes.", target: "bot", botId: "atlas", botIds: ["atlas", "bea"], runOn: "delio", enabled: true,
   schedule: { type: "daily", time: "09:00", weekdays: [1, 2, 3, 4, 5] }, durationMinutes: 30, nextRunAt: Date.now() + 3_600_000, createdAt: 0, updatedAt: 0,
 };
 

@@ -43,7 +43,7 @@ emulator-5554 device product:sdk model:Emulator transport_id:6
       return JSON.parse(content.text).devices;
     }
     try {
-      vi.stubEnv("OMB_ADB_PATH", process.execPath);
+      vi.stubEnv("ODB_ADB_PATH", process.execPath);
       vi.stubEnv("PH_ANDROID_SERIAL", "");
       expect(await statusDevices()).toEqual([]);
       vi.stubEnv("PH_ANDROID_SERIAL", wireless);

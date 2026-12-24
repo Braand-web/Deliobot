@@ -162,7 +162,7 @@ export function ComposerPlusMenu({ onAttach, goal, showAndTellBotId, approval, c
   const onCall = useOnCall();
   const media = useLiveMedia();
   const turnsHere = !ready || listensHere(capabilities, config);
-  const callMode = effectiveCallMode(storedMode, { turnsHere, canLive: true });
+  const callMode = effectiveCallMode(storedMode, { turnsCanRun: turnsHere, canLive: true });
   const turnsHelp = turnsHere ? null : callCapabilityHelp(capabilities, Boolean(speechBridge(config)?.speechStart), missingListenKey(capabilities, config));
   // As the call button, which hides while Live is the mode and its line is held on another device.
   const lineHeldElsewhere = callMode === "live" && liveLineHeldElsewhere(media, liveCall);

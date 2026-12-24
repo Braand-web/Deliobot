@@ -1,6 +1,3 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // scripts/mcp-server.ts snapshots process.env at import time: scrub ambient ODB_* / OPENDELIOBOT_* values first.
@@ -17,7 +14,6 @@ import {
   validateBaseUrl,
   validateToolArguments,
 } from "../scripts/mcp-server.ts";
-import { listenUrlPath } from "./listen-url.ts";
 
 const ORIGINAL_FETCH = globalThis.fetch;
 

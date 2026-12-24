@@ -10,14 +10,14 @@ vi.mock("node:fs", async (importOriginal) => {
 
 // DATA_DIR is resolved at import time, including by the department registry.
 const dataDir = mkdtempSync(join(tmpdir(), "omb-skill-selection-"));
-const oldDataDir = process.env.OMB_DATA_DIR;
-process.env.OMB_DATA_DIR = dataDir;
+const oldDataDir = process.env.ODB_DATA_DIR;
+process.env.ODB_DATA_DIR = dataDir;
 const library = await import("./skill-library.ts");
 const sections = await import("./section-context.ts");
 const root = library.skillsLibraryRoot(dataDir);
 afterAll(() => {
-  if (oldDataDir === undefined) delete process.env.OMB_DATA_DIR;
-  else process.env.OMB_DATA_DIR = oldDataDir;
+  if (oldDataDir === undefined) delete process.env.ODB_DATA_DIR;
+  else process.env.ODB_DATA_DIR = oldDataDir;
   rmSync(dataDir, { recursive: true, force: true });
 });
 

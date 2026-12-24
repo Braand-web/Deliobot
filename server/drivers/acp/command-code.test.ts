@@ -192,8 +192,8 @@ describe("Command Code ACP driver", () => {
     const persona = "You are MSC Dev. Use /bro for a plain-language version of the previous answer.";
     const text = "hey chief";
     const prompt = commandCodePromptText({ system: persona, text } as never);
-    const instructions = /<omb_assistant_instructions>\n([\s\S]*?)\n<\/omb_assistant_instructions>/u.exec(prompt)?.[1];
-    const request = /<omb_person_message>\n([\s\S]*?)\n<\/omb_person_message>/u.exec(prompt)?.[1];
+    const instructions = /<odb_assistant_instructions>\n([\s\S]*?)\n<\/odb_assistant_instructions>/u.exec(prompt)?.[1];
+    const request = /<odb_person_message>\n([\s\S]*?)\n<\/odb_person_message>/u.exec(prompt)?.[1];
     expect(instructions).toBe(persona);
     expect(request).toBe(text);
     // The skill name the agent fired on stays inside the instructions, never in the person's request.
@@ -222,7 +222,7 @@ describe("Command Code ACP driver", () => {
     expect(Array.isArray(blocks)).toBe(true);
     expect(blocks.at(-1)).toEqual({ type: "text", text: COMMAND_CODE_AGENT_PROMPT });
     const first = blocks[0]!.text;
-    expect(first).toContain("<omb_assistant_instructions>");
-    expect(first).toContain("<omb_person_message>\nhey chief\n</omb_person_message>");
+    expect(first).toContain("<odb_assistant_instructions>");
+    expect(first).toContain("<odb_person_message>\nhey chief\n</odb_person_message>");
   });
 });

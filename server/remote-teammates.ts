@@ -1,4 +1,4 @@
-// Teammates on other servers: a bot that another OpenDeliobot server runs, reached through that server's Bot API
+// Teammates on other servers: a bot that another Deliobot server runs, reached through that server's Bot API
 // (docs/bot-api.md) with the key its owner made there. The key is kept in this file alone (mode 600): it is never listed,
 // logged or sent anywhere but the Bot API address it was saved with.
 import { randomUUID } from "node:crypto";
@@ -63,7 +63,7 @@ export function serverOnlyLookup(resolve: LookupFunction = dnsLookup as LookupFu
 const teammateAgents = new Map<boolean, Agent>();
 /** fetch whose every connection goes through {@link serverOnlyLookup}. */
 async function teammateFetch(url: string, init: RequestInit): Promise<Response> {
-  const { Agent: UndiciAgent, fetch: undiciFetch } = await import("undici");
+  const { Agent: UndiciAgent, fetch: undiciFetch } = (await import("undici")).default;
   const plain = new URL(url).protocol === "http:";
   let agent = teammateAgents.get(plain);
   if (!agent) {
@@ -191,7 +191,7 @@ export class RemoteTeammates {
   }
 
   private assertWritable(): void {
-    if (this.unreadable) throw new RemoteTeammateError("The saved teammates on other servers could not be read. Repair remote-teammates.json and restart OpenDeliobot before changing them.", 503);
+    if (this.unreadable) throw new RemoteTeammateError("The saved teammates on other servers could not be read. Repair remote-teammates.json and restart Deliobot before changing them.", 503);
   }
 
   /** Writes `teammates` and only then keeps them, so a failed write leaves the list as the file has it. */

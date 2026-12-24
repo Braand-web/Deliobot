@@ -32,7 +32,7 @@ describe("server update check", () => {
   });
 
   it("knows a server the desktop app set up over ssh by its unit's mark, and names no command: that app updates it", () => {
-    const npm = ["", "home", "maus", ".opendeliobot-server", "current", "node_modules", "opendeliobot", "dist-server"].join(sep);
+    const npm = ["", "home", "delio", ".opendeliobot-server", "current", "node_modules", "opendeliobot", "dist-server"].join(sep);
     expect(installKind({ desktopManaged: false, managed: false, serverRoot: npm, exists: () => false, env: { ODB_INSTALLED_BY: "desktop-ssh" } })).toBe("desktop-ssh");
     expect(installKind({ desktopManaged: false, managed: false, serverRoot: npm, exists: () => false, env: {} })).toBe("npm");
     expect(updateCommand("desktop-ssh", { version: "0.1.194", stable: true })).toBeUndefined();

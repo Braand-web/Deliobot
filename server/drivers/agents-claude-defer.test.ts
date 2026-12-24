@@ -50,7 +50,7 @@ describe("agents tools deferred on a Claude turn", () => {
   });
 
   it("lists skill_manage exactly as memory_update wherever skills are on: named up front, loaded by one search", () => {
-    for (const env of [PROFILES.fullest!, { ...PROFILES.fullest!, OMB_CHIEF_OF_STAFF: "0" }]) {
+    for (const env of [PROFILES.fullest!, { ...PROFILES.fullest!, ODB_CHIEF_OF_STAFF: "0" }]) {
       const tools = listed({ ...env, ...DEFER });
       const memory = tools.find((tool) => tool.name === "memory_update")!;
       const skills = tools.find((tool) => tool.name === "skill_manage")!;

@@ -17,7 +17,7 @@ import { useColorUserBubbles } from "@/lib/user-bubble-preference";
 import { POINT_BOT_KEY, pointBot, pointDelivery, pointThreadFor, rememberPointBot, sendPoint, type PointBot, type PointCapture, type PointDelivery, type PointRecording, type PointThread } from "@/lib/point-chat";
 import { api, ApiError } from "@/state/api";
 import type { PointCardBridge, PointCardMessage } from "../../../shared/point-and-ask";
-import type { MausColor } from "@/lib/mascot";
+import type { DelioColor } from "@/lib/mascot";
 
 /** The room the page keeps around what it draws, for its shadow (electron/point-panels.mjs POINT_CARD.inset). */
 const INSET = 14;
@@ -231,8 +231,8 @@ export function PointPopup({ bridge }: { bridge: PointCardBridge }) {
   const avatar = (shown: PointBot | null, size: number) => (shown
     ? <BotAvatar bot={asBot(shown)} size={size} />
     : <span className="block rounded-full bg-ink/[0.08]" style={{ width: size, height: size }} />);
-  const button = slotColors((bot?.color as MausColor | undefined) ?? undefined, false).button;
-  const bubble = useMemo(() => (colorMine && bot?.color ? userBubbleStyle(bot.color as MausColor) : undefined), [colorMine, bot?.color]);
+  const button = slotColors((bot?.color as DelioColor | undefined) ?? undefined, false).button;
+  const bubble = useMemo(() => (colorMine && bot?.color ? userBubbleStyle(bot.color as DelioColor) : undefined), [colorMine, bot?.color]);
   const canSend = Boolean((words.trim() || recording) && bot && !sending && !intake.pending && !voice.listening);
   const chips = <>
     {recording ? <PointRecordingChip recording={recording} locked={sending || retrying} onRemove={() => { if (!attempt.current) intake.setRecording(null); }}

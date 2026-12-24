@@ -16,7 +16,7 @@ export function NewTaskFolderDialog({ bot, onClose, onReturnFocus }: { bot: Bot;
   const dialog = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const inputId = useId();
-  const pickFolder = window.ogb?.remoteClient?.active ? undefined : window.ogb?.pickFolder;
+  const pickFolder = window.odb?.remoteClient?.active ? undefined : window.odb?.pickFolder;
   const close = () => { if (!pending.current) onClose(); };
   useModalDialog(dialog, close);
   const returnFocus = useRef(onReturnFocus);

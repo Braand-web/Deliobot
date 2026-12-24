@@ -1043,10 +1043,10 @@ describe("the embedded platform's admin route", () => {
 
   it("answers this machine directly and refuses a proxied, socket or network request unless it arrives on the named admin origin", () => {
     expect(platformAdminReachable(request({ host: "127.0.0.1:8787" }), undefined)).toBe(true);
-    const edge = request({ host: "maus.example.test", "x-forwarded-for": "203.0.113.9", "x-forwarded-proto": "https" });
+    const edge = request({ host: "delio.example.test", "x-forwarded-for": "203.0.113.9", "x-forwarded-proto": "https" });
     expect(platformAdminReachable(edge, undefined)).toBe(false);
     expect(platformAdminReachable(edge, "https://admin.example.test")).toBe(false);
-    expect(platformAdminReachable(edge, "https://maus.example.test")).toBe(true);
+    expect(platformAdminReachable(edge, "https://delio.example.test")).toBe(true);
     expect(platformAdminReachable(edge, "not an origin")).toBe(false);
     expect(platformAdminReachable(request({ host: "127.0.0.1:8787" }, { remoteAddress: "192.0.2.4" }), undefined)).toBe(false);
     expect(platformAdminReachable(request({ host: "localhost" }, {}), undefined)).toBe(false);

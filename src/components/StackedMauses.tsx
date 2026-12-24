@@ -14,7 +14,7 @@ export function RoomMark({ density, large = false }: { density: SidebarDensity; 
   );
 }
 
-export function StackedDelios({ members, density, large = false }: { members: Bot[]; density: SidebarDensity; large?: boolean }) {
+export function StackedMauses({ members, density, large = false }: { members: Bot[]; density: SidebarDensity; large?: boolean }) {
   const iconOnly = density === "icons";
   const singleSize = iconOnly ? 44 : large ? 36 : 32;
   if (members.length <= 1) {

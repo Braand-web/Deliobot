@@ -197,7 +197,7 @@ it("a file the person attached in chat reaches Composio as an uploaded file, unt
   const scratch = mkdtempSync(join(tmpdir(), "omb-app-tools-"));
   const gate = join(scratch, "finish");
   const fixture = await launchVerificationServer({
-    ...process.env, OMB_COMPOSIO_BROKER_URL: apps.url, OMB_COMPOSIO_BROKER_TOKEN: apps.token, FAKE_CLAUDE_MODE: "slow", FAKE_CLAUDE_SLOW_FINISH_GATE: gate,
+    ...process.env, ODB_COMPOSIO_BROKER_URL: apps.url, ODB_COMPOSIO_BROKER_TOKEN: apps.token, FAKE_CLAUDE_MODE: "slow", FAKE_CLAUDE_SLOW_FINISH_GATE: gate,
   });
   const api = apiOn(fixture.info.url);
   try {
@@ -245,7 +245,7 @@ it("a file someone else attached and has not sent yet does not go out on a tag a
   const scratch = mkdtempSync(join(tmpdir(), "omb-app-tools-"));
   const gate = join(scratch, "finish");
   const fixture = await launchVerificationServer({
-    ...process.env, OMB_COMPOSIO_BROKER_URL: apps.url, OMB_COMPOSIO_BROKER_TOKEN: apps.token, FAKE_CLAUDE_MODE: "slow", FAKE_CLAUDE_SLOW_FINISH_GATE: gate,
+    ...process.env, ODB_COMPOSIO_BROKER_URL: apps.url, ODB_COMPOSIO_BROKER_TOKEN: apps.token, FAKE_CLAUDE_MODE: "slow", FAKE_CLAUDE_SLOW_FINISH_GATE: gate,
   });
   const api = apiOn(fixture.info.url);
   const attach = async (body: string, headers: Record<string, string>) => {

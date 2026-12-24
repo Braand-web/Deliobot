@@ -560,7 +560,7 @@ it("tells the person of a failure whose report waited and was then refused", asy
 
 it("reports a routine that keeps failing the same way once, again when it is spaced out, and again when the failure changes", async () => {
   // A run's automatic second start a second away, not 15 (server/testing/retry-clock-hooks.mjs): whether it is retried does not change.
-  const { dataDir, api, control, messages, useCli, incidentsThread, close } = await launch(undefined, undefined, { OMB_TEST_RETRY_CLOCK: "1" });
+  const { dataDir, api, control, messages, useCli, incidentsThread, close } = await launch(undefined, undefined, { ODB_TEST_RETRY_CLOCK: "1" });
   try {
     const chief = (await control(["new-bot", "--name", "Clive", "--section", "Ops"])).bot;
     await api("PATCH", `/api/bots/${chief.id}`, { chiefOfStaff: true });

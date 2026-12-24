@@ -247,7 +247,7 @@ it("enrols without following a redirect, and leaves the saved secret readable on
 
 it("asks whether its secret was refused without following a redirect", async () => {
   const elsewhere: Array<string | undefined> = [];
-  const other = createHttpServer((req, res) => { elsewhere.push(req.headers["x-omb-connector-secret"] as string | undefined); res.writeHead(401).end(); });
+  const other = createHttpServer((req, res) => { elsewhere.push(req.headers["x-odb-connector-secret"] as string | undefined); res.writeHead(401).end(); });
   const otherPort = await listening(other);
   // Every link attempt and every "was I refused?" question is sent on to another server.
   const cloud = createHttpServer((req, res) => res.writeHead(302, { location: `http://127.0.0.1:${otherPort}${req.url}` }).end());

@@ -14,7 +14,7 @@ const { BotThreadList, botRowProps } = await import("./Sidebar");
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const bot: Bot = {
-  id: "maus", threadId: "loose", name: "Maus", title: "", description: "", notifications: true,
+  id: "delio", threadId: "loose", name: "Delio", title: "", description: "", notifications: true,
   color: "green", unread: false, messages: [], modelSelection: { instanceId: "fake", model: "test" },
   projects: [{ id: "taxes", name: "Taxes" }, { id: "trips", name: "Trips" }],
   tasks: [
@@ -76,7 +76,7 @@ describe("dragging a conversation in the sidebar", () => {
     expect((await fire(folder("trips"), "dragover", carrying)).defaultPrevented).toBe(true);
     expect(folder("trips").className).toContain("outline-accent");
     await fire(folder("trips"), "drop", carrying);
-    expect(moves()).toEqual([{ type: "updateTask", botId: "maus", threadId: "other", patch: { projectId: "trips" } }]);
+    expect(moves()).toEqual([{ type: "updateTask", botId: "delio", threadId: "other", patch: { projectId: "trips" } }]);
     expect(folder("trips").className).not.toContain("outline-accent");
   });
 
@@ -92,7 +92,7 @@ describe("dragging a conversation in the sidebar", () => {
 
     await fire(row("filed"), "dragstart", carrying);
     await fire(host.querySelector("[data-thread-drop-unfiled]")!, "drop", carrying);
-    expect(moves()).toEqual([{ type: "updateTask", botId: "maus", threadId: "filed", patch: { projectId: null } }]);
+    expect(moves()).toEqual([{ type: "updateTask", botId: "delio", threadId: "filed", patch: { projectId: null } }]);
     expect(host.querySelector("[data-thread-drop-unfiled]")).toBeNull();
   });
 

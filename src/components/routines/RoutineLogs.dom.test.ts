@@ -11,7 +11,7 @@ import { RoutineLogs } from "./RoutineLogs";
 const bot = (id: string, name: string) => ({ id, name }) as Bot;
 const bots = [bot("a", "Alpha"), bot("b", "Beta")];
 const run = (id: string, over: Partial<RoutineRun> = {}): RoutineRun => ({
-  id, routineId: `r-${id}`, routineName: `Job ${id}`, target: "bot", botId: "a", runOn: "maus", scheduledFor: Number(id.replace(/\D/g, "")) || 1,
+  id, routineId: `r-${id}`, routineName: `Job ${id}`, target: "bot", botId: "a", runOn: "delio", scheduledFor: Number(id.replace(/\D/g, "")) || 1,
   createdAt: Number(id.replace(/\D/g, "")) || 1, status: "completed", manual: false, ...over,
 });
 

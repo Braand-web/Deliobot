@@ -876,7 +876,7 @@ export function createBoatRecovery(deps: BoatRecoveryDeps) {
         const cfg = deps.cfg(), botName = await boat.boatNameFor(owner);
         const seen = await boat.inspectBoatIdentity(cfg, boxId);
         if (!seen.available) throw Object.assign(new Error(seen.problem ?? "the cloud desktop could not be read — try again"), { status: 503 });
-        if (!seen.identity) throw Object.assign(new Error("that OpenMaus-managed cloud computer no longer exists"), { status: 404 });
+        if (!seen.identity) throw Object.assign(new Error("that OpenDelio-managed cloud computer no longer exists"), { status: 404 });
         if (!boat.SET_ASIDE_BOAT_NAME.test(seen.identity.name) || seen.identity.name.replace(/-set-aside-[\d-]+$/, "") !== botName) {
           throw Object.assign(new Error("cloud computer confirmation no longer matches — refresh and try again"), { status: 409 });
         }

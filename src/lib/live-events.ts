@@ -21,7 +21,7 @@ export function livePhase(): LivePhase {
   return livePhaseNow;
 }
 const isHiddenBrowser = (platform: Pick<LiveEventsPlatform, "isVisible">) =>
-  !globalThis.window?.ogb?.platform && !platform.isVisible();
+  !globalThis.window?.odb?.platform && !platform.isVisible();
 const holdReason = (platform: Pick<LiveEventsPlatform, "isOnline" | "isVisible">): LivePhase | null =>
   !platform.isOnline() ? "offline" : isHiddenBrowser(platform) ? "hidden" : cloudAsleep() ? "asleep" : null;
 
@@ -234,7 +234,7 @@ function browserPlatform(overrides: Partial<LiveEventsPlatform>): LiveEventsPlat
     isOnline: overrides.isOnline ?? (() => globalThis.navigator?.onLine !== false),
     now: overrides.now ?? Date.now,
     asleepElsewhere: overrides.asleepElsewhere ?? ((recent?: boolean) => {
-      const power = browserWindow?.ogb?.home?.power;
+      const power = browserWindow?.odb?.home?.power;
       return power ? power(recent === true).then((answer) => answer?.asleep === true, () => false) : null;
     }),
   };

@@ -12,7 +12,7 @@ function fixture() {
   const root = realpathSync.native(mkdtempSync(join(base, "vm-folders-")));
   roots.push(root);
   vi.stubEnv("DOCKER_HOST", process.platform === "win32" ? "npipe:////./pipe/test-docker" : "unix:///tmp/test-docker.sock");
-  vi.stubEnv("OMB_LOCAL_VM_PATH_MAP", undefined);
+  vi.stubEnv("ODB_LOCAL_VM_PATH_MAP", undefined);
   const target = { ...perBotLocalVmTarget("test"), workspaceDir: join(root, "data", "vm-homes", "bot") };
   const path = join(root, "Notes");
   const output = join(root, "Work in progress");

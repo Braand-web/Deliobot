@@ -8,14 +8,14 @@ import { KEYS_ANCHOR_FOR_FOCUS, requestKeyFocus } from "./keys/key-focus";
 import { useSettingsShell } from "./settings/settings-shell";
 import { SettingsGroup, SettingsRows, StatusDot } from "./SettingsPrimitives";
 
-export const CONNECTION_NAME: Record<MediaConnection, string> = { openai: "OpenAI", gemini: "Gemini", openrouter: "OpenRouter", xai: "Grok (xAI)", modelgo: "ModelGo" };
+export const CONNECTION_NAME: Record<MediaConnection | "fal", string> = { openai: "OpenAI", gemini: "Gemini", openrouter: "OpenRouter", xai: "Grok (xAI)", modelgo: "ModelGo", fal: "Delio Media" };
 /** The API keys row each connection's key is saved in, and the AI page anchor that shows it: the AI providers' rows are
  * listed only at "ai-keys"; a row further down is reached without the jump to that block's top. */
-const KEY_ROW: Record<MediaConnection, { row: KeyId; anchor: string }> = {
+const KEY_ROW: Partial<Record<MediaConnection | "fal", { row: KeyId; anchor: string }>> = {
   openai: { row: "openai", anchor: "ai-keys" }, gemini: { row: "geminiTts", anchor: KEYS_ANCHOR_FOR_FOCUS },
   openrouter: { row: "openrouter", anchor: "ai-keys" }, xai: { row: "xai", anchor: "ai-keys" }, modelgo: { row: "modelgo", anchor: "ai-keys" },
 };
-const KEY_URL: Record<MediaConnection, string> = {
+const KEY_URL: Partial<Record<MediaConnection | "fal", string>> = {
   openai: "https://platform.openai.com/api-keys", gemini: "https://aistudio.google.com/apikey", openrouter: "https://openrouter.ai/keys", xai: "https://console.x.ai", modelgo: MODELGO_URL,
 };
 
@@ -25,7 +25,7 @@ export type MediaTestVerdict = { ok: boolean; text: string };
  * `separateKey` is a key saved for this feature alone, which is used until it is removed. `scope` names what a Test
  * verdict was about, so the verdict goes away once that changes. */
 export function MediaConnectionCard({ connection, block, connected, separateKey, test, scope = "" }: {
-  connection: MediaConnection;
+  connection: MediaConnection | "fal";
   block: string;
   connected: boolean;
   separateKey?: { remove: () => Promise<void> };
@@ -38,7 +38,9 @@ export function MediaConnectionCard({ connection, block, connected, separateKey,
   const verdict = tested?.scope === scope ? tested : null;
   const provider = CONNECTION_NAME[connection];
   const usable = connected || Boolean(separateKey);
-  const openKey = () => { requestKeyFocus(KEY_ROW[connection].row); go("ai", KEY_ROW[connection].anchor); };
+  const keyRow = KEY_ROW[connection];
+  const keyUrl = KEY_URL[connection];
+  const openKey = () => { if (!keyRow) return; requestKeyFocus(keyRow.row); go("ai", keyRow.anchor); };
 
   const run = async (kind: "test" | "remove", work: () => Promise<MediaTestVerdict | void>) => {
     setBusy(kind);
@@ -64,7 +66,7 @@ export function MediaConnectionCard({ connection, block, connected, separateKey,
           {verdict && <span role={verdict.ok ? "status" : "alert"} className={verdict.ok ? undefined : "text-danger"}>{verdict.text}</span>}
           <p>
             {t("media.connection.help", { provider })}{" "}
-            {!usable && <a href={KEY_URL[connection]} target="_blank" rel="noreferrer" className="text-accent-text hover:underline focus-visible:underline">{t("imageGen.key.get")}</a>}
+            {!usable && keyUrl && <a href={keyUrl} target="_blank" rel="noreferrer" className="text-accent-text hover:underline focus-visible:underline">{t("imageGen.key.get")}</a>}
           </p>
           <div className="flex items-center justify-end gap-2" data-settings-form-foot="">
             {separateKey && <button type="button" onClick={() => void run("remove", separateKey.remove)} disabled={busy !== null} data-danger="" className="settings-quiet mr-auto -ms-1.5 cursor-pointer">{t("media.connection.removeSeparate")}</button>}

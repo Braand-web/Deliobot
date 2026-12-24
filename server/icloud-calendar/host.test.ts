@@ -47,7 +47,7 @@ describe("iCloud Calendar host", () => {
       expect(host.available()).toBe(true);
       const spec = host.integration(BOT, () => "token", "http://127.0.0.1:1");
       expect(spec?.args.at(-1)).toBe("icloudcalendar");
-      expect(spec?.env.OMB_MCP_TOKEN_ICLOUDCALENDAR).toBe("token");
+      expect(spec?.env.ODB_MCP_TOKEN_ICLOUDCALENDAR).toBe("token");
       expect(host.prompt(BOT)).toContain(LOGIN.appleId);
       expect(host.integration({ ...BOT, composio: false }, () => "token", "http://127.0.0.1:1")).toBeNull();
       expect(iCloudCalendarAllowedFor({ composio: false })).toBe(false);

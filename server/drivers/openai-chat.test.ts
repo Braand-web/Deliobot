@@ -1460,7 +1460,7 @@ describe("createOpenAIChatRuntime output-limit continuation", () => {
 
   it.each(["text", "reasoning"] as const)("stops %s continuations at the cap and commits partial text once", async (kind) => {
     const dataDir = mkdtempSync(join(tmpdir(), "omb-output-cap-"));
-    process.env.OMB_DATA_DIR = dataDir;
+    process.env.ODB_DATA_DIR = dataDir;
     let requests = 0;
     try {
       const events = await runTurn(() => {
@@ -1483,7 +1483,7 @@ describe("createOpenAIChatRuntime output-limit continuation", () => {
       if (kind === "text") expect(handoffText).toContain("part 9");
       expect(events.at(-1)).toMatchObject({ type: "turn.completed", ok: false });
     } finally {
-      delete process.env.OMB_DATA_DIR;
+      delete process.env.ODB_DATA_DIR;
       rmSync(dataDir, { recursive: true, force: true });
     }
   });

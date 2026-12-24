@@ -5,7 +5,6 @@ import type { LiveFishRelayCommand, LiveFishRelayEvent, LiveFishSessionToken, Li
 import type { LiveSocket } from "./live-call-controller.ts";
 import { liveInstructions, LiveSessionError, selectLiveHistory, type LiveBot, type LiveEndpoint, type LiveHistoryMessage } from "./live-call.ts";
 import type { LiveConfig } from "./live-config.ts";
-import { fishApiFor } from "./included-services.ts";
 
 const FISH_BASE = "https://api.fish.audio";
 const CREATE_TIMEOUT_MS = 20_000;
@@ -16,7 +15,7 @@ export const FISH_AGENT_ID = /^[\w-]{1,128}$/;
 export const FISH_DELEGATE_TOOL = "delegate";
 /** What a "fish" call reports as its voice: the voice is set on the Fish agent, not per call. */
 export const FISH_AGENT_VOICE = "agent";
-export const FISH_UPDATE_PREFIX = "[OpenDeliobot]";
+export const FISH_UPDATE_PREFIX = "[Deliobot]";
 const MAX_QUEUED_COMMANDS = 50;
 export const RELAY_POLL_MS = 15_000;
 
@@ -27,9 +26,9 @@ export function fishLiveBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 /** `model` is the agent id, "" while no usable one is saved. */
-export function fishLiveEndpoint(agentId: string | null | undefined, env: NodeJS.ProcessEnv = process.env, key = ""): LiveEndpoint {
+export function fishLiveEndpoint(agentId: string | null | undefined, env: NodeJS.ProcessEnv = process.env): LiveEndpoint {
   const id = agentId?.trim() ?? "";
-  return { provider: "fish", apiBase: `${fishApiFor(key) ?? fishLiveBaseUrl(env)}/v1/agent`, model: FISH_AGENT_ID.test(id) ? id : "" };
+  return { provider: "fish", apiBase: `${fishLiveBaseUrl(env)}/v1/agent`, model: FISH_AGENT_ID.test(id) ? id : "" };
 }
 
 /** Which Fish Audio account an agent was set up on, without keeping its key. */

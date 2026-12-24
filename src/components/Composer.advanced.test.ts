@@ -87,7 +87,7 @@ const sendButton = () => container.querySelector<HTMLButtonElement>('button[aria
 function pointBridge(start: { available: boolean; enabled: boolean }) {
   let now = { ...start, accessibility: true };
   const bridge = { state: vi.fn(async () => now), set: vi.fn(async (enabled: boolean) => (now = { ...now, enabled })) };
-  vi.stubGlobal("ogb", { pointAndAsk: bridge });
+  vi.stubGlobal("odb", { pointAndAsk: bridge });
   return bridge;
 }
 const settle = async () => { for (let i = 0; i < 3; i++) await new Promise((resolve) => setTimeout(resolve, 0)); };

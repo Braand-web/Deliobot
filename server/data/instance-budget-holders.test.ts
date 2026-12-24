@@ -76,7 +76,7 @@ function smallEngine(fake: ReturnType<typeof fakeBinding>, budgetWaitMs: number)
     binding: fake.binding,
     botFolder: (botId) => join(folder, "bots", botId),
     dataDir: join(folder, "data"),
-    env: { ...process.env, OMB_DUCKDB_MEMORY_LIMIT: undefined },
+    env: { ...process.env, ODB_DUCKDB_MEMORY_LIMIT: undefined },
     memoryBytes: 1024 ** 3,
     budgetWaitMs,
   });

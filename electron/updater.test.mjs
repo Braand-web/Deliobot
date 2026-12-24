@@ -159,7 +159,7 @@ const settle = async () => {
 };
 
 const releasedResources = process.resourcesPath;
-const releaseResources = (folder) => writeFileSync(join(folder, "app-update.yml"), "provider: github\n");
+const _releaseResources = (folder) => writeFileSync(join(folder, "app-update.yml"), "provider: github\n");
 
 beforeEach(() => {
   fixture.home = mkdtempSync(join(tmpdir(), "odb-updater-home-"));

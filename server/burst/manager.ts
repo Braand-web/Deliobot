@@ -21,7 +21,7 @@ const MERGE_BUDGET = 150_000;
 export const BURST_PART_MAX_RESTARTS = 2;
 /** ODB_BURST_PART_MAX_RESTARTS, a whole number from 0; anything else leaves the default. */
 export const burstPartMaxRestarts = (env: NodeJS.ProcessEnv = process.env): number => envWhole(env.ODB_BURST_PART_MAX_RESTARTS, BURST_PART_MAX_RESTARTS, 0);
-export const cutOffTooOften = (restarts: number): string => `Not started again: OpenDeliobot restarted while this part ran ${restarts + 1} times.`;
+export const cutOffTooOften = (restarts: number): string => `Not started again: Deliobot restarted while this part ran ${restarts + 1} times.`;
 export const ITEM_MAX = 2_000;
 export const INSTRUCTIONS_MAX = 12_000;
 

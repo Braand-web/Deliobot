@@ -23,7 +23,7 @@ vi.mock("./ApprovalModeSelector", () => ({ ApprovalModeSelector: () => null }));
 vi.mock("@/lib/user-bubble-preference", () => ({ useColorUserBubbles: () => fixture.colorMine }));
 
 const { ChatView } = await import("./ChatView");
-const { MAUS_COLORS } = await import("@/lib/mascot");
+const { DELIO_COLORS } = await import("@/lib/mascot");
 
 const bot: Bot = {
   id: "bot", threadId: "selected", name: "Sample", title: "", description: "", color: "yellow",
@@ -54,7 +54,7 @@ describe("bot-colored user bubbles", () => {
     const html = renderToStaticMarkup(createElement(ChatView, { bot }));
     const mine = html.match(/<div[^>]*data-look="user-bubble"[^>]*>/)?.[0] ?? "";
     expect(mine).toContain("user-bubble-colored");
-    expect(mine).toContain(`style="--bubble-hue:${MAUS_COLORS.yellow}"`);
+    expect(mine).toContain(`style="--bubble-hue:${DELIO_COLORS.yellow}"`);
     expect(html.match(/--bubble-hue/g)).toHaveLength(1);
     expect(html).toContain("hello from me");
   });

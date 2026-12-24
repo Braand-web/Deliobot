@@ -372,11 +372,11 @@ describe("containerRuntimeStatus probe of a hung runtime", () => {
 });
 
 describe("engineHostPath (Podman installer --local-vm)", () => {
-  const map = "/data:/home/maus/.local/share/opendeliobot/data";
+  const map = "/data:/home/delio/.local/share/opendeliobot/data";
 
   it("names a folder under the mapped data folder by its host path", () => {
-    expect(engineHostPath("/data/.opendeliobot/vm-homes/abc", map)).toBe("/home/maus/.local/share/opendeliobot/data/.opendeliobot/vm-homes/abc");
-    expect(engineHostPath("/data", `${map}/`)).toBe("/home/maus/.local/share/opendeliobot/data");
+    expect(engineHostPath("/data/.opendeliobot/vm-homes/abc", map)).toBe("/home/delio/.local/share/opendeliobot/data/.opendeliobot/vm-homes/abc");
+    expect(engineHostPath("/data", `${map}/`)).toBe("/home/delio/.local/share/opendeliobot/data");
   });
 
   it("leaves every other path, and every install without a map, as it is", () => {
@@ -393,7 +393,7 @@ describe("engineHostPath (Podman installer --local-vm)", () => {
     try {
       const target = { ...SHARED_LOCAL_VM_TARGET, workspaceDir: "/data/.opendeliobot/vm-home" };
       const args = containerRunArgs("podman", "secret", target);
-      expect(args).toContain("type=bind,source=/home/maus/.local/share/opendeliobot/data/.opendeliobot/vm-home,target=/home/cua/workspace,relabel=private");
+      expect(args).toContain("type=bind,source=/home/delio/.local/share/opendeliobot/data/.opendeliobot/vm-home,target=/home/cua/workspace,relabel=private");
     } finally {
       vi.unstubAllEnvs();
     }

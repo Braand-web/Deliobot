@@ -31,7 +31,7 @@ it("pins a real request, delivers its completion to code, and deduplicates later
       try {
         const dump = JSON.parse(readFileSync(fixture.fixtureDumpPath, "utf8"));
         if (!JSON.stringify(dump.prompt).includes("Set up deterministic fixture automation")) return false;
-        token = dump.mcpConfig.mcpServers.agents.env.OMB_COMMS_TOKEN;
+        token = dump.mcpConfig.mcpServers.agents.env.ODB_COMMS_TOKEN;
         return Boolean(token);
       } catch { return false; }
     }, { timeout: 15_000 }).toBe(true);

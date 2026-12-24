@@ -768,7 +768,7 @@ describe("post_to_room", () => {
     expect((await post(one.id, one.threadId, room.id, "third")).status).toBe(429);
 
     const created = await api("POST", "/api/routines", {
-      name: "Room check", prompt: "Morning check", target: "room-message", groupId: room.id, botId: one.id, runOn: "maus",
+      name: "Room check", prompt: "Morning check", target: "room-message", groupId: room.id, botId: one.id, runOn: "delio",
       schedule: { type: "once", at: Date.now() + 86_400_000 },
     });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
