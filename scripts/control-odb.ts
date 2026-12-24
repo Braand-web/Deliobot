@@ -191,6 +191,10 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
   for (const key of ["ODB_TAILNET_NAME", "ODB_TAILNET_ADDRESSES", "ODB_TEST_TAILNET_STAND_IN"]) if (parentEnv[key]) childEnv[key] = parentEnv[key];
   // The limits of a turn nobody is watching (server/host/unattended-turns.ts), brought within a test's reach.
   for (const key of ["ODB_UNATTENDED_TURN_MAX_MS", "ODB_UNATTENDED_TURN_MAX_REQUESTS", "ODB_UNATTENDED_TURN_MAX_DENIALS", "ODB_LOOP_GUARD_UNATTENDED_STOP_AT"]) if (parentEnv[key]) childEnv[key] = parentEnv[key];
+  if (parentEnv.ODB_GOAL_WAIT_MAX_MS) childEnv.ODB_GOAL_WAIT_MAX_MS = parentEnv.ODB_GOAL_WAIT_MAX_MS;
+  // Hindsight at a stand-in on this machine (server/hindsight/hindsight.ts accepts only https or loopback http).
+  if (parentEnv.ODB_HINDSIGHT_LOCAL_URL) childEnv.ODB_HINDSIGHT_LOCAL_URL = parentEnv.ODB_HINDSIGHT_LOCAL_URL;
+  if (parentEnv.ODB_HINDSIGHT_API_URL) childEnv.ODB_HINDSIGHT_API_URL = parentEnv.ODB_HINDSIGHT_API_URL;
   // Warm summaries' minutes as seconds (server/warm-summary.ts), and the switch that turns them off.
   for (const key of ["ODB_WARM_SUMMARY_TIME_SCALE", "ODB_WARM_SUMMARY"]) if (parentEnv[key]) childEnv[key] = parentEnv[key];
   // A headless server's usage caps (server/usage-caps.ts).

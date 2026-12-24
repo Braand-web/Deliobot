@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { jevEndpoint } from "./decider/jev.ts";
-import { applyIncludedXMessage, boatCredential, deciderCredential, hostingCredential, useDelioServices, fishKeyOf, fishApiFor, researchCredential, trialCreditCredential, voiceCredential, xCredential, xResearchStatus } from "./included-services.ts";
+import { applyIncludedXMessage, applyMeetingAccess, boatCredential, deciderCredential, desktopMeetingCredential, hostingCredential, useDelioServices, fishKeyOf, fishApiFor, researchCredential, trialCreditCredential, voiceCredential, xCredential, xResearchStatus } from "./included-services.ts";
 
 const RELAY_BOAT = "https://cloud.example.test/api/cloud/services/boat/api/box/v1";
 const RELAY_VOICE = "https://cloud.example.test/api/cloud/services/voice/v1";
@@ -188,6 +188,24 @@ describe("X research credential", () => {
   it("lets a loopback relay through for development and tests only over http", () => {
     applyIncludedXMessage({ type: "opendeliobot:included-x", access: { url: "http://127.0.0.1:4300/api/cloud/services/x", token: desktopToken } });
     expect(xCredential({})?.api).toBe("http://127.0.0.1:4300/api/cloud/services/x");
+  });
+});
+
+describe("meeting routing credential", () => {
+  const RELAY = "https://cloud.example.test/api/cloud/services/decider";
+  const token = `odb_md_${"a".repeat(43)}`;
+  const take = (access: unknown) => applyMeetingAccess({ type: "opendeliobot:included-meeting", access });
+  afterEach(() => { take(null); });
+
+  it("takes only a meeting token from the main process, keeps it on a malformed message and drops it when told", () => {
+    expect(applyMeetingAccess({ type: "opendeliobot:included-x", access: { url: RELAY, token } })).toBe(false);
+    expect(take({ url: RELAY, token })).toBe(true);
+    for (const access of [{ url: RELAY, token: `odb_xd_${"a".repeat(43)}` }, { url: "http://cloud.example.test/api/cloud/services/decider", token }, "nope"]) {
+      expect(() => take(access), JSON.stringify(access)).toThrow();
+    }
+    expect(desktopMeetingCredential()?.token).toBe(token);
+    expect(take(null)).toBe(true);
+    expect(desktopMeetingCredential()).toBeNull();
   });
 });
 

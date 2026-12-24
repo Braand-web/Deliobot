@@ -30,7 +30,8 @@ const __ANALYTICS_KEY__: string;
    * from being lent there. `screen`: why its apps and screen don't work yet while it is on (screen-status.mjs). */
   type DesktopLendView =
     | { name: string; lendable: true; on: boolean; connected: boolean; paused: boolean; screen?: "starting" | "permissions" | "blocked" | "off" | "not-running" | "unsupported" }
-    | { name: string; lendable: false; why: "team" | "cloud" | "not-owner" | "shared" | "old" | "off" | "unreachable" | "settings" };
+    /** `paused`: only when this computer is lent there by the Cloud rules. `home`: the server the person's bots moved to. */
+    | { name: string; lendable: false; why: "team" | "cloud" | "not-owner" | "shared" | "old" | "off" | "unreachable" | "settings"; paused?: boolean; home?: boolean };
 
   type DesktopCapabilities = {
     host: {
@@ -332,6 +333,9 @@ const __ANALYTICS_KEY__: string;
         set(id: string | null, on: boolean): Promise<DesktopLendView>;
         /** macOS: asks for Accessibility and Screen Recording, the one step the system itself requires. */
         allowScreen(id: string | null): Promise<DesktopLendView>;
+        /** For a place the Cloud rules lend to: every Cloud and server stops, and Resume (a server's page asks first). */
+        pause?(id: string | null): Promise<DesktopLendView>;
+        resume?(id: string | null): Promise<DesktopLendView>;
         /** Opens This computer's Settings with that server's folders and terminal, once it is lent; false when it isn't. */
         choose?(id: string | null): Promise<boolean>;
         /** The add form's switch (this app's own page only): lend to the server about to be paired at `address` if it
