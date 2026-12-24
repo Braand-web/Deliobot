@@ -246,9 +246,12 @@ describe("a pull request's own Linux tests", () => {
     const config = readFileSync(join(ROOT, "vite.config.ts"), "utf8");
     const globs = [...config.slice(config.indexOf("const include = ["), config.indexOf("];", config.indexOf("const include = ["))).matchAll(/"([^"]+)"/g)].map((match) => match[1]);
     expect(globs).toEqual(["evals/**/*.test.ts", "server/**/*.test.ts", "electron/**/*.test.mjs", "src/**/*.test.ts", "shared/**/*.test.ts",
-      "packages/**/*.test.ts", "companion/**/*.test.ts", "enterprise/**/*.test.ts", "connector/**/*.test.ts", "scripts/**/*.test.mjs", "scripts/**/*.test.ts"]);
+      "packages/**/*.test.ts", "companion/**/*.test.ts", "enterprise/**/*.test.ts", "apps/admin/**/*.test.ts", "cloudflare/sites/**/*.test.ts",
+      "cloudflare/site/**/*.test.mjs", "cloudflare/portal/src/**/*.test.ts", "connector/**/*.test.ts", "scripts/**/*.test.mjs", "scripts/**/*.test.ts"]);
     for (const glob of globs) {
-      const [folder, , name] = glob.split("/");
+      const segments = glob.split("/");
+      const [folder] = segments;
+      const name = segments[segments.length - 1];
       expect(VITEST_INCLUDE.test(`${folder}/deep/x${name.slice(1)}`), glob).toBe(true);
     }
     expect(VITEST_INCLUDE.test("src/App.test.tsx")).toBe(false);

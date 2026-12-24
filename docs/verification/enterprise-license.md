@@ -28,17 +28,16 @@
 ## Driving it
 
 ```sh
-pnpm exec vitest run server/enterprise.test.ts enterprise/server/register.test.ts
-pnpm exec vitest run enterprise/server/license.test.ts server/license-refresh.test.ts server/license-source.test.ts server/routes/license.test.ts
+pnpm exec vitest run server/enterprise.test.ts enterprise/server/tenants.test.ts
+pnpm exec vitest run server/license-refresh.test.ts server/license-source.test.ts server/routes/license.test.ts
 pnpm exec vitest run --no-file-parallelism server/license-expiry-api.test.ts server/hosted-access.test.ts
 pnpm test:packaged-server
 ```
 
 `server/enterprise.test.ts` builds each layout in a temporary directory and
 checks which copy wins, the warning window, the grace period and the moment it
-ends. `enterprise/server/register.test.ts` issues keys with a throwaway signing
-pair and checks the layer accepts a key that lapsed less than 14 days ago and
-refuses it after. `server/license-expiry-api.test.ts` boots the `control-odb`
+ends. `enterprise/server/tenants.test.ts` drives the real enterprise layer
+against stand-in licences and checks the tenant limits it allows and refuses. `server/license-expiry-api.test.ts` boots the `control-odb`
 fixture with a stand-in layer whose key expires in 12 days, expired 2 days
 ago, or expires in 90 days, and reads `/api/edition`, the server log, and
 `/api/config` as an admin and as a chat-only device.

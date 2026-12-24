@@ -27,6 +27,14 @@ on:
 permissions:
   contents: read
 
+# A pull request supersedes its own previous image run; a burst of merges to
+# main builds and publishes the newest commit instead of each in turn; the
+# running one always finishes, since cancelling it could stop a publish
+# halfway. Each tag and each manual run has a group of its own.
+concurrency:
+  group: docker-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && github.ref || format('{0}-{1}', github.event_name, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build-and-smoke:
     name: build image + boot smoke
@@ -98,6 +106,9 @@ jobs:
           docker tag opendeliobot:ci ghcr.io/braand-web/deliobot:latest
           printf 'DOMAIN=localhost\nENGINES=\n' > deploy/.env
           docker compose -f deploy/docker-compose.yml up -d --no-build
+          # The compose file publishes 80/443 on the host directly, so the
+          # smoke helpers are plain curl over the self-signed certificate.
+          smoke_curl() { curl "$@"; }
           for i in $(seq 1 45); do
             smoke_curl -fsk -o /dev/null --max-time 2 https://localhost/.well-known/opendeliobot/environment && break
             sleep 2

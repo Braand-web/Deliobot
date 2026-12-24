@@ -28,6 +28,9 @@ const EVERY_CHECK = [...DESKTOP_CHECKS, "windows-cua", "cloudflared-linux-arm64"
 export const AREA_CHECKS = {
   docs: ["docs-tests"],
   locales: ["build", "locale-tests"],
+  // The announcements file and its pictures: static validates them (scripts/check-announcements.mjs), and nothing else
+  // loads them, so no test job runs for a change that only touches them.
+  announcements: [],
   // A renderer change runs the renderer's tests (the "web-tests" subset) on two shards, not the whole Linux suite.
   web: ["build", "web-tests", "ui-smoke"],
   // English and the language loader every test's setup runs: the server's lines and its tests read them too.
@@ -319,6 +322,7 @@ export const DOCS = /^(?:[^/]+\.md|docs\/.+\.md|\.github\/FUNDING\.yml)$/;
 const AREAS = [
   [DOCS, "docs"],
   [/^(?:apps\/)?docs\//, "docs"],
+  [/^announcements\//, "announcements"],
   [/^scripts\/.+\.test\.[cm]?[jt]sx?$/, "script-tests"],
   [/^scripts\/ci-(?:scope|import-graph|linux-lanes)\.mjs$/, "ci-selection"],
   [/^\.github\/(?:workflows\/(?!ci\.yml$)[^/]+\.ya?ml|ISSUE_TEMPLATE\/[^/]+|CODEOWNERS|pull_request_template\.md|release\.yml)$/, "github"],
@@ -384,7 +388,7 @@ export const JOB_TESTS = {
     "scripts/testing/computer-panel-focus-ui.e2e.test.ts", "scripts/testing/mobile-code-blocks-ui.e2e.test.ts",
     "scripts/testing/inline-page-height-ui.e2e.test.ts", "scripts/testing/room-pages-ui.e2e.test.ts", "scripts/testing/room-feed-ui.e2e.test.ts",
   ],
-  "browser-identity": ["scripts/testing/browser-identity.e2e.test.ts", "scripts/testing/browser-passkey.e2e.test.ts"],
+  "browser-identity": ["scripts/testing/browser-identity.e2e.test.ts", "scripts/testing/browser-passkey.e2e.test.ts", "scripts/testing/browser-menus.e2e.test.ts"],
   "browser-driver": [
     "server/browser/cdp/s4-", "server/browser/checklist.e2e", "server/browser/passkey-wall.e2e", "server/browser/viewers/viewers.e2e",
     "server/browser/viewers/stream-v2.e2e", "server/browser/desktop/desktop.e2e",
@@ -666,7 +670,7 @@ export function prDeferredE2e(files, graph, deferred = PR_DEFERRED_E2E) {
 }
 
 /** The test files vite.config.ts's include names (ci-scope.test.ts holds them equal). */
-export const VITEST_INCLUDE = /^(?:(?:evals|server|src|shared|packages|companion|enterprise|connector)\/.+\.test\.ts|electron\/.+\.test\.mjs|scripts\/.+\.test\.(?:mjs|ts))$/;
+export const VITEST_INCLUDE = /^(?:(?:evals|server|src|shared|packages|companion|enterprise|connector|apps|cloudflare)\/.+\.test\.ts|electron\/.+\.test\.mjs|(?:apps|cloudflare)\/.+\.test\.mjs|scripts\/.+\.test\.(?:mjs|ts))$/;
 
 /** The tests a pull request that runs only the tests its change reaches (prAffectedTests) runs whatever it changes: fast
  * e2e files over a turn, a thread, a failed turn, Cloud send and a Team, and the slow files that caught a real break on

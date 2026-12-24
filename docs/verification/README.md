@@ -90,7 +90,6 @@ Use only mapped, tested commands:
 - [Engines and Doctor](engines.md)
 - [Pi shell timeout bounds and recovery after tool errors](pi-shell-timeouts.md)
 - [Cline engine and native loopback qualification](cline.md)
-- [Grok steering a running turn](grok-steering.md)
 - [Claude coordination and turn-scoped tools](claude-tool-lifecycle.md)
 - [Codex bot instructions](codex-instructions.md)
 - [Codex browser routing and native search](codex-browser-routing.md)
@@ -391,3 +390,17 @@ state. A green unit test alone does not prove a user workflow.
 Interrupt the `launch` process with Ctrl-C. It stops the exact child it owns and
 removes only its temporary data directory. The server log remains at the
 printed path. Never kill processes by name and never delete a broad temp root.
+
+## More recipes
+
+- [Automation queues](automation-queues.md)
+- [Chat performance](chat-performance.md)
+- [Claude subagents](claude-subagents.md)
+- [Cloud idle memory](cloud-idle-memory.md)
+- [Deterministic automations](deterministic-automations.md)
+- [Point and tell](point-and-tell.md)
+- [Room meetings](room-meetings.md)
+- [Room message routines](room-message-routines.md)
+- [Self-help](self-help.md)
+- [SSH install](ssh-install.md)
+- [Telegram](telegram.md)

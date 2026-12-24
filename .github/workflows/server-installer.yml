@@ -18,6 +18,9 @@ on:
       - scripts/server-installer.test.ts
       - .github/workflows/server-installer.yml
   workflow_dispatch:
+  # Both Ubuntu versions every night on main; a pull request installs on 24.04 only.
+  schedule:
+    - cron: "47 21 * * *"
 
 permissions:
   contents: read
@@ -29,8 +32,12 @@ concurrency:
 jobs:
   e2e:
     name: check, install, run again and uninstall on Ubuntu 24.04
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-24.04"]') || fromJSON('["ubuntu-24.04", "ubuntu-22.04"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
