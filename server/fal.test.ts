@@ -10,7 +10,7 @@ import { generateMediaForTurn, type MediaTurn } from "./routes/media-tools.ts";
 import { removeTempDir } from "./testing/cleanup.ts";
 
 const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex");
-const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypmp42")]);
+const MP3 = Buffer.from("49443304000000000000", "hex");
 
 const schemaDoc = (model: string, properties: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
   models: [{ endpoint_id: model, openapi: {
@@ -118,21 +118,21 @@ describe("fal.ai images and videos", () => {
     return Object.assign(state, { key: "t1", parked: () => state.attached, attach: async () => { state.attached += 1; return true; } });
   }
 
-  it("makes a video only for a person's own turn, once turned on, within the per-turn limit, and reports what it made", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "odb-video-")); dirs.push(dir);
-    const fal = fakeFal({ model: "fal-ai/veo3", properties: { prompt: {}, duration: { enum: ["4s", "8s"] } }, result: { video: { url: "https://v3.fal.media/v.mp4" } }, media: { type: "video/mp4", body: MP4 } });
+  it("makes audio for a person's turn until disabled or the per-turn limit is reached", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "odb-audio-")); dirs.push(dir);
+    const fal = fakeFal({ model: "elevenlabs/music/v2.5", properties: { prompt: {} }, result: { audio: { url: "https://v3.fal.media/a.mp3" } }, media: { type: "audio/mpeg", body: MP3 } });
     const made: unknown[] = [];
-    const base = { cfg: { fal: { key: "k" }, videoGen: { enabled: true, model: "fal-ai/veo3", maxSeconds: 8 } }, personTurn: true, daily: createImageDailyCap(dir, { cap: 5, file: "v.json" }),
-      fetchImpl: fal.fetchImpl, inFlight: new Map<string, number>(), made: (video: unknown) => made.push(video) };
+    const base = { cfg: { fal: { key: "k" }, musicGen: { model: "elevenlabs/music/v2.5" } }, personTurn: true, daily: createImageDailyCap(dir, { cap: 5, file: "a.json" }),
+      fetchImpl: fal.fetchImpl, inFlight: new Map<string, number>(), made: (audio: unknown) => made.push(audio) };
     const own = turn();
-    expect((await generateMediaForTurn("video", { prompt: "x" }, { ...base, personTurn: false, turn: own })).status).toBe(403);
-    expect((await generateMediaForTurn("video", { prompt: "x" }, { ...base, cfg: { ...base.cfg, videoGen: { enabled: false } }, turn: own })).status).toBe(409);
-    const ok = await generateMediaForTurn("video", { prompt: "waves", seconds: 9 }, { ...base, turn: own });
+    expect((await generateMediaForTurn("music", { prompt: "x" }, { ...base, personTurn: false, turn: own })).status).toBe(403);
+    expect((await generateMediaForTurn("music", { prompt: "x" }, { ...base, cfg: { ...base.cfg, musicGen: { enabled: false } }, turn: own })).status).toBe(409);
+    const ok = await generateMediaForTurn("music", { prompt: "waves", seconds: 9 }, { ...base, turn: own });
     expect(ok).toMatchObject({ status: 201 });
     expect(own.attached).toBe(1);
-    expect(fal.calls.find((call) => call.method === "POST")?.body, "longer than allowed is held to the limit, then to the model's nearest length").toEqual({ prompt: "waves", duration: "8s" });
-    expect(made).toEqual([expect.objectContaining({ model: "fal-ai/veo3", seconds: 8, mime: "video/mp4" })]);
-    for (let more = 1; more < 4; more += 1) expect((await generateMediaForTurn("video", { prompt: "again" }, { ...base, turn: own })).status).toBe(201);
-    expect((await generateMediaForTurn("video", { prompt: "again" }, { ...base, turn: own })).status, "four videos per reply by default").toBe(429);
+    expect(fal.calls.find((call) => call.method === "POST")?.body).toEqual({ prompt: "waves" });
+    expect(made).toEqual([expect.objectContaining({ model: "elevenlabs/music/v2.5", seconds: 9, mime: "audio/mpeg" })]);
+    for (let more = 1; more < 4; more += 1) expect((await generateMediaForTurn("music", { prompt: "again" }, { ...base, turn: own })).status).toBe(201);
+    expect((await generateMediaForTurn("music", { prompt: "again" }, { ...base, turn: own })).status, "four audio clips per reply by default").toBe(429);
   });
 });

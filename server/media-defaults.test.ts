@@ -10,9 +10,9 @@ import { videoGenerationReady } from "./video-generation.ts";
 
 describe("media is on once a media key is present", () => {
   it("makes videos and audio with only a key, until turned off", () => {
-    expect(videoGenerationReady({ fal: { key: "k" } })).toBe(true);
+    expect(videoGenerationReady({ openrouter: { key: "k" } })).toBe(true);
     expect(musicGenerationReady({ fal: { key: "k" } })).toBe(true);
-    expect(videoGenerationReady({ fal: { key: "k" }, videoGen: { enabled: false } })).toBe(false);
+    expect(videoGenerationReady({ openrouter: { key: "k" }, videoGen: { enabled: false } })).toBe(false);
     expect(musicGenerationReady({ fal: { key: "k" }, musicGen: { enabled: false } })).toBe(false);
     expect(videoGenerationReady({ videoGen: { enabled: true } })).toBe(false);
   });

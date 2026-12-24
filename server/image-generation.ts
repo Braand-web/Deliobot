@@ -8,6 +8,7 @@ import { mediaKey, type ConnectionCredentials, type KeySource } from "./media-co
 import { MODELGO_API, MODELGO_HOST, modelgoCatalog, modelgoImageApi, modelgoNotOffered, modelgoRefusal } from "./modelgo-media.ts";
 import { createFalSchemaCache, falDownload, falError, falInput, falRun, FAL_QUEUE_URL } from "./fal.ts";
 import { BASE_ASPECTS, capabilitiesProblem, openrouterImageCapabilities } from "./image-model-capabilities.ts";
+import { autoImageModel } from "./media-auto.ts";
 
 export const IMAGE_GENERATION_TIMEOUT_MS = 120_000;
 const MAX_UPSTREAM_RESPONSE_BYTES = 15 * 1024 * 1024;
@@ -346,7 +347,7 @@ export function imageProviderKey(cfg: ImageCredentials, provider: ImageProvider)
 }
 
 /** The base when the person never chose one: the first of these with a key. */
-const IMAGE_AUTO_ORDER: readonly ImageProvider[] = ["openai", "gemini", "openrouter", "xai", "modelgo"];
+const IMAGE_AUTO_ORDER: readonly ImageProvider[] = ["openai", "gemini", "openrouter", "xai", "modelgo", "fal"];
 
 const UNREACHED_CODES = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH"]);
 /** Answers that refuse before any work: no access, no credit, or rate limited. */
@@ -471,7 +472,7 @@ const IMAGE_DOWNLOAD_MAX_BYTES = 10 * 1024 * 1024;
 /** fal.ai runs its request through a queue and answers with a URL on its media hosts, never inline data, so it has its own
  * path; `falDownload` holds that URL to fal's own hosts. "auto" is the strongest general model in Settings' list. */
 async function generateFalImage(key: string, model: string, request: ImageRequest, fetchImpl: typeof fetch, timeoutMs: number, cancel?: AbortSignal): Promise<GeneratedImage> {
-  const id = model && model !== "auto" ? model : "fal-ai/nano-banana-pro";
+  const id = model && model !== "auto" ? model : autoImageModel(request.prompt);
   const fields = await falSchemas(id, { key, fetchImpl });
   const result = await falRun(id, falInput(fields, { prompt: request.prompt, aspect: request.aspect ?? "1:1" }), { key, fetchImpl, timeoutMs, signal: cancel });
   const images = Array.isArray(result.images) ? result.images : [];
@@ -630,11 +631,14 @@ export async function generateImage(
   options: { slot?: "primary" | "fallback"; fetchImpl?: typeof fetch; timeoutMs?: number; signal?: AbortSignal } = {},
 ): Promise<GeneratedSlotImage> {
   const { primary, fallback } = imageSlots(cfg);
-  const attempt = async (slot: ImageSlot, usedFallback: boolean): Promise<GeneratedSlotImage> => ({
-    ...await generateImageWith(cfg, slot, request, options.fetchImpl, options.timeoutMs, options.signal),
-    ...slot,
-    usedFallback,
-  });
+  const attempt = async (slot: ImageSlot, usedFallback: boolean): Promise<GeneratedSlotImage> => {
+    const selected = slot.provider === "fal" && slot.model === "auto" ? { ...slot, model: autoImageModel(request.prompt) } : slot;
+    return {
+      ...await generateImageWith(cfg, selected, request, options.fetchImpl, options.timeoutMs, options.signal),
+      ...selected,
+      usedFallback,
+    };
+  };
   if (options.slot === "fallback") {
     if (!fallback) fail("No backup image provider is set", 409);
     return attempt(fallback, true);
