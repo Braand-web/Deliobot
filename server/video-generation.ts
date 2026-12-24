@@ -746,7 +746,7 @@ export function videoModelFor(catalog: readonly VideoModel[], entry: VideoProvid
 export const videoChosenInSettings = (cfg: VideoCredentials): boolean => Boolean(cfg.videoGen?.provider || cfg.videoGen?.model?.trim());
 
 export function videoGenerationReady(cfg: VideoCredentials): boolean {
-  return Boolean(videoKey(cfg, videoProvider(cfg)));
+  return cfg.videoGen?.enabled !== false && Boolean(videoKey(cfg, videoProvider(cfg)));
 }
 
 export interface VideoClock {

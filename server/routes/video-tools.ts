@@ -111,6 +111,7 @@ async function clipChoices(ask: { prompt: string; model?: string }, plan: VideoA
 }
 
 export async function generateVideoForTurn(raw: unknown, deps: VideoToolDeps): Promise<Outcome> {
+  if (deps.cfg.videoGen?.enabled === false) return refuse(409, VIDEO_MESSAGES.notSetUp);
   const parsed = requestSchema.safeParse(raw);
   if (!parsed.success) {
     return refuse(400, `generate_video takes a prompt (1 to ${VIDEO_PROMPT_MAX_CHARS} characters) and, optionally, seconds (1 to 30), aspect (9:16, 16:9 or 1:1), resolution (480p, 720p or 1080p), audio, first_frame, last_frame, up to ${VIDEO_REFERENCES_MAX} references, save_as, model and quote.`);
