@@ -77,13 +77,15 @@ export interface WebhookManagerOptions {
     resultsThreadId?: string;
     /** The person's own Run now test, not an outside delivery. */
     byPerson?: boolean;
+    /** The run follows instructions the person set up on the webhook, not a task the request carried. */
+    ownInstructions?: boolean;
   }) => { id: string };
   cancelQueued?: (webhookId: string, message: string) => void;
   pendingRuns?: (webhookId: string) => number;
   /** delivery:"post" sink: lands in the trigger's own stable thread, never a caller-supplied one. */
   post?: (botId: string, threadId: string, text: string) => void;
   /** Absent, every post delivery fails with 503 rather than falling back to an ambient thread
-   *  (https://github.com/milind-soni/Deliobot/issues/2071). */
+   *  (https://github.com/Braand-web/Deliobot/issues/2071). */
   resolvePostThread?: (trigger: WebhookTrigger, forceNew: boolean) => string | undefined;
   /** delivery:"post" with a groupId: the room sink. Absent, a room delivery fails with 503
    *  rather than downgrading to a thread post. */
@@ -886,6 +888,7 @@ export class WebhookManager {
       sameConversation: trigger.sameConversation,
       ...(preferred ? { resultsThreadId: preferred } : {}),
       ...(byPerson ? { byPerson: true } : {}),
+      ...(trigger.prompt.trim() ? { ownInstructions: true } : {}),
     });
     this.deliveries.push({ key: `${trigger.endpointId}:${deliveryId}`, runId: run.id, at: now });
     if (this.deliveries.length > MAX_DELIVERIES) {

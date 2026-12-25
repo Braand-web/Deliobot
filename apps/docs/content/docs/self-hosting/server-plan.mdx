@@ -19,7 +19,7 @@ The Server plan (Business self-hosted) is Delio on a server you run, connected t
 
   The plan also connects your server to Delio for updates, backups and health.
 
-A team can run everything else without a licence. The open-source core is Apache 2.0; the business features live in `enterprise/` under the Deliobot Enterprise License, which allows free use in development and testing. [LICENSING.md](https://github.com/milind-soni/Deliobot/blob/main/LICENSING.md) has the details.
+A team can run everything else without a licence. The open-source core is Apache 2.0; the business features live in `enterprise/` under the Deliobot Enterprise License, which allows free use in development and testing. [LICENSING.md](https://github.com/Braand-web/Deliobot/blob/main/LICENSING.md) has the details.
 
 ## What it costs
 
@@ -55,14 +55,14 @@ The installer checks each of these before it changes anything, and stops on the 
 | Memory | 4 GB | 8 GB |
 | Free disk | 20 GB | 80 GB |
 | Network | Ports 80 and 443 open and free; outbound HTTPS to the image registries, Let's Encrypt and GitHub, and to `cloud.opendeliobot.com` when you connect the server. The installer also asks `cloudflare.com` for the server's public address, but carries on without it | |
-| A domain | A name, such as `maus.example.com`, whose A record points at the server | |
+| A domain | A name, such as `delio.example.com`, whose A record points at the server | |
 | The bots' sandbox | User namespaces switched on, AppArmor and its tools installed, and Docker confining containers with AppArmor and seccomp. The installer says how to fix each one; `--no-sandbox` installs without the sandbox, for a server you alone sign in to | |
 | Delio | 0.1.193 or newer, to take a licence from Delio. The installer installs the newest release | |
 
 To only check a server, without changing anything:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/milind-soni/Deliobot/main/deploy/install.sh | sudo sh -s -- --check --domain maus.example.com
+curl -fsSL https://raw.githubusercontent.com/Braand-web/Deliobot/main/deploy/install.sh | sudo sh -s -- --check --domain delio.example.com
 ```
 
 ## Buy it
@@ -82,7 +82,7 @@ When you are signed in to your Delio account, the plan is bought for that accoun
    - **A new server:** type the domain that points at the server, and copy the install command. It installs Delio under `/opt/opendeliobot` with HTTPS on your domain, then connects it to Delio. It has this shape:
 
      ```bash
-     curl -fsSL https://raw.githubusercontent.com/milind-soni/Deliobot/main/deploy/install.sh | sudo sh -s -- --domain maus.example.com <code>
+     curl -fsSL https://raw.githubusercontent.com/Braand-web/Deliobot/main/deploy/install.sh | sudo sh -s -- --domain delio.example.com <code>
      ```
 
    - **Delio already installed there** with the [server installer](/docs/self-hosting/deploy-vps#quick-start-one-command-on-your-own-domain): copy the connect command. It connects the server as it is; nothing is reinstalled and no data moves.
@@ -115,7 +115,7 @@ Use the path where you put the file in place of `~/license.key`. The server take
 You can also give a licence while installing; it is kept in the install's `.env` as `ODB_LICENSE_KEY`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/milind-soni/Deliobot/main/deploy/install.sh | sudo ODB_LICENSE_KEY="$(cat license.key)" sh -s -- --domain maus.example.com
+curl -fsSL https://raw.githubusercontent.com/Braand-web/Deliobot/main/deploy/install.sh | sudo ODB_LICENSE_KEY="$(cat license.key)" sh -s -- --domain delio.example.com
 ```
 
 ## Updates

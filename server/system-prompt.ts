@@ -436,7 +436,7 @@ export const BOT_API_OWNER_PROMPT =
 export const TEAM_MEMORY_PROMPT =
   " When you learn who someone is, where something lives, what was decided, or what a term or nickname means, propose it with propose_team_memory (everyone: true when every bot needs it, not only your team). It applies immediately and the person sees it with an Undo; only a pending result waits for the owner, and then do not claim it is remembered.";
 export const PROFILE_PROMPT =
-  " If asked to change who you are (name, title, description, standing instructions in SOUL.md) or to set yourself up, use propose_profile. A bot with create_bot adds teammate bots with it, and Chiefs set up teams with their own tools, never by clicking through this app; a bot without them asks a reachable Chief through the peer tools, and if none is reachable, explain the team-access blocker instead of clicking around it or claiming bots cannot be created programmatically." + APPLIED_RESULT_PROMPT;
+  " Use propose_profile for setup, identity and the user's explicit standing rules. Preserve SOUL.md when adding rules. Only for rules explicitly covering all bots, append via app_settings bots.everyBotRules. For model bans check bots.model, ai.backupModel, bot overrides and pinned threads. Report remaining gaps. A bot with create_bot adds teammate bots with it, and Chiefs set up teams with their own tools, never by clicking through this app; a bot without them asks a reachable Chief through the peer tools, and if none is reachable, explain the team-access blocker instead of clicking around it or claiming bots cannot be created programmatically." + APPLIED_RESULT_PROMPT;
 
 export function mentionPrompt(tagged: ReadonlyArray<{ id: string; name: string }>): string {
   if (!tagged.length) return "";

@@ -40,6 +40,11 @@ runs still require `package.json`'s version to be bumped on the selected ref.
 A release is rejected if any installer, stable download
 name, updater feed, blockmap, size, or digest is absent or inconsistent.
 
+After publishing a stable desktop release, update `Casks/opendeliobot.rb` with
+its version and the SHA-256 digests for the versioned arm64 and x64 DMGs. The
+cask serves new Homebrew installs. Installed copies receive updates through
+OpenDeliobot's desktop updater.
+
 GitHub generates the release body from pull requests since the previous
 canonical tag. The docs changelog combines published canonical releases with
 the legacy archive into one complete history and caches it for five minutes.
@@ -238,7 +243,7 @@ Menu names marked *(unverified)* are not quoted in those pages.
 
    ```sh
    mkdir sdk-first && cd sdk-first
-   gh release download delio-sdk-v0.2.0-rc.3 -R milind-soni/Deliobot \
+   gh release download delio-sdk-v0.2.0-rc.3 -R Braand-web/Deliobot \
      -p delio-sdk-0.2.0-rc.3.tgz -p SHA256SUMS
    shasum -a 256 -c SHA256SUMS
    npm login
@@ -259,7 +264,7 @@ Menu names marked *(unverified)* are not quoted in those pages.
    section "Trusted Publisher", with a "Select your publisher" choice)*. Fill in
    exactly, since every field is case-sensitive and npm does not check them
    when you save:
-   - Organization or user: `milind-soni`
+   - Organization or user: `Braand-web`
    - Repository: `Deliobot`
    - Workflow filename: `delio-sdk.yml`
    - Environment name: `npm-sdk`
@@ -270,7 +275,7 @@ Menu names marked *(unverified)* are not quoted in those pages.
    The same from a terminal with npm 11.15 or later:
 
    ```sh
-   npm trust github @delio/sdk --file delio-sdk.yml --repo milind-soni/Deliobot --env npm-sdk --allow-publish
+   npm trust github @delio/sdk --file delio-sdk.yml --repo Braand-web/Deliobot --env npm-sdk --allow-publish
    ```
 
 7. **Tag and approve.** On the merged `main` commit that carries rc.4:

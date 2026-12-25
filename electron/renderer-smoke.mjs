@@ -19,7 +19,7 @@ export function watchRendererSmoke(win, page, { app, serverPort, cuaReady, displ
     try {
       const result = await page.executeJavaScript(`
         (async () => {
-          if (!window.ogb?.getCapabilities) throw new Error("desktop preload bridge is unavailable");
+          if (!window.odb?.getCapabilities) throw new Error("desktop preload bridge is unavailable");
           let crashPromise = null;
           if (${JSON.stringify(process.env.OMB_SMOKE_CUA === "1")}) {
             crashPromise = new Promise((resolve, reject) => {
@@ -27,7 +27,7 @@ export function watchRendererSmoke(win, page, { app, serverPort, cuaReady, displ
                 unsubscribe?.();
                 reject(new Error("timed out waiting for CUA crash invalidation"));
               }, 10000);
-              const unsubscribe = window.ogb.onCapabilitiesChanged((next) => {
+              const unsubscribe = window.odb.onCapabilitiesChanged((next) => {
                 if (next.localComputer.reasonCode !== "daemon-exited") return;
                 clearTimeout(timeout);
                 unsubscribe();
@@ -36,7 +36,7 @@ export function watchRendererSmoke(win, page, { app, serverPort, cuaReady, displ
             });
           }
           const [initialCapabilities, healthResponse, ownerMutationResponse] = await Promise.all([
-            window.ogb.getCapabilities(),
+            window.odb.getCapabilities(),
             fetch("/api/health"),
             fetch("/api/auth/stream-ticket", { method: "POST" }),
           ]);
@@ -57,8 +57,8 @@ export function watchRendererSmoke(win, page, { app, serverPort, cuaReady, displ
               throw new Error("CUA was not ready before the simulated crash");
             }
             cuaCrashReason = await crashPromise;
-            cuaRetryStatus = await window.ogb.localControl.retry();
-            capabilities = await window.ogb.getCapabilities();
+            cuaRetryStatus = await window.odb.localControl.retry();
+            capabilities = await window.odb.getCapabilities();
           }
           return {
             initialCapabilities,

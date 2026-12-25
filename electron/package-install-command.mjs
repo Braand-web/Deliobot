@@ -33,7 +33,7 @@ const PACKAGE_MANAGERS = Object.freeze({
 });
 
 /** The portable build that updates itself in place, for a host whose package manager cannot install this one. */
-export const APPIMAGE_URL = "https://github.com/milind-soni/Deliobot/releases/latest/download/Deliobot.AppImage";
+export const APPIMAGE_URL = "https://github.com/Braand-web/Deliobot/releases/latest/download/Deliobot.AppImage";
 
 const BUILDERS = {
   // apt-get, never `dpkg -i`: only apt-get resolves dependencies, and Ubuntu satisfies ours through virtual Provides.

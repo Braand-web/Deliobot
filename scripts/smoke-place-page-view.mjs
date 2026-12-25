@@ -145,7 +145,7 @@ async function checks() {
   page.on("page-title-updated", (_event, title) => titles.push(title));
   await page.loadURL(`${origin}/`);
   await until(() => titles.includes("Place page"), "the page's title");
-  assert.equal(await page.executeJavaScript("typeof window.ogb?.windowControls?.state"), "function", "the app's preload runs in the view's page");
+  assert.equal(await page.executeJavaScript("typeof window.odb?.windowControls?.state"), "function", "the app's preload runs in the view's page");
   step("the app's preload runs in the view's page, and its title reaches main");
 
   // The context menu comes from the view's page at the page's own coordinates. (Posted input reaches a page of this
@@ -164,7 +164,7 @@ async function checks() {
     senders.push({ window: windowOf(event.sender) === win, top: fromPageOf(event, win), place: isPlacePage(event.sender) });
     return { maximized: false };
   });
-  assert.deepEqual(await page.executeJavaScript("window.ogb.windowControls.state()"), { maximized: false });
+  assert.deepEqual(await page.executeJavaScript("window.odb.windowControls.state()"), { maximized: false });
   assert.deepEqual(senders, [{ window: true, top: true, place: true }]);
   step("a call from the view's page maps to its window and passes the place-page checks");
 

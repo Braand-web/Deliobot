@@ -17,7 +17,7 @@ If this computer can already sign in to a Mac or Linux machine with SSH (a Mac m
 3. keeps it running as you: a systemd user unit on Linux, a LaunchAgent on macOS;
 4. connects through an SSH tunnel it keeps open, and pairs itself, so nothing on that machine is opened to the network.
 
-Running it again repairs the install. The server's row in **Devices** has **Update** (goes back to the old version if the new one doesn't start), **Uninstall** (your data stays) and **Reconnect**. On Linux, if the last screen asks for it, run `sudo loginctl enable-linger <you>` once on that machine so the server keeps running when neither you nor this app is signed in there. [Self-hosting in the repository](https://github.com/milind-soni/Deliobot/blob/main/docs/self-hosting.md#from-the-desktop-app-with-no-terminal) lists every file it writes.
+Running it again repairs the install. The server's row in **Devices** has **Update** (goes back to the old version if the new one doesn't start), **Uninstall** (your data stays) and **Reconnect**. On Linux, if the last screen asks for it, run `sudo loginctl enable-linger <you>` once on that machine so the server keeps running when neither you nor this app is signed in there. [Self-hosting in the repository](https://github.com/Braand-web/Deliobot/blob/main/docs/self-hosting.md#from-the-desktop-app-with-no-terminal) lists every file it writes.
 
 ## On a server, with one command
 
@@ -29,7 +29,7 @@ curl -fsSL https://raw.githubusercontent.com/Braand-web/Deliobot/main/deploy/ins
 
 Add `--check` to only check the server; it changes nothing. Run the command again to update or repair, and `--uninstall` to stop the server while keeping your data. [Deploy on a VPS](/docs/self-hosting/deploy-vps#quick-start-one-command-on-your-own-domain) lists every check, the files it writes and how the first admin signs in.
 
-**Who needs it:** you need no licence to self-host for yourself or to run the open-source core (Apache 2.0). A team or company needs the Server plan's licence only to run the business features in production: Installations and hosted sign-in, budgets, your own prices, your brand and seats (company sign-in is planned). The plan also connects your server to Delio for updates and backups. See [Who needs it](/docs/self-hosting/server-plan#who-needs-it) and [LICENSING.md](https://github.com/milind-soni/Deliobot/blob/main/LICENSING.md).
+**Who needs it:** you need no licence to self-host for yourself or to run the open-source core (Apache 2.0). A team or company needs the Server plan's licence only to run the business features in production: Installations and hosted sign-in, budgets, your own prices, your brand and seats (company sign-in is planned). The plan also connects your server to Delio for updates and backups. See [Who needs it](/docs/self-hosting/server-plan#who-needs-it) and [LICENSING.md](https://github.com/Braand-web/Deliobot/blob/main/LICENSING.md).
 
 ## On your own computer, or by hand
 

@@ -21,7 +21,7 @@ Use Node 24, Git and pnpm. This checkout includes the [CRM simulation](../exampl
 ```sh
 git init odb-demo
 cd odb-demo
-git fetch --depth=1 https://github.com/milind-soni/Deliobot.git delio-sdk-v0.2.0-rc.3
+git fetch --depth=1 https://github.com/Braand-web/Deliobot.git delio-sdk-v0.2.0-rc.3
 git checkout --detach FETCH_HEAD
 pnpm install --frozen-lockfile
 pnpm demo:platform --crm
@@ -45,10 +45,10 @@ Run `pnpm demo:platform` for [chat and a two-step support workflow](../examples/
 
 See [admin setup and subscriptions](platform-admin.md) for who manages access and usage.
 
-Install the [SDK release candidate](https://github.com/milind-soni/Deliobot/releases/tag/delio-sdk-v0.2.0-rc.3) in your backend with Node 22 or later. Run the matching ODB server on Node 24.
+Install the [SDK release candidate](https://github.com/Braand-web/Deliobot/releases/tag/delio-sdk-v0.2.0-rc.3) in your backend with Node 22 or later. Run the matching ODB server on Node 24.
 
 ```sh
-npm install https://github.com/milind-soni/Deliobot/releases/download/delio-sdk-v0.2.0-rc.3/delio-sdk-0.2.0-rc.3.tgz
+npm install https://github.com/Braand-web/Deliobot/releases/download/delio-sdk-v0.2.0-rc.3/delio-sdk-0.2.0-rc.3.tgz
 ```
 
 For a local build, run `npm pack ./packages/delio-sdk` from the checkout and install the resulting tarball. See the [HTTP and SDK reference](../packages/delio-sdk/README.md).

@@ -15,6 +15,22 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${OUT:-$(mktemp -d)}
 mkdir -p "$OUT"
 DOMAIN=installer-e2e.internal
+INSTALLER="$ROOT/deploy/install.sh"
+TLS_PORT=443
+# Some GitHub-hosted runners reserve 443 for outbound-proxy. Keep Caddy's internal port and TLS origin intact.
+if [[ ${GITHUB_ACTIONS:-} == true ]] && sudo ss -Hltnp 'sport = :443' | grep -F '"outbound-proxy"' >/dev/null; then
+  TLS_PORT=8443
+  INSTALLER=$(mktemp "$OUT/installer.XXXXXXXX")
+  sed -e "s/for port in 80 443;/for port in 80 $TLS_PORT;/" \
+      -e "s/ports 80 and 443:/ports 80 and $TLS_PORT:/g" \
+      -e "s/443:443/$TLS_PORT:443/" \
+      -e "s/--resolve \"\\\$DOMAIN:443:127.0.0.1\"/--connect-to \"\$DOMAIN:443:127.0.0.1:$TLS_PORT\"/" \
+      "$ROOT/deploy/install.sh" >"$INSTALLER"
+  grep -F "for port in 80 $TLS_PORT;" "$INSTALLER" >/dev/null
+  grep -F "\"$TLS_PORT:443\"" "$INSTALLER" >/dev/null
+  grep -F "127.0.0.1:$TLS_PORT" "$INSTALLER" >/dev/null
+  echo "Runner proxy owns port 443, using local port $TLS_PORT for HTTPS"
+fi
 DIR=/opt/opendeliobot
 SETTINGS=(ODB_INSTALL_SKIP_DNS=1 ODB_INSTALL_HTTPS_WAIT_S=20 "ODB_INSTALL_SOURCE=file://$ROOT")
 # The workflow's token, when it gives one, reaches the installer's lookup of the newest release (deploy/install.sh
@@ -25,9 +41,9 @@ if [ -n "${ODB_INSTALL_GITHUB_TOKEN:-}" ]; then AS_ROOT=(sudo --preserve-env=ODB
 # Without a version asked for: what a person's later run is, which must keep the version update.sh pinned.
 # Under umask 000, as a root shell may have it: what the installer makes must not take its modes from there.
 UMASK_000=(sh -c "umask 000; exec sh \"\$0\" \"\$@\"")
-PLAIN_INSTALL=("${AS_ROOT[@]}" env "${SETTINGS[@]}" "${UMASK_000[@]}" "$ROOT/deploy/install.sh")
+PLAIN_INSTALL=("${AS_ROOT[@]}" env "${SETTINGS[@]}" "${UMASK_000[@]}" "$INSTALLER")
 if [ -n "${ODB_INSTALL_IMAGE:-}" ]; then SETTINGS+=("ODB_INSTALL_IMAGE=$ODB_INSTALL_IMAGE"); fi
-INSTALL=("${AS_ROOT[@]}" env "${SETTINGS[@]}" "${UMASK_000[@]}" "$ROOT/deploy/install.sh")
+INSTALL=("${AS_ROOT[@]}" env "${SETTINGS[@]}" "${UMASK_000[@]}" "$INSTALLER")
 box_check() { (cd "$DIR" && sudo docker compose exec -T odb node dist-server/bot-box/box-check.js --public=none "$@"); }
 
 as_root() { sudo "$@"; }
@@ -47,8 +63,8 @@ fail() {
 through_caddy() { # what happened
   local _
   for _ in $(seq 1 60); do
-    if curl -sk --max-time 5 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/api/health" 2>/dev/null | grep -qx '{"app":"opendeliobot"}' &&
-      [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/api/bots")" = 403 ]; then
+    if curl -sk --max-time 5 --connect-to "$DOMAIN:443:127.0.0.1:$TLS_PORT" "https://$DOMAIN/api/health" 2>/dev/null | grep -qx '{"app":"opendeliobot"}' &&
+      [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 --connect-to "$DOMAIN:443:127.0.0.1:$TLS_PORT" "https://$DOMAIN/api/bots")" = 403 ]; then
       echo "HTTPS through Caddy answers after: $1"
       return 0
     fi
@@ -108,12 +124,12 @@ prepare_like_a_server
 step "the checks alone, with a name that points nowhere: one thing to fix, nothing changed"
 status=0
 containers_before=$(sudo docker ps -aq | sort)
-"${AS_ROOT[@]}" sh "$ROOT/deploy/install.sh" --check --domain "$DOMAIN" >"$OUT/check.txt" 2>&1 || status=$?
+"${AS_ROOT[@]}" sh "$INSTALLER" --check --domain "$DOMAIN" >"$OUT/check.txt" 2>&1 || status=$?
 cat "$OUT/check.txt"
 [ "$status" = 1 ] || fail "--check exited $status, not 1"
 [ "$(grep -c '^  FIX   ' "$OUT/check.txt")" = 1 ] || fail "--check found more than the DNS record to fix"
 contains "$OUT/check.txt" "  FIX   $DOMAIN does not resolve yet." "--check did not name the DNS record"
-for line in "operating system: Ubuntu 24.04" "processor: x86-64" "processor cores:" "memory:" "Docker:" "free disk:" "ports 80 and 443: free" "outbound:" "user namespaces: on" "bots' sandbox: AppArmor is on" "clock: right" "version:"; do
+for line in "operating system: Ubuntu 24.04" "processor: x86-64" "processor cores:" "memory:" "Docker:" "free disk:" "ports 80 and $TLS_PORT: free" "outbound:" "user namespaces: on" "bots' sandbox: AppArmor is on" "clock: right" "version:"; do
   contains "$OUT/check.txt" "  ok    $line" "--check did not pass: $line"
 done
 [ ! -e "$DIR" ] || fail "--check made $DIR"
@@ -237,7 +253,7 @@ contains "$OUT/pinned.txt" "version: the one update.sh pinned here" "the install
 sudo grep -qx "ODB_IMAGE=$pin" "$DIR/.env" || fail "the installer overwrote the pinned version"
 
 step "an install from before, with Caddy in the server's network, moves to the new layout when the installer runs"
-sudo tee "$DIR/compose.yaml" >/dev/null <<'OLD'
+sed "s/443:443/$TLS_PORT:443/" <<'OLD' | sudo tee "$DIR/compose.yaml" >/dev/null
 name: opendeliobot
 services:
   odb:
@@ -278,7 +294,7 @@ OLD
 sudo sed -i 's#unix//run/opendeliobot/hooks.sock#127.0.0.1:8800#; s#unix//run/opendeliobot/http.sock#127.0.0.1:8799#' "$DIR/Caddyfile"
 (cd "$DIR" && sudo docker compose up -d --remove-orphans >/dev/null 2>&1) && healthy_again
 (cd "$DIR" && sudo docker compose restart >/dev/null 2>&1) && healthy_again
-if curl -sk --max-time 5 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/api/health" >/dev/null 2>&1; then
+if curl -sk --max-time 5 --connect-to "$DOMAIN:443:127.0.0.1:$TLS_PORT" "https://$DOMAIN/api/health" >/dev/null 2>&1; then
   echo "(the layout from before happened to come back after this restart)"
 else
   echo "the layout from before: HTTPS refused after docker compose restart, as found on a real server"
@@ -288,7 +304,7 @@ sudo grep -q network_mode "$DIR/compose.yaml" && fail "the run left Caddy in the
 (cd "$DIR" && sudo docker compose restart >/dev/null 2>&1) && healthy_again && through_caddy "docker compose restart, once moved"
 
 step "uninstall: the server stops, the data stays"
-sudo sh "$ROOT/deploy/install.sh" --uninstall | tee "$OUT/uninstall.txt"
+sudo sh "$INSTALLER" --uninstall | tee "$OUT/uninstall.txt"
 contains "$OUT/uninstall.txt" "Your data is kept in $DIR/data" "uninstall did not say where the data is"
 [ -z "$(sudo docker ps -aq --filter label=com.docker.compose.project=opendeliobot)" ] || fail "uninstall left a container"
 [ "$(sudo cat "$DIR/data/e2e-marker")" = kept ] || fail "uninstall touched the data"
