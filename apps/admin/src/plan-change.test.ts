@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Billing } from "./plans.ts";
+import { Billing, GRACE_MS } from "./plans.ts";
 import { nodeDatabase } from "./sql-node.ts";
 import { AdminStore } from "./store.ts";
 import { MICRO, Wallet } from "./wallet.ts";
@@ -60,5 +60,69 @@ describe("changing plans while one is paid for", () => {
     clock.now = end + 60 * DAY;
     billing.grantDue();
     expect(billing.startsAt("acme", "max", "month")).toBe(clock.now);
+  });
+});
+
+describe("refunding a paid plan", () => {
+  function paidOrder(billing: Billing, plan: "max" | "starter" | "pro", cycle: "month" | "year") {
+    const order = billing.createOrder({ workspace: "acme", email: "o@a.test", kind: "plan", plan, cycle }, "XOF");
+    billing.fulfil(order.id);
+    return order;
+  }
+
+  it("A2: ends a refunded yearly plan at once, stops the monthly grants and removes the unspent credits", () => {
+    const { billing, wallet, clock } = setup();
+    const order = paidOrder(billing, "max", "year");
+    wallet.charge("acme", 2000 * MICRO, "openrouter", "fixture");
+    clock.now += 45 * DAY;
+    expect(billing.grantDue()).toBe(1);
+    expect(billing.markRefunded(order.id)).toBe(true);
+    expect(billing.subscription("acme").status).toBe("expired");
+    expect(billing.grantDue()).toBe(0);
+    expect(wallet.balance("acme")).toBe(0);
+  });
+
+  it("A2: a cheaper plan queued behind the refunded one never starts", () => {
+    const { billing, clock } = setup();
+    const order = paidOrder(billing, "max", "year");
+    paidOrder(billing, "starter", "month");
+    expect(billing.markRefunded(order.id)).toBe(true);
+    clock.now = billing.subscription("acme").periodEnd + GRACE_MS + DAY;
+    billing.grantDue();
+    expect(billing.subscription("acme").plan).toBe("max");
+    expect(billing.subscription("acme").status).toBe("expired");
+  });
+
+  it("A4: a monthly upgrade starts at once even when a cheaper plan is queued, and the queue is cancelled", () => {
+    const { billing, clock, pay } = setup();
+    pay("pro", "month");
+    const end = billing.subscription("acme").periodEnd;
+    pay("starter", "month");
+    expect(billing.startsAt("acme", "max", "month")).toBe(clock.now);
+    pay("max", "month");
+    expect(billing.subscription("acme")).toMatchObject({ plan: "max", status: "active" });
+    clock.now = end + DAY;
+    billing.grantDue();
+    expect(billing.subscription("acme").plan).toBe("max");
+  });
+});
+
+describe("plan ended and pending payments", () => {
+  it("A1: after the plan ends, the balance still buys text and media, but no cloud computer", () => {
+    const { billing, wallet, clock, pay } = setup();
+    pay("starter", "month");
+    const topup = billing.createOrder({ workspace: "acme", email: "o@a.test", kind: "topup", topup: "small" }, "XOF");
+    billing.fulfil(topup.id);
+    clock.now = billing.subscription("acme").periodEnd + GRACE_MS + DAY;
+    expect(billing.allowance("acme")).toMatchObject({ gateway: true, media: true, computers: 0, computerHours: 0 });
+    expect(wallet.balance("acme")).toBe((1300 + 4500) * MICRO);
+  });
+
+  it("A7: pending orders stay worth checking for the whole 14-day payment window", () => {
+    const { billing, clock } = setup();
+    const order = billing.createOrder({ workspace: "acme", email: "o@a.test", kind: "plan", plan: "max", cycle: "month" }, "XOF");
+    billing.attachSession(order.id, "sess_fixture", "https://checkout.fixture.test/pay");
+    clock.now += 10 * DAY;
+    expect(billing.pending().map((item) => item.id)).toContain(order.id);
   });
 });

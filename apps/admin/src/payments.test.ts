@@ -38,6 +38,13 @@ function fakeSasPay(options: { beforeStatus?: () => Promise<void> } = {}) {
       await options.beforeStatus?.();
       return Response.json({ success: true, data: { id: status[1], status: sessions.get(status[1]!)?.status ?? "PENDING" } });
     }
+    if (url.host === "openrouter.test" && url.pathname === "/api/v1/chat/completions") {
+      const events = [
+        { choices: [{ delta: { content: "Bon" } }] },
+        { choices: [], usage: { prompt_tokens: 10, completion_tokens: 2, cost: 0.01 } },
+      ].map((event) => `data: ${JSON.stringify(event)}\n\n`).join("") + "data: [DONE]\n\n";
+      return new Response(events, { headers: { "content-type": "text/event-stream" } });
+    }
     return new Response("{}", { status: 404 });
   }) as typeof fetch;
   return { fetchImpl, sessions, calls, pay: (id: string) => { sessions.get(id)!.status = "PAID"; } };
@@ -270,10 +277,10 @@ describe("plans paid through SasPay", () => {
     clock.now += 400 * DAY;
     await target.sweep();
     expect((await target.account()).credits, "twelve months, then nothing more").toBe(12 * 1300);
-    expect((await target.account()).gateway, "the year and its grace week are over").toBe(false);
+    expect((await target.account()).gateway, "the year is over and the credits stay spendable (D1)").toBe(true);
   });
 
-  it("reminds admins before a period ends, keeps a week of grace, then stops the gateway; BYOK never spends Deliobot credits", async () => {
+  it("reminds admins before a period ends, keeps a week of grace, then leaves the credits usable (D1); BYOK never spends Deliobot credits", async () => {
     const clock = { now: Date.now() };
     const saspay = fakeSasPay();
     const target = await portal(saspay, clock);
@@ -291,10 +298,8 @@ describe("plans paid through SasPay", () => {
     clock.now += 5 * DAY;
     expect((await target.account()).gateway, "inside the grace week").toBe(true);
     clock.now += 7 * DAY;
-    expect((await target.account()).gateway).toBe(false);
-    const refused = await target.chat();
-    expect(refused.status).toBe(402);
-    expect(await refused.json()).toMatchObject({ error: { code: "plan_inactive" } });
+    expect((await target.account()).gateway, "after the grace, the balance still buys text (D1)").toBe(true);
+    expect((await target.chat()).status, "the workspace still has credits to spend").toBe(200);
 
     await target.signIn("boss@acme.test");
     await target.post("/billing/checkout", { workspace: "acme", kind: "plan", plan: "byok" });

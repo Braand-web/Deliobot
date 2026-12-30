@@ -123,7 +123,8 @@ export class Billing {
     this.settings = settings;
     this.db.exec(`
 CREATE TABLE IF NOT EXISTS subscriptions (workspace TEXT PRIMARY KEY REFERENCES workspaces(slug) ON DELETE CASCADE, plan TEXT NOT NULL, cycle TEXT NOT NULL,
-  period_end INTEGER NOT NULL, reminded INTEGER NOT NULL DEFAULT 0, monthly_credits INTEGER NOT NULL, next_grant_at INTEGER, grants_left INTEGER NOT NULL);
+  period_end INTEGER NOT NULL, reminded INTEGER NOT NULL DEFAULT 0, monthly_credits INTEGER NOT NULL, next_grant_at INTEGER, grants_left INTEGER NOT NULL,
+  origin_order TEXT, started_at INTEGER);
 CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, workspace TEXT NOT NULL, email TEXT NOT NULL, kind TEXT NOT NULL, plan TEXT, cycle TEXT NOT NULL,
   credits INTEGER NOT NULL, usd REAL NOT NULL, amount TEXT NOT NULL, currency TEXT NOT NULL, session_id TEXT, checkout_url TEXT, status TEXT NOT NULL,
   created_at INTEGER NOT NULL, paid_at INTEGER);
@@ -132,6 +133,8 @@ CREATE TABLE IF NOT EXISTS trial_uses (email TEXT PRIMARY KEY, workspace TEXT NO
 CREATE TABLE IF NOT EXISTS payment_events (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS queued_plans (order_id TEXT PRIMARY KEY, workspace TEXT NOT NULL, at INTEGER NOT NULL);`);
     try { this.db.prepare("SELECT promo FROM orders LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE orders ADD COLUMN promo TEXT"); }
+    try { this.db.prepare("SELECT origin_order FROM subscriptions LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE subscriptions ADD COLUMN origin_order TEXT"); }
+    try { this.db.prepare("SELECT started_at FROM subscriptions LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE subscriptions ADD COLUMN started_at INTEGER"); }
   }
 
   /** Tells `listener` of every order the moment it is applied as paid, inside the same transaction. */
@@ -169,7 +172,7 @@ CREATE TABLE IF NOT EXISTS queued_plans (order_id TEXT PRIMARY KEY, workspace TE
     }
     const subscription = this.subscription(workspace);
     if (subscription.status === "none") return { gateway: true, media: true, computers: 1, computerHours: 0, plan: null, ownAi: false };
-    if (subscription.status === "expired") return { gateway: false, media: false, computers: 0, computerHours: 0, plan: null, ownAi: false, reason: "This workspace's plan has ended. An admin can renew it in Deliobot Admin → Billing." };
+    if (subscription.status === "expired") return { gateway: true, media: true, computers: 0, computerHours: 0, plan: null, ownAi: false };
     const plan = this.plan(subscription.plan);
     const ownAi = OWN_AI_PLANS.has(subscription.plan);
     if (!plan.gateway) return { gateway: false, media: true, computers: 0, computerHours: 0, plan: subscription.plan, ownAi, reason: "This workspace's plan uses its own AI keys for text, not Deliobot credits." };
@@ -222,9 +225,8 @@ CREATE TABLE IF NOT EXISTS queued_plans (order_id TEXT PRIMARY KEY, workspace TE
     return (this.db.prepare("SELECT COUNT(*) AS count FROM orders WHERE workspace = ? AND status = 'paid'").get(workspace) as { count: number }).count;
   }
 
-  /** Pending orders worth asking SasPay about: those with a session, from the last two days. */
-  /** Pending orders worth asking SasPay about, newest first: those with a session from the last `days` days. */
-  pending(days = 2): Order[] {
+  /** Pending orders worth asking SasPay about, newest first: those with a session from the last `days` days, the whole payment window by default. */
+  pending(days = PAYMENT_WINDOW_DAYS): Order[] {
     return this.db.prepare(`SELECT ${ORDER_COLUMNS} FROM orders WHERE status = 'pending' AND session_id IS NOT NULL AND created_at > ? ORDER BY created_at DESC`).all(this.now() - days * DAY_MS) as unknown as Order[];
   }
 
@@ -251,11 +253,11 @@ CREATE TABLE IF NOT EXISTS queued_plans (order_id TEXT PRIMARY KEY, workspace TE
   /** When a paid order for a different plan or cycle starts: now, or once the paid plan running today ends (it is never cut short). */
   startsAt(workspace: string, plan: PlanId, cycle: Cycle): number {
     const current = this.subscription(workspace);
-    const queued = this.db.prepare("SELECT MAX(o.created_at) AS at FROM queued_plans q JOIN orders o ON o.id = q.order_id WHERE q.workspace = ?").get(workspace) as { at: number | null };
-    if (queued.at !== null) return Math.max(this.now(), current.periodEnd);
-    const sameKind = current.plan === plan && current.cycle === cycle;
-    // A monthly plan moves up to a dearer one at once; the credits already given stay. Anything else would throw paid time away.
     const upgrade = current.cycle === "month" && this.plan(plan).usd > this.plan(current.plan).usd;
+    const queued = this.db.prepare("SELECT MAX(o.created_at) AS at FROM queued_plans q JOIN orders o ON o.id = q.order_id WHERE q.workspace = ?").get(workspace) as { at: number | null };
+    if (queued.at !== null && !upgrade) return Math.max(this.now(), current.periodEnd);
+    const sameKind = current.plan === plan && current.cycle === cycle;
+    // A monthly plan moves up to a dearer one at once, past a queued cheaper plan; the credits already given stay.
     return current.status === "active" && current.plan !== "trial" && !sameKind && !upgrade ? current.periodEnd : this.now();
   }
 
@@ -284,10 +286,12 @@ CREATE TABLE IF NOT EXISTS queued_plans (order_id TEXT PRIMARY KEY, workspace TE
       next = start;
       left = months;
     }
-    this.db.prepare(`INSERT INTO subscriptions (workspace, plan, cycle, period_end, reminded, monthly_credits, next_grant_at, grants_left) VALUES (?, ?, ?, ?, 0, ?, ?, ?)
+    this.db.prepare(`INSERT INTO subscriptions (workspace, plan, cycle, period_end, reminded, monthly_credits, next_grant_at, grants_left, origin_order, started_at) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?)
       ON CONFLICT (workspace) DO UPDATE SET plan = excluded.plan, cycle = excluded.cycle, period_end = excluded.period_end, reminded = 0,
-        monthly_credits = excluded.monthly_credits, next_grant_at = excluded.next_grant_at, grants_left = excluded.grants_left`)
-      .run(order.workspace, plan, order.cycle, start + periodMs(plan, order.cycle), order.credits, next, left);
+        monthly_credits = excluded.monthly_credits, next_grant_at = excluded.next_grant_at, grants_left = excluded.grants_left,
+        origin_order = excluded.origin_order, started_at = excluded.started_at`)
+      .run(order.workspace, plan, order.cycle, start + periodMs(plan, order.cycle), order.credits, next, left, order.id, this.now());
+    if (start <= this.now()) this.db.prepare("DELETE FROM queued_plans WHERE workspace = ?").run(order.workspace);
     if (plan === "trial") this.db.prepare("INSERT INTO trial_uses (email, workspace, at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").run(order.email, order.workspace, this.now());
   }
 
@@ -350,9 +354,10 @@ CREATE TABLE IF NOT EXISTS queued_plans (order_id TEXT PRIMARY KEY, workspace TE
       this.db.prepare("INSERT INTO orders (id, workspace, email, kind, plan, cycle, credits, usd, amount, currency, status, created_at, paid_at) VALUES (?, ?, ?, 'plan', ?, 'month', ?, 0, '0', 'XOF', 'paid', ?, ?)")
         .run(id, workspace, email, plan, credits, this.now(), this.now());
       if (credits > 0) this.grant(workspace, plan, credits, id);
-      this.db.prepare(`INSERT INTO subscriptions (workspace, plan, cycle, period_end, reminded, monthly_credits, next_grant_at, grants_left) VALUES (?, ?, 'month', ?, 0, ?, NULL, 0)
+      this.db.prepare(`INSERT INTO subscriptions (workspace, plan, cycle, period_end, reminded, monthly_credits, next_grant_at, grants_left, origin_order, started_at) VALUES (?, ?, 'month', ?, 0, ?, NULL, 0, ?, ?)
         ON CONFLICT (workspace) DO UPDATE SET plan = excluded.plan, cycle = excluded.cycle, period_end = excluded.period_end, reminded = 0,
-          monthly_credits = excluded.monthly_credits, next_grant_at = NULL, grants_left = 0`).run(workspace, plan, this.now() + days * DAY_MS, credits);
+          monthly_credits = excluded.monthly_credits, next_grant_at = NULL, grants_left = 0, origin_order = excluded.origin_order, started_at = excluded.started_at`)
+        .run(workspace, plan, this.now() + days * DAY_MS, credits, id, this.now());
     });
     return this.order(id)!;
   }
@@ -381,9 +386,26 @@ CREATE TABLE IF NOT EXISTS queued_plans (order_id TEXT PRIMARY KEY, workspace TE
     return repaired;
   }
 
-  /** An operator's refund of a paid order: its commissions are voided on the next sweep. Credits already used stay used. */
+  /** An operator's refund of a paid order: its commissions are voided on the next sweep. Credits already used stay used.
+   * For a plan order that started the current period, the subscription ends now (D4): no more monthly grants, no queued
+   * plan, and the credits its grants left unspent are taken back. */
   markRefunded(orderId: string): boolean {
-    return Number(this.db.prepare("UPDATE orders SET status = 'refunded' WHERE id = ? AND status = 'paid'").run(orderId).changes) === 1;
+    const order = this.order(orderId);
+    if (!order) return false;
+    const changed = Number(this.db.prepare("UPDATE orders SET status = 'refunded' WHERE id = ? AND status = 'paid'").run(orderId).changes) === 1;
+    if (!changed || order.kind !== "plan") return changed;
+    this.db.transaction(() => {
+      const sub = this.db.prepare("SELECT workspace, started_at FROM subscriptions WHERE origin_order = ?").get(orderId) as { workspace: string; started_at: number | null } | undefined;
+      if (!sub) return;
+      this.db.prepare("UPDATE subscriptions SET period_end = ?, grants_left = 0, next_grant_at = NULL WHERE workspace = ?").run(this.now() - GRACE_MS - 1, sub.workspace);
+      this.db.prepare("DELETE FROM queued_plans WHERE workspace = ?").run(sub.workspace);
+      const from = sub.started_at ?? 0;
+      const granted = (this.db.prepare("SELECT COALESCE(SUM(delta), 0) AS n FROM credit_ledger WHERE workspace = ? AND kind = 'grant' AND at >= ?").get(sub.workspace, from) as { n: number }).n;
+      const used = (this.db.prepare("SELECT COALESCE(SUM(-delta), 0) AS n FROM credit_ledger WHERE workspace = ? AND kind = 'usage' AND at >= ?").get(sub.workspace, from) as { n: number }).n;
+      const unspent = Math.min(Math.max(granted - used, 0), this.wallet.balance(sub.workspace));
+      if (unspent > 0) this.wallet.credit(sub.workspace, -unspent, "refund", `Refund · ${orderId}`);
+    });
+    return true;
   }
 
   markFailed(orderId: string): void {
