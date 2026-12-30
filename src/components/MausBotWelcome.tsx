@@ -12,6 +12,7 @@ import { landInSidebar } from "@/lib/delio-landing";
 import { firstReplyPending } from "@/lib/corner-popup";
 import { launchDialogShown, markLaunchDialog } from "@/lib/launch-dialogs";
 import { welcomeDue, welcomeFinishedThisLaunch, type WelcomeViewer } from "@/lib/onboarding";
+import { useTeamShell } from "@/lib/team-shell";
 import type { Bot } from "@/state/store";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { BOT_PROFILE_LIMITS } from "../../shared/bot-profile";
@@ -68,6 +69,7 @@ export function useDelioWelcomeDue(viewer: WelcomeViewer | null): { bot: Bot | u
     firstReply: firstReplyPending(s),
     anyBusy: s.bots.some((candidate) => candidate.busy),
   }), sameFields);
+  const shell = useTeamShell();
   const teamId = config?.team?.id ?? null;
   const teamWelcome = useTeamWelcomeRecord(teamId && viewer?.canSave && invitedToTeam(viewer) ? teamId : null);
   // The app tour runs only when Settings starts it; one never taken does not hold this back.
@@ -76,7 +78,7 @@ export function useDelioWelcomeDue(viewer: WelcomeViewer | null): { bot: Bot | u
     remoteClient: window.odb?.remoteClient?.active === true, legacyDone: emailGateDone(),
     hosted: viewer.hosted, canSave: viewer.canSave, cloudHome: viewer.cloudHome,
   });
-  const due = Boolean(config) && delioWelcomeDue({ bot, onboardingDue, welcomeOpen, tourOpen: touring })
+  const due = !shell && Boolean(config) && delioBotWelcomeDue({ bot, onboardingDue, welcomeOpen, tourOpen: touring })
     && firstReply === false && !welcomeFinishedThisLaunch() && launchDialogShown() !== "notices" && !teamQuiet({ config, bots: anyBusy ? [{ busy: true }] : [] }, viewer, teamWelcome);
   return { bot, due };
 }

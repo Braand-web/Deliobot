@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { AppConfig } from "../config.ts";
 import { addHeldSecretScrubber } from "../redact.ts";
+import { LONG_PACKET, oggSilence, readPages, writePage } from "../testing/ogg-pages.ts";
 import { VOICE_FIRST_BLOCK_MAX_CHARS } from "../tts/speech-text.ts";
 import { PASS } from "./table.ts";
+import * as openai from "../tts/openai.ts";
 import { createTtsRoutes, TRANSCRIBE_MAX_BYTES } from "./tts.ts";
 
 async function call(method: string, path: string, body: unknown = {}, cfg = {} as AppConfig, req = {} as never) {
@@ -45,6 +47,28 @@ describe("voice routes", () => {
       expect(utterances.length).toBeGreaterThan(2);
       expect(utterances.join(" ")).not.toContain("correct-horse-battery");
     } finally {
+      remove();
+    }
+  });
+
+  it("speaks a line with held secrets masked, as prepare already does", async () => {
+    const remove = addHeldSecretScrubber((text) => text.replaceAll("correct-horse-battery", "••••••"));
+    const spoke = vi.spyOn(openai, "synthesize").mockResolvedValue({ mime: "audio/wav", bytes: Buffer.from("fake-wav") });
+    try {
+      const out: { status?: number; bytes?: Buffer } = {};
+      const res = {
+        writableEnded: false, on() {}, off() {},
+        writeHead(status: number) { out.status = status; },
+        end(bytes: Buffer) { out.bytes = bytes; res.writableEnded = true; },
+      };
+      await createTtsRoutes({ config: () => ({ openai: { key: "fixture-key" }, tts: { provider: "openai", voice: "marin" } } as AppConfig) })({
+        req: {} as never, res: res as never, url: new URL("http://x/api/tts/speak"), path: "/api/tts/speak", method: "POST",
+        auth: { kind: "loopback", scopes: ["admin", "client"] }, json: (() => {}) as never, readBody: (async () => ({ text: "Say correct-horse-battery out loud" })) as never,
+      });
+      expect(out.status).toBe(200);
+      expect(spoke).toHaveBeenCalledWith("Say •••••• out loud", "marin", "fixture-key", expect.anything());
+    } finally {
+      spoke.mockRestore();
       remove();
     }
   });
@@ -204,6 +228,147 @@ describe("transcribe route", () => {
   });
 });
 
+describe("a compressed recording", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const fishCfg = { tts: { fishKey: "fish-key" } } as AppConfig;
+  const elevenCfg = { tts: { key: "el-own" } } as AppConfig;
+  const deepseekCfg = { deepseek: { key: "ds-key" }, tts: { provider: "deepseek" } } as AppConfig;
+  const heard: Array<{ url: string; name: string; type: string; bytes: Buffer }> = [];
+  const service = (...statuses: number[]) => answering(statuses, []);
+  const answering = (statuses: number[], texts: string[]) => {
+    heard.length = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      const form = init.body as FormData;
+      const file = (form.get("audio") ?? form.get("file")) as File;
+      heard.push({ url, name: file.name, type: file.type, bytes: Buffer.from(await file.arrayBuffer()) });
+      const status = statuses[heard.length - 1] ?? 200;
+      const text = texts[heard.length - 1] ?? "words";
+      return new Response(JSON.stringify(status === 200 ? { text } : { message: `no ${status}` }), { status });
+    }));
+  };
+  const send = async (bytes: Buffer, cfg: AppConfig, type = "audio/ogg") => {
+    const req = Object.assign(Readable.from([bytes]), { headers: { "content-type": type, "content-length": String(bytes.byteLength) } }) as never;
+    return (await call("POST", "/api/tts/transcribe", {}, cfg, req)).answers;
+  };
+  const wavSeconds = (bytes: Buffer) => (bytes.length - 44) / 32_000;
+
+  it.each([["Fish Audio", fishCfg, /\/v1\/asr$/], ["ElevenLabs", elevenCfg, /\/speech-to-text$/]] as const)("goes to %s as it came", async (_name, cfg, url) => {
+    service();
+    const recording = oggSilence(2);
+    expect(await send(recording, cfg, "audio/ogg; codecs=opus")).toEqual([[200, { text: "words" }]]);
+    expect(heard).toEqual([{ url: expect.stringMatching(url), name: "speech.ogg", type: "audio/ogg", bytes: recording }]);
+  });
+
+  it("is unpacked for DeepSeek, whose own length limit still holds", async () => {
+    service();
+    expect(await send(oggSilence(2), deepseekCfg)).toEqual([[200, { text: "words" }]]);
+    expect(heard).toEqual([expect.objectContaining({ url: expect.stringMatching(/\/tools\/asr$/), name: "speech.wav", type: "audio/wav" })]);
+    expect(wavSeconds(heard[0]!.bytes)).toBe(2);
+    service();
+    expect(await send(oggSilence(121), deepseekCfg)).toEqual([[413, { error: "DeepSeek hears at most 120 seconds at once." }]]);
+    expect(heard).toEqual([]);
+  });
+
+  it.each([400, 415, 422])("is sent once more as WAV when the service refuses the file with a %s", async (status) => {
+    for (const cfg of [fishCfg, elevenCfg]) {
+      service(status);
+      expect(await send(oggSilence(2), cfg)).toEqual([[200, { text: "words" }]]);
+      expect(heard.map(({ name, type }) => [name, type])).toEqual([["speech.ogg", "audio/ogg"], ["speech.wav", "audio/wav"]]);
+      expect(wavSeconds(heard[1]!.bytes)).toBe(2);
+      service(status, status);
+      expect((await send(oggSilence(2), cfg))[0]![0]).toBe(502);
+      expect(heard).toHaveLength(2);
+    }
+  });
+
+  it("is sent once more as WAV when the service takes the file but hears nothing in it", async () => {
+    for (const cfg of [fishCfg, elevenCfg]) {
+      answering([], [" "]);
+      expect(await send(oggSilence(2), cfg)).toEqual([[200, { text: "words" }]]);
+      expect(heard.map(({ name, type }) => [name, type])).toEqual([["speech.ogg", "audio/ogg"], ["speech.wav", "audio/wav"]]);
+      answering([], ["", ""]);
+      expect(await send(oggSilence(2), cfg)).toEqual([[200, { text: "" }]]);
+      expect(heard).toHaveLength(2);
+    }
+    answering([], [""]);
+    expect(await send(wav(1), fishCfg, "audio/wav")).toEqual([[200, { text: "" }]]);
+    expect(heard).toHaveLength(1);
+  });
+
+  it.each([["Fish Audio", fishCfg], ["ElevenLabs", elevenCfg]] as const)("has one time limit for both sends to %s", async (_name, cfg) => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    try {
+      service(400);
+      expect(await send(oggSilence(2), cfg)).toEqual([[200, { text: "words" }]]);
+      expect(timeout.mock.calls).toEqual([[60_000]]);
+      const [first, second] = vi.mocked(fetch).mock.calls.map(([, init]) => init?.signal);
+      expect(first).toBeInstanceOf(AbortSignal);
+      expect(second).toBe(first);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
+  it.each([401, 402, 403, 413, 429, 500, 503])("is not sent again after a %s", async (status) => {
+    for (const cfg of [fishCfg, elevenCfg]) {
+      service(status);
+      expect((await send(oggSilence(1), cfg))[0]![0]).toBe(502);
+      expect(heard).toHaveLength(1);
+    }
+  });
+
+  it("is not sent again when the service cannot be reached", async () => {
+    const offline = vi.fn(async () => { throw new Error("offline"); });
+    vi.stubGlobal("fetch", offline);
+    expect((await send(oggSilence(1), fishCfg))[0]).toEqual([502, expect.objectContaining({ errorKey: "serverError.voice.fishTranscribeConnection" })]);
+    expect(offline).toHaveBeenCalledOnce();
+  });
+
+  it("is not sent again when the answer breaks off, and says so", async () => {
+    for (const [cfg, errorKey] of [[fishCfg, "serverError.voice.fishTranscribeConnection"], [elevenCfg, "serverError.voice.elevenLabsTranscribeConnection"]] as const) {
+      const broken = vi.fn(async () => new Response(new ReadableStream({ start: (body) => body.error(new Error("reset")) }), { status: 200 }));
+      vi.stubGlobal("fetch", broken);
+      expect((await send(oggSilence(1), cfg))[0]).toEqual([502, expect.objectContaining({ errorKey })]);
+      expect(broken).toHaveBeenCalledOnce();
+    }
+  });
+
+  it("may be as long as the page records, also when it has to be unpacked", async () => {
+    service(400);
+    expect(await send(oggSilence(300.032), fishCfg)).toEqual([[200, { text: "words" }]]);
+    expect(wavSeconds(heard[1]!.bytes)).toBeCloseTo(300.032, 3);
+  });
+
+  it("is refused by how long it plays, before anything is unpacked or sent", async () => {
+    service();
+    const [head, tags] = readPages(oggSilence(1)).map((page) => writePage(page)) as [Buffer, Buffer];
+    const packets = Array<Uint8Array>(255).fill(LONG_PACKET);
+    const pages = Array.from({ length: 120 }, (_, i) => writePage({ sequence: i + 2, position: 960, lacing: packets.map((packet) => packet.length), body: Buffer.concat(packets) }));
+    const anHour = Buffer.concat([head, tags, ...pages]);
+    expect(anHour.length).toBeLessThan(100_000);
+    for (const cfg of [fishCfg, elevenCfg, deepseekCfg]) {
+      expect((await send(anHour, cfg))[0]![0]).toBe(413);
+      expect((await send(oggSilence(302), cfg))[0]![0]).toBe(413);
+    }
+    expect(heard).toEqual([]);
+  });
+
+  it("is refused when it is not one, or too many bytes", async () => {
+    service();
+    expect(await send(Buffer.from("OggS"), fishCfg)).toEqual([[400, { error: "invalid_ogg_opus" }]]);
+    expect((await send(Buffer.alloc(TRANSCRIBE_MAX_BYTES + 1), fishCfg))[0]![0]).toBe(413);
+    expect(heard).toEqual([]);
+  });
+
+  it("leaves a WAV recording as it was: sent once, refused or not", async () => {
+    service(400);
+    expect((await send(wav(1), fishCfg, "audio/wav"))[0]![0]).toBe(502);
+    service();
+    expect(await send(wav(1), fishCfg, "audio/wav")).toEqual([[200, { text: "words" }]]);
+    expect(heard).toEqual([expect.objectContaining({ name: "speech.wav", type: "audio/wav", bytes: wav(1) })]);
+  });
+});
+
 it("keeps the English network refusal and its translation fields", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
   try {
@@ -226,4 +391,191 @@ it("keeps the English ElevenLabs network refusal and its translation fields", as
       errorKey: "serverError.voice.elevenLabsTranscribeConnection",
     }]]);
   } finally { vi.unstubAllGlobals(); }
+});
+
+describe("speaking a reply through a one-clip-at-a-time local server", () => {
+  const REPLY = [
+    "Xin chào! Mình là trợ lý của bạn.",
+    "Hôm nay mình sẽ giúp bạn tìm hiểu về trí tuệ nhân tạo, một lĩnh vực đang phát triển rất nhanh trên toàn thế giới.",
+    "Học máy là nền tảng của hầu hết các hệ thống AI hiện đại.",
+    "Bạn có muốn mình giải thích thêm không?",
+  ].join(" ");
+  let server: Server;
+  let cfg: AppConfig;
+  let active = 0;
+  let waiting = 0;
+  let blockUntilRelease = false;
+  let releaseHold!: () => void;
+  let holdGate: Promise<void> = Promise.resolve();
+  const posts: string[] = [];
+  const clipFor = (input: string) => {
+    const head = Buffer.alloc(44);
+    head.write("RIFF", 0);
+    head.writeUInt32LE(0xffffffff, 4);
+    head.write("WAVEfmt ", 8);
+    head.writeUInt32LE(16, 16);
+    head.writeUInt16LE(1, 20);
+    head.writeUInt16LE(1, 22);
+    head.writeUInt32LE(48000, 24);
+    head.writeUInt32LE(96000, 28);
+    head.writeUInt16LE(2, 32);
+    head.writeUInt16LE(16, 34);
+    head.write("data", 36);
+    head.writeUInt32LE(0xffffffff, 40);
+    return Buffer.concat([head, Buffer.from(input)]);
+  };
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      let body = "";
+      req.on("data", (c) => (body += c));
+      req.on("end", async () => {
+        posts.push(body);
+        if (active + waiting >= 2) {
+          res.writeHead(429, { "content-type": "application/json" });
+          return res.end(JSON.stringify({ error: { message: "server busy: queue full", code: 429 } }));
+        }
+        waiting += 1;
+        while (active) await new Promise((r) => setTimeout(r, 5));
+        waiting -= 1;
+        active += 1;
+        if (blockUntilRelease) await holdGate;
+        else await new Promise((r) => setTimeout(r, 60));
+        active -= 1;
+        res.writeHead(200, { "content-type": "audio/wav" });
+        res.end(clipFor(JSON.parse(body).input));
+      });
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+    const { port } = server.address() as { port: number };
+    cfg = { tts: { provider: "chatterbox", baseUrl: `http://127.0.0.1:${port}`, voice: "local-voice" } } as AppConfig;
+  });
+  afterAll(() => new Promise<void>((r) => server.close(() => r())));
+
+  const speakRoute = async (text: string, closed?: Promise<void>) => {
+    const out: { status?: number; headers?: Record<string, string>; bytes?: Buffer; json?: [number, unknown] } = {};
+    const listeners: Array<() => void> = [];
+    const res = {
+      writableEnded: false,
+      on(event: string, fn: () => void) { if (event === "close") listeners.push(fn); },
+      off() {},
+      writeHead(status: number, headers: Record<string, string>) { out.status = status; out.headers = headers; },
+      end(bytes: Buffer) { out.bytes = bytes; res.writableEnded = true; },
+    };
+    void closed?.then(() => listeners.forEach((fn) => fn()));
+    await createTtsRoutes({ config: () => cfg })({
+      req: {} as never, res: res as never, url: new URL("http://x/api/tts/speak"), path: "/api/tts/speak", method: "POST",
+      auth: { kind: "loopback", scopes: ["admin", "client"] },
+      json: ((_res: unknown, status: number, value: unknown) => { out.json = [status, value]; }) as never,
+      readBody: (async () => ({ text })) as never,
+    });
+    return out;
+  };
+
+  it("prepares the reply into several blocks with a voice ready", async () => {
+    const { answers } = await call("POST", "/api/tts/prepare", { text: REPLY }, cfg);
+    const body = answers[0]![1] as { ready: boolean; utterances: string[] };
+    expect(body.ready).toBe(true);
+    expect(body.utterances.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("speaks every block the renderer asks for at once, none refused", async () => {
+    const { answers } = await call("POST", "/api/tts/prepare", { text: REPLY }, cfg);
+    const blocks = (answers[0]![1] as { utterances: string[] }).utterances.slice(0, 3);
+    const results = await Promise.all(blocks.map((block) => speakRoute(block)));
+    for (const [i, result] of results.entries()) {
+      expect(result.json).toBeUndefined();
+      expect(result.status).toBe(200);
+      expect(result.headers?.["content-type"]).toBe("audio/wav");
+      expect(result.bytes).toEqual(clipFor(blocks[i]!));
+    }
+  });
+
+  it("stops asking once the renderer hangs up", async () => {
+    blockUntilRelease = true;
+    holdGate = new Promise<void>((r) => { releaseHold = r; });
+    const hold = Array.from({ length: 2 }, (_, i) => speakRoute(`giữ chỗ ${i}`));
+  try {
+    await vi.waitFor(() => expect(active + waiting).toBe(2));
+    posts.length = 0;
+    let hangUp!: () => void;
+    const closed = new Promise<void>((r) => { hangUp = r; });
+    const dropped = speakRoute("khối bị bỏ", closed);
+    await vi.waitFor(() => expect(posts.length).toBeGreaterThanOrEqual(1));
+    hangUp();
+    const result = await dropped;
+    const asked = posts.filter((p) => p.includes("khối bị bỏ")).length;
+    await new Promise((r) => setTimeout(r, 300));
+    expect(posts.filter((p) => p.includes("khối bị bỏ")).length).toBe(asked);
+    expect(result.status).toBeUndefined();
+    expect(result.json).toBeUndefined();
+  } finally {
+    blockUntilRelease = false;
+    releaseHold();
+    await Promise.all(hold);
+  }
+  });
+});
+function wav(seconds: number, rate = 16_000, bits = 16): Buffer {
+  const data = Math.round(seconds * rate) * (bits / 8);
+  const out = Buffer.alloc(44 + data);
+  out.write("RIFF", 0);
+  out.writeUInt32LE(36 + data, 4);
+  out.write("WAVEfmt ", 8);
+  out.writeUInt32LE(16, 16);
+  out.writeUInt16LE(1, 20);
+  out.writeUInt16LE(1, 22);
+  out.writeUInt32LE(rate, 24);
+  out.writeUInt32LE(rate * (bits / 8), 28);
+  out.writeUInt16LE(bits / 8, 32);
+  out.writeUInt16LE(bits, 34);
+  out.write("data", 36);
+  out.writeUInt32LE(data, 40);
+  return out;
+}
+
+describe("phone voice memos", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const config = () => ({ tts: { fishKey: "test" } } as AppConfig);
+  const memo = async (data?: Buffer, provider = "fish", canTranscribeMemo = () => true, settings = config, type = "audio/wav") => {
+    const answers: Array<[number, unknown]> = [];
+    const path = "/api/tts/voice-memo";
+    await createTtsRoutes({ config: settings, canTranscribeMemo })({
+      req: Object.assign(Readable.from(data ? [data] : []), { headers: { "content-type": type } }) as never,
+      res: { setHeader() {}, on() {}, off() {}, writableEnded: false } as never,
+      method: data ? "POST" : "GET", path, url: new URL(`http://x${path}?provider=${provider}`),
+      auth: { kind: "loopback", companionDevice: "device", scopes: ["admin", "client"] },
+      json: ((_res: unknown, status: number, value: unknown) => { answers.push([status, value]); }) as never,
+      readBody: (async () => ({})) as never,
+    });
+    return answers[0];
+  };
+
+  it("discloses only the selected provider and limit, then returns editable text", async () => {
+    const send = vi.fn(async () => new Response(JSON.stringify({ text: "hello" })));
+    vi.stubGlobal("fetch", send);
+    expect(await memo()).toEqual([200, { provider: "fish", maxBytes: TRANSCRIBE_MAX_BYTES }]);
+    expect(send).not.toHaveBeenCalled();
+    expect(await memo(wav(1))).toEqual([200, { text: "hello" }]);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses revoked, changed, malformed or oversized uploads before any provider call", async () => {
+    const send = vi.fn();
+    vi.stubGlobal("fetch", send);
+    expect((await memo(undefined, "", () => false))?.[0]).toBe(403);
+    expect((await memo(wav(1), ""))?.[0]).toBe(409);
+    let active = true;
+    expect((await memo(wav(1), "fish", () => { const was = active; active = false; return was; }))?.[0]).toBe(403);
+    let first = true;
+    expect((await memo(wav(1), "fish", () => true, () => {
+      if (!first) return { tts: { key: "other" } } as AppConfig;
+      first = false;
+      return config();
+    }))?.[0]).toBe(409);
+    expect((await memo(Buffer.from("invalid")))?.[0]).toBe(400);
+    expect((await memo(Buffer.alloc(TRANSCRIBE_MAX_BYTES + 1)))?.[0]).toBe(413);
+    expect((await memo(oggSilence(1), "fish", () => true, config, "audio/ogg"))?.[0]).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
 });

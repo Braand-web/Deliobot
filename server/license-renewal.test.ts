@@ -24,7 +24,7 @@ const temp = (prefix: string) => { const dir = mkdtempSync(join(tmpdir(), prefix
 
 /** A key is `lic:` and the layer's answer as JSON (expiry checked with the grace core passes), and a renewal that reports `__renewal.status`. */
 function fakeLayer(withRenewal = true): string {
-  const dir = temp("omb-renewal-layer-");
+  const dir = temp("odb-renewal-layer-");
   mkdirSync(join(dir, "server"));
   writeFileSync(join(dir, "server", "index.js"), `export function register({ licenseKey, graceDays, now = Date.now() }) {
     if (!licenseKey.startsWith("lic:")) throw new Error("ODB_LICENSE_KEY signature does not match any OpenDeliobot signing key");
@@ -50,11 +50,11 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
   vi.setSystemTime(at("2027-02-01T00:00:00Z"));
   (globalThis as unknown as { __renewal: Fake }).__renewal = { started: 0, stopped: 0, status: null };
-  data = temp("omb-renewal-data-");
+  data = temp("odb-renewal-data-");
 });
 afterEach(async () => {
   vi.useRealTimers();
-  await loadEnterpriseLayer({ dir: join(tmpdir(), "omb-enterprise-absent"), licenseKey: undefined });
+  await loadEnterpriseLayer({ dir: join(tmpdir(), "odb-enterprise-absent"), licenseKey: undefined });
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -75,7 +75,7 @@ describe("where automatic renewal runs", () => {
     await loadEnterpriseLayer({ dir: fakeLayer(), licenseKey: licence(), env: {} });
     expect(fake().started).toBe(0);
     expect(licenseState()).toMatchObject({ valid: true, refreshResult: "off" });
-    await loadEnterpriseLayer({ dir: join(tmpdir(), "omb-enterprise-absent"), dataDir: data, licenseKey: licence(), env: {} });
+    await loadEnterpriseLayer({ dir: join(tmpdir(), "odb-enterprise-absent"), dataDir: data, licenseKey: licence(), env: {} });
     expect(fake().started).toBe(0);
     writeFileSync(join(data, "license.key"), licence());
     await loadEnterpriseLayer({ dir: fakeLayer(false), dataDir: data, env: {} });
@@ -120,7 +120,7 @@ describe("a renewed licence whose save failed", () => {
   /** A folder where the temporary file goes: the save fails on every system, and for root too. */
   const blocker = () => join(data, `license.last-good.${process.pid}.tmp`);
   const restart = async () => {
-    await loadEnterpriseLayer({ dir: join(tmpdir(), "omb-enterprise-absent"), licenseKey: undefined });
+    await loadEnterpriseLayer({ dir: join(tmpdir(), "odb-enterprise-absent"), licenseKey: undefined });
     await loadEnterpriseLayer({ dir: fakeLayer(), dataDir: data, env: {} });
   };
   const log = vi.fn<(line: string) => void>();
@@ -250,7 +250,7 @@ describe("a file put in license.key during a request", () => {
     expect(licenseState()).toMatchObject({ expiresAt: "2027-06-01" });
     expect(readFileSync(join(data, "license.last-good"), "utf8").trim()).toBe(byHand);
     // An earlier licence put back by hand: the renewal, issued later, wins, as a file issued later always does.
-    await loadEnterpriseLayer({ dir: join(tmpdir(), "omb-enterprise-absent"), licenseKey: undefined });
+    await loadEnterpriseLayer({ dir: join(tmpdir(), "odb-enterprise-absent"), licenseKey: undefined });
     rmSync(join(data, "license.last-good"));
     writeFileSync(join(data, "license.key"), licence());
     await loadEnterpriseLayer({ dir: fakeLayer(), dataDir: data, env: {} });

@@ -134,7 +134,7 @@ export function createPointVoice({ voice, speech, voiceInUse = () => false, onWo
   };
 }
 
-/** Development only, with holds simulated (OMB_POINT_VOICE_FILE): a recording is a copy of `source`, audio in the Speech
+/** Development only, with holds simulated (ODB_POINT_VOICE_FILE): a recording is a copy of `source`, audio in the Speech
  * helper's own format, and the mic is never opened. A trail's recording starts when the helper said the trail did, on
  * the helpers' own clock; Node has no reading of that clock. */
 export function fileRecorder(source, speech) {

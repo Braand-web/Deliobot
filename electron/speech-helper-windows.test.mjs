@@ -107,7 +107,7 @@ describe.skipIf(!found || process.platform !== "win32")("Windows speech helpers 
   }, 120_000);
 
   it("an app language Windows cannot listen in is reported, never heard as another language", () => {
-    const dir = mkdtempSync(path.join(os.tmpdir(), "omb-speech-"));
+    const dir = mkdtempSync(path.join(os.tmpdir(), "odb-speech-"));
     try {
       copyFileSync(CLASSIC, path.join(dir, "speech-helper.ps1"));
       writeFileSync(path.join(dir, "speech-helper-onecore.ps1"), "param([int]$EndpointMs = 0, [string]$Language = '')\nif ($Language -ne 'qaa') { exit 9 }\nexit 3\n");

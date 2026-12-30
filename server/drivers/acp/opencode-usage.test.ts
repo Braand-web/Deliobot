@@ -9,7 +9,7 @@ import { createOpenCodeDriver } from "./opencode-go.ts";
 import { readOpenCodeGoUsage } from "./opencode-usage.ts";
 
 const FAKE_CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "testing", "fake-opencode-usage-cli.ts");
-const dir = mkdtempSync(join(tmpdir(), "omb-opencode-usage-"));
+const dir = mkdtempSync(join(tmpdir(), "odb-opencode-usage-"));
 afterAll(() => removeTempDir(dir));
 
 const REPLY = {

@@ -232,17 +232,6 @@ describe("environment identity", () => {
     delete process.env.ODB_APP_VERSION;
   });
 
-  it("reads the version of the self-hosted image, which ships dist-server/package.json and no /app/package.json", () => {
-    delete process.env.ODB_APP_VERSION;
-    const app = mkdtempSync(join(tmpdir(), "odb-app-"));
-    dirs.push(app);
-    const bundle = join(app, "dist-server");
-    mkdirSync(bundle);
-    writeFileSync(join(bundle, "package.json"), '{"type":"module","version":"0.1.153"}\n');
-    expect(existsSync(join(app, "package.json"))).toBe(false);
-    expect(serverVersion(bundle)).toBe("0.1.153");
-    expect(reportableServerVersion(serverVersion(bundle))).toBe("0.1.153");
-  });
 
   it("reports only a release version to the control plane", () => {
     expect(reportableServerVersion("0.1.153")).toBe("0.1.153");

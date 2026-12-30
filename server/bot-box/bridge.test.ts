@@ -19,7 +19,7 @@ describe("usesNodeBridge", () => {
 
   it("is the Node bridge only when socat cannot do it: no socat, or a relay", () => {
     expect(usesNodeBridge(socat, bridges)).toBe(false);
-    expect(usesNodeBridge(socat, bridges, "/run/omb/relay.sock")).toBe(true);
+    expect(usesNodeBridge(socat, bridges, "/run/odb/relay.sock")).toBe(true);
     expect(usesNodeBridge(withoutSocat, bridges)).toBe(true);
     expect(usesNodeBridge(socat, [])).toBe(false);
     expect(usesNodeBridge(withoutSocat, [])).toBe(false);

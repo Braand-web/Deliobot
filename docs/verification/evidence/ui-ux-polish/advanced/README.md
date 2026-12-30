@@ -1,7 +1,7 @@
 # Advanced mode review
 
 These screenshots use an isolated Chromium fixture launched with
-`node --experimental-strip-types scripts/control-omb.ts ui launch` on
+`node --experimental-strip-types scripts/control-odb.ts ui launch` on
 15 December 2026. The fixture used a fake engine, nine synthetic bots,
 a group and several conversations. The baseline is the previous PR after
 merging main at `28564bfe6b`. The [Settings review](../README.md) has a separate baseline.

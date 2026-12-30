@@ -9,7 +9,7 @@ vi.mock("node:fs", async (importOriginal) => {
 });
 
 // DATA_DIR is resolved at import time, including by the department registry.
-const dataDir = mkdtempSync(join(tmpdir(), "omb-skill-selection-"));
+const dataDir = mkdtempSync(join(tmpdir(), "odb-skill-selection-"));
 const oldDataDir = process.env.ODB_DATA_DIR;
 process.env.ODB_DATA_DIR = dataDir;
 const library = await import("./skill-library.ts");

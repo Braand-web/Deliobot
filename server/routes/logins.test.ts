@@ -155,7 +155,7 @@ describe("Settings → Logins routes", () => {
   it("checks a 1Password key without keeping it: the vaults it reads by name, or which thing is wrong with it", async () => {
     const { store, logins, call, answers, vaults, setDown } = await serve();
     const check = (token: unknown) => call("POST", "/api/logins/1password/check", { token });
-    expect(await check(TOKEN)).toEqual({ status: 200, body: { vaults: ["Shared with OMB"] }, cache: "no-store" });
+    expect(await check(TOKEN)).toEqual({ status: 200, body: { vaults: ["Shared with ODB"] }, cache: "no-store" });
     expect(store.onePasswordToken(), "nothing kept").toBeNull();
     expect((await call("GET", "/api/logins")).body).toEqual({ logins: [], onePassword: { connected: false } });
     expect(logins.sitesFor("pepper"), "no item read").toEqual([]);

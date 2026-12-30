@@ -45,7 +45,7 @@ posix("discards partial output and rejects shell strings and relative commands",
 });
 
 posix("kills descendants holding stdout after the parent exits", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "omb-context-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-context-"));
   try {
     const file = join(dir, "late");
     const delayed = 'setTimeout(() => require("fs").writeFileSync(' + JSON.stringify(file) + ', "x"), 900)';

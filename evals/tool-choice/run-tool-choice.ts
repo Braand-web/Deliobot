@@ -7,7 +7,7 @@
 // Each case is one real model turn on your account: never in CI, closed unless ODB_EVAL_LIVE=1. For the bridge, add
 // ODB_AGENTS_TOOL_BRIDGE=1 ODB_EVAL_LIVE_PASS_ENV=ODB_AGENTS_TOOL_BRIDGE. Everything else is a temporary data folder.
 // --context runs no model: it prints what a Claude turn sends of the agents tools up front, whole against deferred.
-// --cases names another case file; OMB_EVAL_COMPOSIO_KEY saves that Composio key (ak_ or uak_) in the temporary server first.
+// --cases names another case file; ODB_EVAL_COMPOSIO_KEY saves that Composio key (ak_ or uak_) in the temporary server first.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,7 +52,7 @@ async function main(): Promise<void> {
   };
   const rows: Row[] = [];
   try {
-    if (process.env.OMB_EVAL_COMPOSIO_KEY) await call("PUT", "/api/config", { composio: { apiKey: process.env.OMB_EVAL_COMPOSIO_KEY } });
+    if (process.env.ODB_EVAL_COMPOSIO_KEY) await call("PUT", "/api/config", { composio: { apiKey: process.env.ODB_EVAL_COMPOSIO_KEY } });
     const { bot } = await call("POST", "/api/bots", { name: "Helper", modelSelection: { instanceId: instance.instanceId, model: instance.model } });
     for (const item of cases) {
       const before = await spent();

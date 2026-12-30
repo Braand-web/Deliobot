@@ -25,7 +25,7 @@ import { SECRET_FOLDER, SecretVault } from "./secret-vault.ts";
 let root: string;
 const owner = { botId: "atlas", threadId: "thread-1" };
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "omb-secret-writes-"));
+  root = mkdtempSync(join(tmpdir(), "odb-secret-writes-"));
   Object.assign(fault, { maxBytes: Infinity, stopAfter: Infinity, calls: 0, closed: 0, syncedSizes: [] });
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));

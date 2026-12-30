@@ -20,14 +20,14 @@ import type { AntigravityRuntime } from "./antigravity-runtime.ts";
 // HOME and the data folder are this test file's own temporary ones (server/testing/setup.ts).
 const scratch: string[] = [];
 const scratchDir = () => {
-  const dir = mkdtempSync(join(tmpdir(), "omb-agents-home-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-agents-home-"));
   scratch.push(dir);
   return dir;
 };
 
 afterEach(async () => {
   engineHomes.stop();
-  if (!DATA_DIR.startsWith(join(tmpdir(), "omb-test-home-"))) throw new Error(`refusing to clean ${DATA_DIR}: not this test's home`);
+  if (!DATA_DIR.startsWith(join(tmpdir(), "odb-test-home-"))) throw new Error(`refusing to clean ${DATA_DIR}: not this test's home`);
   rmSync(join(DATA_DIR, "skill-state"), { recursive: true, force: true });
   while (scratch.length) await removeTempDir(scratch.pop()!);
 });

@@ -8,7 +8,7 @@ import { chatgptAccountDirectory, chatgptAccountSignsInByDevice } from "./codex-
 const plan = { authMode: "chatgpt-plan" };
 
 it("a ChatGPT plan account signs in with a device code on a server of the person's own, and in the browser in the desktop app", () => {
-  const dataDir = mkdtempSync(join(tmpdir(), "omb-plan-home-"));
+  const dataDir = mkdtempSync(join(tmpdir(), "odb-plan-home-"));
   const on = (install: "global" | "npx" | "docker" | "podman-service" | "source", env: NodeJS.ProcessEnv = {}) =>
     chatgptAccountSignsInByDevice(plan, env, "chatgpt-plan", { dataDir, install: () => install });
   // A VPS or another computer set up with npm, npx, Docker or Podman has no browser that can finish the sign-in.

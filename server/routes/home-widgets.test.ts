@@ -26,7 +26,7 @@ const meeting = {
 const auth = {} as RequestAuth;
 
 function setup() {
-  const dir = mkdtempSync(join(tmpdir(), "omb-home-widget-routes-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-home-widget-routes-"));
   dirs.push(dir);
   const widgets = new HomeWidgetStore(dir);
   const caller = { botId: "scout", threadId: "chat-1", refusal: null as string | null, previewFails: false };

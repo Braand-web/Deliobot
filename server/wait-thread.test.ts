@@ -12,7 +12,7 @@ const dirs: string[] = [];
 const managers: WaitManager[] = [];
 afterEach(() => { for (const manager of managers.splice(0)) manager.stop(); for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 function fixture() {
-  const dir = mkdtempSync(join(tmpdir(), "omb-thread-wait-")); dirs.push(dir);
+  const dir = mkdtempSync(join(tmpdir(), "odb-thread-wait-")); dirs.push(dir);
   const file = join(dir, "waits.json");
   let now = 1_000_000, state: ThreadWaitState = "working";
   const read = vi.fn(() => state), post = vi.fn((_wait: WaitRecord, _notice: WaitNotice) => true), followUp = vi.fn();

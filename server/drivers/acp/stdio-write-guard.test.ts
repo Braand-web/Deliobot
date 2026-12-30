@@ -53,7 +53,7 @@ setImmediate(() => { throw new TypeError("nope"); });
 `;
 
 function runNode(script: string, nodeOptions: string | undefined, name = "qwen-cli.cjs"): Promise<{ code: number | null; stdout: string; stderr: string }> {
-  const dir = mkdtempSync(join(tmpdir(), "omb-stdio-guard-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-stdio-guard-"));
   const file = join(dir, name);
   writeFileSync(file, script);
   const child = spawn(process.execPath, [file], {
@@ -115,7 +115,7 @@ describe("Qwen stdio write guard", () => {
   });
 
   it("starts Qwen with the guard required", async () => {
-    const home = mkdtempSync(join(tmpdir(), "omb-qwen-guard-"));
+    const home = mkdtempSync(join(tmpdir(), "odb-qwen-guard-"));
     const marker = join(home, "node-options.txt");
     const cli = join(home, "qwen");
     writeFileSync(cli, `#!/usr/bin/env node

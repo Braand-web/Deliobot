@@ -6,8 +6,8 @@ import { expect, it } from "vitest";
 
 import { resolveAgentBrowserBinary } from "../../server/browser-engine.ts";
 import { waitForExit } from "../../server/testing/cleanup.ts";
-import { runControlOmb } from "../control-omb.ts";
-import { agentBrowser, sessionEnv, UI_TOOLS_DIR, type UiHandle } from "./control-omb-ui.ts";
+import { runControlOdb } from "../control-odb.ts";
+import { agentBrowser, sessionEnv, UI_TOOLS_DIR, type UiHandle } from "./control-odb-ui.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const forced = process.env.ODB_UI_E2E === "1";
@@ -56,7 +56,7 @@ const measureExpression = `(() => {
   let info: { ui: string; url: string; botId: string; dataDir: string; logPath: string } | undefined;
   const receipts: Record<string, unknown> = { measurements: [], textSizes: [] };
   try {
-    child = spawn(process.execPath, ["--experimental-strip-types", join(ROOT, "scripts/control-omb.ts"), "ui", "launch"], {
+    child = spawn(process.execPath, ["--experimental-strip-types", join(ROOT, "scripts/control-odb.ts"), "ui", "launch"], {
       cwd: ROOT,
       env: { ...process.env, FAKE_CLAUDE_REPLIES: JSON.stringify([reply]) },
       stdio: ["ignore", "pipe", "pipe"],
@@ -76,17 +76,17 @@ const measureExpression = `(() => {
         : join(dirname(info!.logPath), "chat-reading-layout");
     mkdirSync(evidence, { recursive: true });
     const save = () => writeFileSync(join(evidence!, "receipt.json"), JSON.stringify(receipts, null, 2));
-    const ui = (verb: string, ...args: string[]) => runControlOmb(["ui", verb, "--ui", info!.ui, ...args]) as Promise<Record<string, any>>;
+    const ui = (verb: string, ...args: string[]) => runControlOdb(["ui", verb, "--ui", info!.ui, ...args]) as Promise<Record<string, any>>;
     const evaluate = async (js: string) => (await ui("eval", "--js", js)).result;
     const browser = JSON.parse(readFileSync(info!.ui, "utf8")) as UiHandle;
 
-    await runControlOmb(["send", "--bot", info!.botId, "--text", "Show the reading fixture.", "--url", info!.url]);
-    expect((await runControlOmb(["wait", "--bot", info!.botId, "--timeout", "60", "--url", info!.url]) as { status: string }).status).toBe("settled");
+    await runControlOdb(["send", "--bot", info!.botId, "--text", "Show the reading fixture.", "--url", info!.url]);
+    expect((await runControlOdb(["wait", "--bot", info!.botId, "--timeout", "60", "--url", info!.url]) as { status: string }).status).toBe("settled");
     await expect.poll(() => evaluate(`Boolean(${measureExpression})`), { timeout: 30_000 }).toBe(true);
 
     for (const skin of ["midnight", "daylight"]) {
       for (const advanced of [false, true]) {
-        await evaluate(`localStorage.setItem('omb-skin', '${skin}'); localStorage.setItem('omb-advanced-mode', '${advanced ? "1" : "0"}'); location.reload(); true`);
+        await evaluate(`localStorage.setItem('odb-skin', '${skin}'); localStorage.setItem('odb-advanced-mode', '${advanced ? "1" : "0"}'); location.reload(); true`);
         await expect.poll(() => evaluate(`Boolean(${measureExpression})`), { timeout: 30_000 }).toBe(true);
         for (const width of [1440, 800]) {
           await agentBrowser(browser.binary, sessionEnv(browser), ["set", "viewport", String(width), "900"]);

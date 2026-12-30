@@ -181,7 +181,7 @@ it("a conversation setting cleared on My Cloud stays cleared", async () => {
 
 it("a move of another account the Admin paused does not hold a copy to this account's My Cloud, and no button is off without a reason", async () => {
   writeFileSync(fx.journalFile, JSON.stringify({ v: 1, phase: "copy", paused: true, frozenAt: Date.now() - 60_000, startedAt: Date.now() - 120_000,
-    cloud: { origin: "https://omb-u-other.fly.dev", account: "acct-other" } }));
+    cloud: { origin: "https://odb-u-other.fly.dev", account: "acct-other" } }));
   try {
     expect(fx.copy.state(), "the copy runs").toMatchObject({ available: true });
     expect(fx.copy.state().held).toBeUndefined();

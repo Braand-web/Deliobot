@@ -2,7 +2,7 @@ import type { InstanceInfo, ModelSelection } from "@/state/store";
 import { useSyncExternalStore } from "react";
 import { favoriteKey } from "./favorite-models";
 
-const STORAGE_KEY = "omb-hidden-models";
+const STORAGE_KEY = "odb-hidden-models";
 const NONE: ReadonlySet<string> = new Set();
 const listeners = new Set<() => void>();
 let current: ReadonlySet<string> | null = null;

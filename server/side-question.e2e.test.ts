@@ -2,10 +2,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOdb } from "../scripts/control-odb.ts";
 
 it("asks /btw side questions beside a chat, leaves the chat as it was, and keeps one as a fork", async () => {
-  const scratch = mkdtempSync(join(tmpdir(), "omb-side-question-"));
+  const scratch = mkdtempSync(join(tmpdir(), "odb-side-question-"));
   const routes = join(scratch, "routes.json");
   const log = join(scratch, "text-log.jsonl");
   // The fake answers with the first marker a prompt holds, and a follow-up's prompt repeats the earlier question.
@@ -24,7 +24,7 @@ it("asks /btw side questions beside a chat, leaves the chat as it was, and keeps
   const prompts = () => readFileSync(log, "utf8").trim().split("\n").map((line) => (JSON.parse(line) as { prompt: string }).prompt).filter((prompt) => prompt.includes("<side-question>"));
 
   try {
-    const bot = (await runControlOmb(["new-bot", "--name", "Side Tester", "--url", url]) as any).bot;
+    const bot = (await runControlOdb(["new-bot", "--name", "Side Tester", "--url", url]) as any).bot;
     const threadId = bot.activeTaskId as string;
     expect((await api("POST", `/api/bots/${bot.id}/messages`, { text: "Plan the release", threadId })).status).toBe(202);
     await expect.poll(async () => (await messages(threadId)).some((message) => message.role === "bot" && message.kind === "text" && message.text?.includes("hello from fake claude")), { timeout: 20_000 }).toBe(true);
@@ -67,7 +67,7 @@ it("asks /btw side questions beside a chat, leaves the chat as it was, and keeps
 }, 90_000);
 
 it("asks a /btw side question in a room of a member, names the other members' lines, and leaves the room as it was", async () => {
-  const scratch = mkdtempSync(join(tmpdir(), "omb-side-question-room-"));
+  const scratch = mkdtempSync(join(tmpdir(), "odb-side-question-room-"));
   const routes = join(scratch, "routes.json");
   const log = join(scratch, "text-log.jsonl");
   writeFileSync(routes, JSON.stringify({ "Who answered first?": "Room Lead did." }));
@@ -85,15 +85,15 @@ it("asks a /btw side question in a room of a member, names the other members' li
   const prompts = () => readFileSync(log, "utf8").trim().split("\n").map((line) => (JSON.parse(line) as { prompt: string }).prompt).filter((prompt) => prompt.includes("<side-question>"));
 
   try {
-    const lead = (await runControlOmb(["new-bot", "--name", "Room Lead", "--url", url]) as any).bot;
-    const helper = (await runControlOmb(["new-bot", "--name", "Room Helper", "--url", url]) as any).bot;
-    const outsider = (await runControlOmb(["new-bot", "--name", "Outsider", "--url", url]) as any).bot;
+    const lead = (await runControlOdb(["new-bot", "--name", "Room Lead", "--url", url]) as any).bot;
+    const helper = (await runControlOdb(["new-bot", "--name", "Room Helper", "--url", url]) as any).bot;
+    const outsider = (await runControlOdb(["new-bot", "--name", "Outsider", "--url", url]) as any).bot;
     const { body: { group } } = await api("POST", "/api/groups", {
       name: "Launch room", memberIds: [lead.id, helper.id], setup: { bulletin: "", defaultResponder: { kind: "everyone" } },
     });
     expect((await api("POST", `/api/groups/${group.id}/messages`, { text: "Plan the launch", threadId: group.threadId })).status).toBeLessThan(300);
     await expect.poll(async () => new Set((await messages(group.threadId)).filter((message) => message.role === "bot" && message.kind === "text").map((message: any) => message.from?.botId)).size, { timeout: 30_000 }).toBe(2);
-    await runControlOmb(["wait", "--channel", group.id, "--timeout", "30", "--url", url]);
+    await runControlOdb(["wait", "--channel", group.id, "--timeout", "30", "--url", url]);
     const before = await messages(group.threadId);
 
     const asked = await api("POST", "/api/side-question", { botId: helper.id, threadId: group.threadId, text: "Who answered first?" });

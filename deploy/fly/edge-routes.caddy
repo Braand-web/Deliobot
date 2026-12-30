@@ -3,12 +3,12 @@
 encode zstd gzip
 
 # What the server reads as a by-address probe (server/cloud-power.ts): never a client's own copy.
-request_header -X-Omb-Probe
-@byAddress not host {$OMB_CLOUD_PUBLIC_HOST}
+request_header -X-Odb-Probe
+@byAddress not host {$ODB_CLOUD_PUBLIC_HOST}
 
 # Fly's health check reaches the machine by address, not by name.
 handle /api/health {
-	request_header @byAddress X-Omb-Probe address
+	request_header @byAddress X-Odb-Probe address
 	reverse_proxy 127.0.0.1:8799 {
 		lb_try_duration {$ODB_CLOUD_EDGE_HOLD:0s}
 		lb_try_interval 50ms

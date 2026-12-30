@@ -2,11 +2,11 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOdb } from "../scripts/control-odb.ts";
 import { removeTempDir } from "./testing/cleanup.ts";
 
 it("pins a real request, delivers its completion to code, and deduplicates later API events without AI", async () => {
-  const folder = mkdtempSync(join(tmpdir(), "omb-deterministic-")), gate = join(folder, "finish");
+  const folder = mkdtempSync(join(tmpdir(), "odb-deterministic-")), gate = join(folder, "finish");
   const fixture = await launchVerificationServer({ FAKE_CLAUDE_MODE: "slow", FAKE_CLAUDE_SLOW_FINISH_GATE: gate });
   const evidence: unknown[] = [];
   const api = async (method: string, path: string, body?: unknown, expected = 200, token?: string) => {
@@ -21,7 +21,7 @@ it("pins a real request, delivers its completion to code, and deduplicates later
     const worker = (await api("POST", "/api/bots", { name: "Build worker" }, 201)).bot;
     const routine = (await api("POST", "/api/routines", { name: "Build completion handler", prompt: "Only report if the code asks.", botId: owner.id, schedule: { type: "event" }, script: { code: "return { state: { count: (state?.count ?? 0) + 1, event: input.event } };" } }, 201)).routine;
     expect(routine.nextRunAt).toBeNull();
-    const send = (bot: any, text: string) => runControlOmb(["send", "--bot", bot.id, "--task", bot.threadId, "--text", text, "--url", fixture.info.url]);
+    const send = (bot: any, text: string) => runControlOdb(["send", "--bot", bot.id, "--task", bot.threadId, "--text", text, "--url", fixture.info.url]);
     const sent = await send(worker, "Build the fixture target"); evidence.push({ targetSend: sent });
     await expect.poll(async () => (await messages(worker.threadId)).some(message => message.role === "user" && message.requestPending)).toBe(true);
     const request = (await messages(worker.threadId)).findLast(message => message.role === "user");

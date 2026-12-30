@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { parseSkillMd } from "../shared/skill-md.ts";
-import { installLibrarySkill, setLibrarySkillEveryBot, skillsLibraryRoot } from "./skill-library.ts";
+import { installLibrarySkill, setLibraryChiefChoice, setLibrarySkillEveryBot, setLibrarySkillOptOut, skillsLibraryRoot } from "./skill-library.ts";
 import { parseSkillSource } from "./skill-fetch.ts";
 import { zipFolder } from "./share-zip.ts";
 import { deviceIdsForBot, listSkillDevices } from "./workspace-skills-devices.ts";
@@ -117,8 +117,8 @@ describe("workspace-skills archive & markdown helpers", () => {
   });
 
   it("auto-discovers bare .mjs scripts inside linked folders and copies them to workspace", () => {
-    const dataDir = makeTempDir("omb-ws-mjs-linked-");
-    const externalDir = makeTempDir("omb-ext-mjs-");
+    const dataDir = makeTempDir("odb-ws-mjs-linked-");
+    const externalDir = makeTempDir("odb-ext-mjs-");
     writeFileSync(join(externalDir, "daily-brief.mjs"), "// Builds the daily engineering brief.\nconsole.log('hi');\n");
 
     const linked = addLinkedSkillFolder(externalDir, { allBots: true, departments: [], bots: [] }, dataDir);
@@ -140,7 +140,7 @@ describe("workspace-skills archive & markdown helpers", () => {
 
 describe("workspace-skills store, scopes, linked folders & computer scanning", () => {
   it("keeps colliding imports readable when the suffix lands beside a hyphen", () => {
-    const dataDir = makeTempDir("omb-ws-import-");
+    const dataDir = makeTempDir("odb-ws-import-");
     const stem = "a".repeat(61);
     const name = `${stem}-ab`;
     const install = (body: string) => installWorkspaceSkillFolder({
@@ -161,7 +161,7 @@ describe("workspace-skills store, scopes, linked folders & computer scanning", (
   });
 
   it("marks a skill whose SKILL.md says disable-model-invocation, so the model is never offered it", () => {
-    const dataDir = makeTempDir("omb-ws-manual-");
+    const dataDir = makeTempDir("odb-ws-manual-");
     const md = (name: string, extra = "") => `---\nname: ${name}\ndescription: Demo\n${extra}---\nbody\n`;
     for (const [name, extra] of [["ship", "disable-model-invocation: true\n"], ["tidy", ""]]) {
       installWorkspaceSkillFolder({ source: "Local folder", sourceKind: "local", files: [{ path: "SKILL.md", content: md(name, extra) }], autoEnableClean: true, dataDir });
@@ -173,8 +173,8 @@ describe("workspace-skills store, scopes, linked folders & computer scanning", (
   });
 
   it("marks a linked skill manual-only when its SKILL.md has only that line in its frontmatter", () => {
-    const dataDir = makeTempDir("omb-ws-manual-linked-");
-    const externalDir = makeTempDir("omb-ext-manual-");
+    const dataDir = makeTempDir("odb-ws-manual-linked-");
+    const externalDir = makeTempDir("odb-ext-manual-");
     mkdirSync(join(externalDir, "ship"));
     writeFileSync(join(externalDir, "ship", "SKILL.md"), "---\ndisable-model-invocation: true\n---\nShip the release.\n");
     expect("error" in addLinkedSkillFolder(externalDir, { allBots: true, departments: [], bots: [] }, dataDir)).toBe(false);
@@ -185,7 +185,7 @@ describe("workspace-skills store, scopes, linked folders & computer scanning", (
   });
 
   it("makes room for the copy suffix when duplicating a long skill name", () => {
-    const dataDir = makeTempDir("omb-ws-copy-");
+    const dataDir = makeTempDir("odb-ws-copy-");
     const stem = "b".repeat(58);
     const name = `${stem}-abcd`;
     expect(createWorkspaceSkill({ name, dataDir })).toMatchObject({ name });
@@ -202,7 +202,7 @@ describe("workspace-skills store, scopes, linked folders & computer scanning", (
     ["has Windows line endings", "---\r\nname: other\r\ndescription: Review pull requests\r\n---\r\n\r\nCheck tests.\r\n"],
     ["has text on the closing line", "---\nname: other\ndescription: Review pull requests\n---draft\n\nname: kept\n---\nCheck tests.\n"],
   ])("changes only the name when a saved SKILL.md %s", (_, content) => {
-    const dataDir = makeTempDir("omb-ws-skills-");
+    const dataDir = makeTempDir("odb-ws-skills-");
     createWorkspaceSkill({ name: "code-review", description: "Review pull requests", instructions: "Check tests.", dataDir });
     const saved = writeWorkspaceSkillFile("code-review", "SKILL.md", content, dataDir);
     expect(saved).not.toHaveProperty("error");
@@ -210,7 +210,7 @@ describe("workspace-skills store, scopes, linked folders & computer scanning", (
   });
 
   it("creates, edits, duplicates, renames, scopes, and resolves skills across bots and departments", () => {
-    const dataDir = makeTempDir("omb-ws-skills-");
+    const dataDir = makeTempDir("odb-ws-skills-");
     const created = createWorkspaceSkill({
       name: "code-review",
       description: "Review pull requests carefully",
@@ -257,8 +257,8 @@ describe("workspace-skills store, scopes, linked folders & computer scanning", (
   });
 
   it("auto-scans computer AI tool folders (including Hermes nested categories) and supports linked folders", () => {
-    const fakeHome = makeTempDir("omb-fake-home-");
-    const dataDir = makeTempDir("omb-ws-linked-");
+    const fakeHome = makeTempDir("odb-fake-home-");
+    const dataDir = makeTempDir("odb-ws-linked-");
     const hermesSkill = join(fakeHome, ".hermes", "skills", "coding", "refactor-helper");
     mkdirSync(hermesSkill, { recursive: true });
     writeFileSync(join(hermesSkill, "SKILL.md"), "---\nname: refactor-helper\ndescription: Clean refactors\n---\nKeep diffs tight.");
@@ -276,7 +276,7 @@ describe("workspace-skills store, scopes, linked folders & computer scanning", (
     });
     expect("error" in copied).toBe(false);
 
-    const externalDir = makeTempDir("omb-external-skills-");
+    const externalDir = makeTempDir("odb-external-skills-");
     mkdirSync(join(externalDir, "team-style"), { recursive: true });
     writeFileSync(join(externalDir, "team-style", "SKILL.md"), "---\nname: team-style\ndescription: Style guide\n---\nUse sentence case.");
 
@@ -295,7 +295,7 @@ describe("workspace-skills store, scopes, linked folders & computer scanning", (
   });
 
   it("discovers local, cloud, team cloud, and VPS devices and applies device-scoped skills", () => {
-    const dataDir = makeTempDir("omb-ws-devices-");
+    const dataDir = makeTempDir("odb-ws-devices-");
     const devices = listSkillDevices(
       [
         { id: "b-local", section: "Engineering", computer: "local" },
@@ -344,7 +344,7 @@ describe("workspace-skills store, scopes, linked folders & computer scanning", (
   });
 
   it("includes skills-library assignments, every-bot grants, file reads, and workspace copies in Skill Finder", () => {
-    const dataDir = makeTempDir("omb-ws-lib-");
+    const dataDir = makeTempDir("odb-ws-lib-");
     const root = skillsLibraryRoot(dataDir);
 
     const assigned = installLibrarySkill({
@@ -410,8 +410,26 @@ describe("workspace-skills store, scopes, linked folders & computer scanning", (
     expect(copied.files).toEqual(["SKILL.md", "templates/notes.md"]);
   });
 
+  it("shows what a Chief of Staff turned on over the person's opt-out, and off over their assignment", () => {
+    const dataDir = makeTempDir("odb-ws-chief-");
+    const root = skillsLibraryRoot(dataDir);
+    for (const name of ["brief", "standup"]) {
+      const instructions = `---\nname: ${name}\ndescription: Writes the ${name}.\n---\nDo it.\n`;
+      expect(installLibrarySkill({ name, instructions, source: "library import", reviewState: "approved", root })).not.toHaveProperty("error");
+    }
+    const bot = { id: "bot-a", name: "Maya", section: "Engineering", assignedSkills: ["standup"] };
+    setLibrarySkillOptOut("bot-a", "brief", true, dataDir);
+    const shown = () => Object.fromEntries(listWorkspaceSkillsSnapshot([bot], { dataDir, localAvailable: false }).skills
+      .filter((skill) => skill.origin === "library").map((skill) => [skill.name, { bots: skill.scope.bots, off: skill.botOff }]));
+    expect(shown()).toEqual({ brief: { bots: [], off: [] }, standup: { bots: ["bot-a"], off: [] } });
+
+    setLibraryChiefChoice(bot, "brief", true, dataDir);
+    setLibraryChiefChoice(bot, "standup", false, dataDir);
+    expect(shown()).toEqual({ brief: { bots: ["bot-a"], off: [] }, standup: { bots: ["bot-a"], off: ["bot-a"] } });
+  });
+
   it("persists optional frontmatter version in workspace index, updates/clears it on edit, and rewrites top-level name safely on collision", () => {
-    const dataDir = makeTempDir("omb-ws-version-");
+    const dataDir = makeTempDir("odb-ws-version-");
     const skillMd = [
       "---",
       "description: |",

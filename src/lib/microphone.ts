@@ -2,7 +2,7 @@
 // here, not on the server. Empty means the computer's own default microphone.
 import { useSyncExternalStore } from "react";
 
-export const MICROPHONE_KEY = "omb-microphone";
+export const MICROPHONE_KEY = "odb-microphone";
 
 const AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true } as const;
 

@@ -7,7 +7,7 @@ required.
 pnpm exec vitest run server/deterministic-automations.e2e.test.ts
 pnpm exec vitest run server/app-triggers.test.ts server/routine-due.test.ts server/host/routine-script-host.test.ts
 pnpm exec vitest run server/wait-thread.test.ts server/host/routine-scripts.test.ts server/automation-storage.test.ts
-OMB_UI_E2E=1 pnpm exec vitest run scripts/testing/automations-journey.ui.e2e.test.ts -t 'shows event-only'
+ODB_UI_E2E=1 pnpm exec vitest run scripts/testing/automations-journey.ui.e2e.test.ts -t 'shows event-only'
 ```
 
 The server fixture starts two fake-engine conversations, pins the target

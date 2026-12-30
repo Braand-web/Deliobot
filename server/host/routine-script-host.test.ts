@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 function host(over: Partial<RoutineScriptHost> = {}): RoutineScriptHost & { minted: unknown[]; ended: string[] } {
-  const root = mkdtempSync(join(tmpdir(), "omb-script-host-"));
+  const root = mkdtempSync(join(tmpdir(), "odb-script-host-"));
   dirs.push(root);
   const minted: unknown[] = [], ended: string[] = [];
   return {

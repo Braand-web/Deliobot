@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { redactLaunch, savedLaunches } from "./engine-prestart-saved.ts";
-import { createEnginePrestart, OPENED_AGAIN_AFTER_MS, OPENED_SETTLE_MS, prestartClosed, type EnginePrestartDeps, type SessionCredentials } from "./engine-prestart.ts";
+import { bearerForGrants, bearerHolder, createEnginePrestart, OPENED_AGAIN_AFTER_MS, OPENED_SETTLE_MS, prestartClosed, type EnginePrestartDeps, type SessionCredentials } from "./engine-prestart.ts";
 
 const FIRST = "11111111-aaaa-4aaa-8aaa-111111111111";
 const NEXT = "22222222-bbbb-4bbb-8bbb-222222222222";
@@ -471,7 +471,7 @@ describe("what is never started ahead", () => {
 
 describe("a bot's last launch, kept across a restart", () => {
   let dir = "";
-  beforeEach(() => { vi.useFakeTimers(); dir = mkdtempSync(join(tmpdir(), "omb-launches-")); });
+  beforeEach(() => { vi.useFakeTimers(); dir = mkdtempSync(join(tmpdir(), "odb-launches-")); });
   afterEach(() => { vi.useRealTimers(); rmSync(dir, { recursive: true, force: true }); });
 
   it("starts the first conversation after a restart from the launch kept before it, with new bearers and none written", () => {
@@ -517,16 +517,16 @@ describe("a bot's last launch, kept across a restart", () => {
     expect(kept).not.toBeNull();
     expect(kept!.input).not.toContain(connectors);
     expect(kept!.input).not.toContain(control);
-    expect(kept!.input).toMatch(/Bearer omb-bearer-[a-f0-9]{16}-0/);
+    expect(kept!.input).toMatch(/Bearer odb-bearer-[a-f0-9]{16}-0/);
     const custom = { ...launch, input: JSON.stringify({ integrations: { ...input.integrations, custom: { mine: { command: "x", args: [], env: { MINE_API_KEY: "live-123456789" } } } } }) };
     expect(redactLaunch(custom)).toBeNull();
   });
 
   it("drops a kept launch of the bot's own MCP servers that an earlier build wrote, and writes the file again without it", () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-launches-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-launches-"));
     try {
       const file = join(dir, "engine-launches.json");
-      const placeholder = "omb-bearer-0123456789abcdef-0";
+      const placeholder = "odb-bearer-0123456789abcdef-0";
       const plain = { instanceId: "claude", threadId: FIRST, shape: "s", input: JSON.stringify({ integrations: { agents: { env: { ODB_COMMS_TOKEN: placeholder } } } }), bearers: [{ slot: "bot agents", grants: "{}", token: placeholder }] };
       const keyed = { ...plain, threadId: NEXT, input: JSON.stringify({ integrations: { custom: { mine: { command: "npx", args: [], env: { NOTION_KEY: "ntn_secret_value_123" } } } } }) };
       writeFileSync(file, JSON.stringify({ plain, keyed }));
@@ -555,4 +555,15 @@ describe("a bot's last launch, kept across a restart", () => {
     expect(redactLaunch(launch)).toBeNull();
     expect(redactLaunch({ ...launch, input: JSON.stringify({ integrations: { agents: { env: { ODB_COMMS_TOKEN: "a".repeat(48), ODB_SKILL_AUTHORING_ENABLED: "1", ODB_HOOK_TOKEN_FILE: "/tmp/x" } } } }) })).not.toBeNull();
   });
+});
+
+it("knows whose bearer of one kind a request carries, and no other's", () => {
+  const credentials: SessionCredentials = new Map();
+  const docs = bearerForGrants(credentials, FIRST, "bot signed-in", "g"), agents = bearerForGrants(credentials, FIRST, "bot agents", "g");
+  const other = bearerForGrants(credentials, NEXT, "bot-2 signed-in", "g");
+  expect(bearerHolder(credentials, `Bearer ${docs}`, "signed-in")).toEqual({ botId: "bot", threadId: FIRST });
+  expect(bearerHolder(credentials, `Bearer ${other}`, "signed-in")).toEqual({ botId: "bot-2", threadId: NEXT });
+  for (const none of [undefined, "", "Bearer ", docs, `Bearer ${docs}x`, `Bearer ${agents}`]) expect(bearerHolder(credentials, none, "signed-in"), String(none)).toBeNull();
+  credentials.delete(FIRST);
+  expect(bearerHolder(credentials, `Bearer ${docs}`, "signed-in"), "the conversation was stopped").toBeNull();
 });

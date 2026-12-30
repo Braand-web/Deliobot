@@ -951,7 +951,7 @@ describe("createOpenAIChatRuntime refused tool calls", () => {
       message: `The model tried to use a tool it was not given ("JSON"). Nothing ran. Retry; if it keeps happening, rephrase the request or choose another model. Provider: ${refusal.message}`,
     });
     expect(events.at(-1)).toMatchObject({ type: "turn.completed", ok: false, stopReason: "error" });
-    flushNativeLog("thread");
+    await flushNativeLog("thread");
     const refusals = readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line)).filter((entry) => entry.msg?.refused);
     expect(refusals.map((entry) => entry.msg)).toEqual([1, 2, 3].map((attempt) => ({ refused: "tool_use_failed", attempt, error: refusal })));
   });
@@ -1459,7 +1459,7 @@ describe("createOpenAIChatRuntime output-limit continuation", () => {
   });
 
   it.each(["text", "reasoning"] as const)("stops %s continuations at the cap and commits partial text once", async (kind) => {
-    const dataDir = mkdtempSync(join(tmpdir(), "omb-output-cap-"));
+    const dataDir = mkdtempSync(join(tmpdir(), "odb-output-cap-"));
     process.env.ODB_DATA_DIR = dataDir;
     let requests = 0;
     try {

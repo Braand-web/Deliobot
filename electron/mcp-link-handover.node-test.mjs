@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 import { ASLEEP_MS, createLinkHandover, LINK_ROUTE, RECHECK_MS, RETRY_MS } from "./mcp-link-handover.mjs";
 
-const ORIGIN = "https://omb-u-1.fly.dev", SECRET = "k".repeat(43), URL = "https://mcp.test/mcp/move/abc";
+const ORIGIN = "https://odb-u-1.fly.dev", SECRET = "k".repeat(43), URL = "https://mcp.test/mcp/move/abc";
 const ENDED = { status: 410, body: { code: "ended" } };
 
 /** This computer's link, its move, its own copy and My Cloud, driven by hand: `answers` are My Cloud's, one per request,
@@ -15,7 +15,7 @@ const ENDED = { status: 410, body: { code: "ended" } };
  * secret, takes the address back, so this computer's copy is put aside (`elsewhere`). `deletes`: this computer's copy
  * turns its link off when asked. */
 function harness({ phase = "done", extra = {}, answers = [], ended = false, asleep = false, key = SECRET, here = null, wakes = false, deletes = true } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "omb-link-handover-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-link-handover-"));
   const keyFile = join(dir, "grok-connector-key");
   if (key) writeFileSync(keyFile, `${key}\n`);
   const world = { journal: { v: 1, phase, cloud: { origin: ORIGIN, account: "acct-1" }, ...extra }, handed: null, ended, asleep, here, clock: 1_000, opened: 0, closed: 0, sent: [], local: [], timers: [], logs: [] };

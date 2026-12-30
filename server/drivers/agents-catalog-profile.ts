@@ -48,6 +48,8 @@ export interface CatalogProfile {
   /** Hindsight is on with a working key for this conversation, and the bot's memory is on: hindsight_recall, hindsight_reflect and
    * hindsight_retain are mounted. Absent means off. */
   hindsight?: boolean;
+  /** The owner has a phone bots may ring, Live calls are set up, not a Team Cloud and not a room: call_phone is mounted. */
+  callPhone?: boolean;
   /** A cloud computer can be had here (Boat): the meeting tools and reset_cloud_computer are mounted. */
   meetings?: boolean;
   /** The connected media providers' whole API (media_* tools): a Delio account is connected. */
@@ -89,6 +91,7 @@ export function catalogProfileFromEnv(env: NodeJS.ProcessEnv): CatalogProfile {
     imageGeneration: env.ODB_IMAGE_GENERATION === "1",
     videoGeneration: env.ODB_VIDEO_GENERATION === "1",
     hindsight: env.ODB_HINDSIGHT === "1",
+    callPhone: env.ODB_CALL_PHONE === "1",
     meetings: env.ODB_MEETINGS === "1",
     mediaHub: env.ODB_MEDIA_HUB === "1",
     musicGeneration: env.ODB_MUSIC_GENERATION === "1",

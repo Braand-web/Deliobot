@@ -1,7 +1,7 @@
 // Run with: node scripts/smoke-place-page-view.mjs
 // Linux CI needs xvfb-run.
 //
-// The place's page in a child view of its own (place-page.mjs, behind the internal --omb-place-page-view switch), in real
+// The place's page in a child view of its own (place-page.mjs, behind the internal --odb-place-page-view switch), in real
 // Electron with windows that are never shown.
 // - The checks run: the window's own page is blank with no preload; the view fills the window and follows its size; the
 //   app's own preload runs in the view's page, and its calls map to the window; the navigation guard, context menu, zoom,
@@ -48,7 +48,7 @@ function leavingServer(pages) {
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 if (!process.versions.electron) {
-  const data = mkdtempSync(join(tmpdir(), "omb-place-page-view-smoke-"));
+  const data = mkdtempSync(join(tmpdir(), "odb-place-page-view-smoke-"));
   let failed = false;
   const child = (args, ms) => new Promise((resolve) => {
     const started = Date.now();
@@ -102,7 +102,7 @@ const finish = (code) => app.exit(code);
 setTimeout(() => { console.error(`[place-page-view] failed: timed out after "${last}"`); finish(1); }, 90_000).unref();
 
 async function checks() {
-  app.commandLine.appendSwitch("omb-place-page-view");
+  app.commandLine.appendSwitch("odb-place-page-view");
   await app.whenReady();
   const server = await leavingServer({ "": PAGE });
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -111,7 +111,7 @@ async function checks() {
   installPlacePage({ window: () => mainWindow, BrowserWindow, webContents, createView: (options) => new WebContentsView(options) });
 
   // As main's createWindow makes it, never shown.
-  const pagePreferences = { contextIsolation: true, preload: join(ROOT, "electron", "preload.cjs"), additionalArguments: [`--omb-local-origin=${origin}`, "--omb-app-version=0.0.0"] };
+  const pagePreferences = { contextIsolation: true, preload: join(ROOT, "electron", "preload.cjs"), additionalArguments: [`--odb-local-origin=${origin}`, "--odb-app-version=0.0.0"] };
   const win = new BrowserWindow({ show: false, width: 1200, height: 800, minWidth: 840, minHeight: 620, ...windowChromeOptions(process.platform, true), webPreferences: placeWindowPreferences(pagePreferences) });
   let ownNavigated = false;
   win.webContents.on("did-start-navigation", () => { ownNavigated = true; });
@@ -145,7 +145,7 @@ async function checks() {
   page.on("page-title-updated", (_event, title) => titles.push(title));
   await page.loadURL(`${origin}/`);
   await until(() => titles.includes("Place page"), "the page's title");
-  assert.equal(await page.executeJavaScript("typeof window.ogb?.windowControls?.state"), "function", "the app's preload runs in the view's page");
+  assert.equal(await page.executeJavaScript("typeof window.odb?.windowControls?.state"), "function", "the app's preload runs in the view's page");
   step("the app's preload runs in the view's page, and its title reaches main");
 
   // The context menu comes from the view's page at the page's own coordinates. (Posted input reaches a page of this
@@ -164,7 +164,7 @@ async function checks() {
     senders.push({ window: windowOf(event.sender) === win, top: fromPageOf(event, win), place: isPlacePage(event.sender) });
     return { maximized: false };
   });
-  assert.deepEqual(await page.executeJavaScript("window.ogb.windowControls.state()"), { maximized: false });
+  assert.deepEqual(await page.executeJavaScript("window.odb.windowControls.state()"), { maximized: false });
   assert.deepEqual(senders, [{ window: true, top: true, place: true }]);
   step("a call from the view's page maps to its window and passes the place-page checks");
 

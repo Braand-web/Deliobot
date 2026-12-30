@@ -1,12 +1,12 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
-import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOdb } from "../scripts/control-odb.ts";
 
 it("returns whole Unicode characters at search snippet edges through the HTTP route", async () => {
   const fixture = await launchVerificationServer();
   try {
-    const { bot } = await runControlOmb(["new-bot", "--name", "Unicode search fixture", "--url", fixture.info.url]) as {
+    const { bot } = await runControlOdb(["new-bot", "--name", "Unicode search fixture", "--url", fixture.info.url]) as {
       bot: { activeTaskId: string };
     };
     const text = `prefix🐭${"x".repeat(59)}needle${"y".repeat(89)}𠮷suffix`;

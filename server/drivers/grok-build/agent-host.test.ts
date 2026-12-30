@@ -27,7 +27,7 @@ const PLUS_CATALOG: ModelListItem[] = [
 let scratch: string;
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), "omb-grok-agent-host-"));
+  scratch = mkdtempSync(join(tmpdir(), "odb-grok-agent-host-"));
 });
 
 afterEach(() => {

@@ -23,8 +23,8 @@ let pagePlaced = () => {};
 /** The place window's page view, by window, while the switch is on. */
 const pageViews = new WeakMap();
 
-/** The internal switch that puts the place's page in a child view of its own: `--omb-place-page-view`. */
-export const PAGE_VIEW_SWITCH = "omb-place-page-view";
+/** The internal switch that puts the place's page in a child view of its own: `--odb-place-page-view`. */
+export const PAGE_VIEW_SWITCH = "odb-place-page-view";
 /** The place window's own page while its place's page is in a view: blank, no preload, nothing it may run. */
 export const BLANK_PAGE_PREFERENCES = Object.freeze({ contextIsolation: true, sandbox: true, nodeIntegration: false });
 /** The window's events after which the page view is laid out again. */

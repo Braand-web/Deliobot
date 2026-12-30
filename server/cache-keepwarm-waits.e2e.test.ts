@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOdb } from "../scripts/control-odb.ts";
 import type { WireBot } from "../shared/wire.ts";
 import type { RoutineRun } from "./routines.ts";
 
@@ -9,7 +9,7 @@ it("ends a wait follow-up's paused cache window and keeps the person's next turn
   const fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_CONTEXT_TOKENS: "100000" },
     undefined, undefined, undefined, undefined, { scripted: true });
   const { url, dataDir } = fixture.info;
-  const control = (...args: string[]) => runControlOmb([...args, "--url", url]);
+  const control = (...args: string[]) => runControlOdb([...args, "--url", url]);
   const api = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
     const response = await fetch(url + path, {
       method, headers: { "content-type": "application/json", origin: url },
@@ -61,7 +61,7 @@ it("ends a check-back's cache window without a routine run and re-arms for the n
   const fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_CONTEXT_TOKENS: "100000", ODB_TEST_CHECK_BACK_CLOCK: "1" },
     undefined, undefined, undefined, undefined, { scripted: true });
   const { url, dataDir } = fixture.info;
-  const control = (...args: string[]) => runControlOmb([...args, "--url", url]);
+  const control = (...args: string[]) => runControlOdb([...args, "--url", url]);
   const api = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
     const response = await fetch(url + path, {
       method, headers: { "content-type": "application/json", origin: url },

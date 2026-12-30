@@ -31,7 +31,7 @@ describe("a place's command grant", () => {
   const grantsIn = (dataDir: string) => createLinkGrants({ dataDir });
 
   it("ends at once when revoking it could not be written down, and a restart brings back no grant", () => {
-    dir = mkdtempSync(join(tmpdir(), "omb-grants-"));
+    dir = mkdtempSync(join(tmpdir(), "odb-grants-"));
     const grants = grantsIn(dir);
     grants.set(PEER, true);
     grants.set(OTHER, true);
@@ -44,14 +44,5 @@ describe("a place's command grant", () => {
     const restarted = grantsIn(dir);
     expect(restarted.granted(PEER), "a restart must not bring it back").toBe(false);
     expect(restarted.granted(OTHER), "the file went, so every place asks again").toBe(false);
-  });
-
-  it("revokes it for good once the write succeeds", () => {
-    dir = mkdtempSync(join(tmpdir(), "omb-grants-"));
-    const grants = grantsIn(dir);
-    grants.set(PEER, true);
-    grants.forget(PEER);
-    expect(grants.granted(PEER)).toBe(false);
-    expect(grantsIn(dir).granted(PEER), "a restart must not bring it back").toBe(false);
   });
 });

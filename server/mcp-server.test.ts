@@ -529,6 +529,9 @@ describe("MCP tool execution", () => {
     expect(result.instances[0]).not.toHaveProperty("cliCandidates");
     expect(result.instances[0]).not.toHaveProperty("install");
     expect(result.instances[0].snapshot).toEqual({ state: "available" });
+    // A refused key or a missing sign-in is said, but not the reason, which can name a path.
+    const refused: any = await handleToolCall("list_available_models", {}, async () => ({ instances: [{ instanceId: "openai", snapshot: { state: "available", authenticated: false, reason: "/secret/path" } }] }));
+    expect(refused.instances[0].snapshot).toEqual({ state: "available", authenticated: false });
   });
 });
 
@@ -740,6 +743,15 @@ describe("connection security and discovery", () => {
       return { ...jsonResponse({}), json: vi.fn(async () => { throw new Error("not json"); }) };
     }) as any;
     await expect(request("/api/health", {}, "https://delio.example.com")).rejects.toThrow("non-JSON response");
+  });
+
+  it("refuses a token that no request can carry, without showing it", async () => {
+    process.env.OPENDELIOBOT_TOKEN = "odb_sess_fixture\n# for the server";
+    globalThis.fetch = vi.fn() as any;
+    const refused = await request("/api/health", {}, "https://delio.example.com").then(() => null, (error: Error) => error.message);
+    expect(refused).toContain("OPENDELIOBOT_TOKEN has a space, a line break");
+    expect(refused).not.toContain("odb_sess_fixture");
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
   it("explains how to authorize packaged write refusals", async () => {

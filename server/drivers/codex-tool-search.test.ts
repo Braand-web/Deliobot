@@ -25,7 +25,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
 
 let dir: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "omb-codex-search-"));
+  dir = mkdtempSync(join(tmpdir(), "odb-codex-search-"));
   useToolUsageFile(join(dir, "usage.json"));
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));

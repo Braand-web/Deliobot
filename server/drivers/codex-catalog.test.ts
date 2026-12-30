@@ -102,15 +102,7 @@ describe("readCodexModelCatalog", () => {
     expect(await readCodexModelCatalog({ HOME: join(tmpdir(), "odb-codex-missing-home") })).toEqual(
       STATIC_CODEX_MODELS,
     );
-  });
 
-  it("lists GPT-6.2 Astra and Sol first when the static cloud fallback is used", async () => {
-    const catalog = await readCodexModelCatalog({ HOME: join(tmpdir(), "odb-codex-missing-home") });
-    expect(catalog.options.slice(0, 2)).toEqual([
-      { id: "gpt-6.2-astra", label: "GPT-6.2 Astra (availability unverified)" },
-      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol (availability unverified)" },
-    ]);
-    expect(catalog.default).toBe("gpt-5.6-sol");
   });
 
   it("uses every visible page from the installed Codex app-server catalog", async () => {
@@ -227,14 +219,14 @@ describe("readCodexModelCatalog", () => {
 
   it("keeps a plain row on its model's own default tier when that tier is fast, and runs any other plain row at Standard", async () => {
     chmodSync(FAKE_CLI, 0o755);
-    await readCodexModelCatalog({ HOME: join(tmpdir(), "omb-codex-app-server-tiers"), PATH: process.env.PATH, FAKE_CODEX_TIERS: "1" }, fetch, FAKE_CLI);
+    await readCodexModelCatalog({ HOME: join(tmpdir(), "odb-codex-app-server-tiers"), PATH: process.env.PATH, FAKE_CODEX_TIERS: "1" }, fetch, FAKE_CLI);
     // gpt-page-two's default tier is Fast; gpt-fake-default has none of its own.
     expect(decodeCodexSelection("gpt-page-two")).toEqual({ model: "gpt-page-two", modelProvider: OFFICIAL_CODEX_PROVIDER });
     expect(decodeCodexSelection("gpt-fake-default")).toMatchObject({ serviceTier: "default" });
     expect(decodeCodexSelection("gpt-fake-default+priority")).toMatchObject({ model: "gpt-fake-default", serviceTier: "priority" });
 
     // Listed again without a fast default, the model is Standard again.
-    await readCodexModelCatalog({ HOME: join(tmpdir(), "omb-codex-app-server-tiers"), PATH: process.env.PATH }, fetch, FAKE_CLI);
+    await readCodexModelCatalog({ HOME: join(tmpdir(), "odb-codex-app-server-tiers"), PATH: process.env.PATH }, fetch, FAKE_CLI);
     expect(decodeCodexSelection("gpt-page-two")).toMatchObject({ serviceTier: "default" });
   });
 

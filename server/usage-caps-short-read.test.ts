@@ -25,7 +25,7 @@ const row = (seconds: number, costUsd: number) => ({
   input: 1_000, output: 500, costUsd, trigger: { kind: "owner" as const },
 });
 let dataDir: string;
-beforeEach(() => { dataDir = mkdtempSync(join(tmpdir(), "omb-cap-short-read-")); resetUsageTotalsForTests(); });
+beforeEach(() => { dataDir = mkdtempSync(join(tmpdir(), "odb-cap-short-read-")); resetUsageTotalsForTests(); });
 afterEach(async () => { io.limit = 0; resetUsageTotalsForTests(); await removeTempDir(dataDir); });
 
 async function seed() {

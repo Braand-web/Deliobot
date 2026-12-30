@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 function fixture() {
-  const directory = mkdtempSync(join(tmpdir(), "omb-inspector-short-reads-"));
+  const directory = mkdtempSync(join(tmpdir(), "odb-inspector-short-reads-"));
   directories.push(directory);
   return { eventsDir: directory, nativeDir: join(directory, "native"), threadId: "fixture" };
 }

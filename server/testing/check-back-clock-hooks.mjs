@@ -1,4 +1,4 @@
-// Loaded with --import in fixtures when OMB_TEST_CHECK_BACK_CLOCK=1: writing a number of milliseconds to
+// Loaded with --import in fixtures when ODB_TEST_CHECK_BACK_CLOCK=1: writing a number of milliseconds to
 // <data dir>/check-back-clock-ms moves the clock check-backs read (server/host/check-backs.ts) on by that much, and
 // nothing else, and their timer looks again every quarter second, so a fixture need not sit through the one-minute
 // minimum. Whether, where and for whom a check-back starts does not change. A process with no data dir (a fake engine
@@ -6,8 +6,8 @@
 import { registerHooks } from "node:module";
 import { join } from "node:path";
 
-const dataDir = process.env.OMB_DATA_DIR;
-if (process.env.OMB_TEST_CHECK_BACK_CLOCK === "1" && dataDir) {
+const dataDir = process.env.ODB_DATA_DIR;
+if (process.env.ODB_TEST_CHECK_BACK_CLOCK === "1" && dataDir) {
   const target = new URL("../host/check-backs.ts", import.meta.url).href;
   const marker = JSON.stringify(join(dataDir, "check-back-clock-ms"));
   const seams = [
@@ -20,7 +20,8 @@ if (process.env.OMB_TEST_CHECK_BACK_CLOCK === "1" && dataDir) {
     load(url, context, nextLoad) {
       const result = nextLoad(url, context);
       if (url !== target) return result;
-      let source = String(result.source);
+      // A Windows checkout has CRLF line endings, and one seam spans two lines.
+      let source = String(result.source).replaceAll("\r\n", "\n");
       for (const [from, to] of seams) {
         if (source.split(from).length !== 2) throw new Error(`The check-back clock seam changed: ${from}`);
         source = source.replace(from, to);

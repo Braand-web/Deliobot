@@ -19,7 +19,7 @@ const auth = { kind: "loopback", scopes: [] } as unknown as RequestAuth;
 const client = "window-aaaaaaaa";
 
 function setup(refusal: ReturnType<Parameters<typeof createRoomMeetingRoutes>[0]["refusal"]> = null) {
-  const dir = mkdtempSync(join(tmpdir(), "omb-room-meeting-routes-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-room-meeting-routes-"));
   dirs.push(dir);
   let threads = 0;
   const meetings = createRoomMeetings({ dataDir: dir, thread: () => ({ threadId: `thread-${++threads}` }), stopThread: vi.fn(), ended: vi.fn() });
@@ -69,7 +69,7 @@ describe("room meeting routes", () => {
 
 describe("meeting_work route", () => {
   it("saves work for the calling bot only, in its meeting's thread, while the meeting is open", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-meeting-work-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-meeting-work-"));
     dirs.push(dir);
     const meetings = createRoomMeetings({ dataDir: dir, thread: () => ({ threadId: "thread-m" }), stopThread: vi.fn(), ended: vi.fn() });
     const started = meetings.start({ groupId: "room-1", title: "Meeting", startKey: "k", starter: { actor: "owner", client } });

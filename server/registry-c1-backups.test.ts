@@ -20,7 +20,7 @@ const roomy = () => ({ free: 100 * GB, total: 200 * GB });
 const scratch: string[] = [];
 const envRole = process.env.ODB_CLOUD_ROLE;
 const makeDir = () => {
-  const dir = mkdtempSync(join(tmpdir(), "omb-c1-backups-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-c1-backups-"));
   scratch.push(dir);
   return dir;
 };

@@ -31,23 +31,23 @@ function ignoreBenign(stream) {
 }
 
 function wrapUncaught(handler) {
-  if (typeof handler !== "function" || handler.ombIgnoresBenignStdioWrite) return handler;
+  if (typeof handler !== "function" || handler.odbIgnoresBenignStdioWrite) return handler;
   function wrapped(error, origin) {
     if (benignStdioWrite(error)) return;
     return handler.call(this, error, origin);
   }
-  wrapped.ombIgnoresBenignStdioWrite = true;
+  wrapped.odbIgnoresBenignStdioWrite = true;
   return wrapped;
 }
 
 function patch(method) {
   const original = process[method];
-  if (typeof original !== "function" || original.ombPatched) return;
+  if (typeof original !== "function" || original.odbPatched) return;
   function patched(event, handler) {
     if (event === "uncaughtException") handler = wrapUncaught(handler);
     return original.call(this, event, handler);
   }
-  patched.ombPatched = true;
+  patched.odbPatched = true;
   process[method] = patched;
 }
 

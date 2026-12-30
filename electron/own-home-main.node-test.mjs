@@ -82,7 +82,7 @@ test("a server's circle offers Make my home only once it said it is this person'
   assert.equal(moving.own.offers(garage), false, "this computer's bots are on their way to My Cloud");
   moving.own.close();
 
-  const back = { v: 1, phase: "back", kept: true, cloud: { origin: "https://omb-u-1.fly.dev", account: "acct" } };
+  const back = { v: 1, phase: "back", kept: true, cloud: { origin: "https://odb-u-1.fly.dev", account: "acct" } };
   const home = install({ answers: { [garage.origin]: { own: true } }, cloudJournal: back });
   home.own.refresh();
   await new Promise((resolve) => setTimeout(resolve, 20));

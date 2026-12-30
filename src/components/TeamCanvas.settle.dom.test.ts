@@ -211,7 +211,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 it("draws who is in charge of whom, and takes a Chief off a department with a way back", async () => {
   fixture.computers = [];
   fixture.actions.length = 0;
-  localStorage.setItem("omb-team-canvas:fixture", "{}");
+  localStorage.setItem("odb-team-canvas:fixture", "{}");
   fixture.set({ ...initialState, bots: chain(), sections: ["Sales", "Ops"] });
   root.render(createElement(TeamMapPage));
   await watch(200, []);

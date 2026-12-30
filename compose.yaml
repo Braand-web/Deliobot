@@ -10,6 +10,7 @@ services:
       args:
         BASE_IMAGE: ${ODB_BASE_IMAGE:-ghcr.io/braand-web/deliobot:latest}
         ENGINES: ${ENGINES-@anthropic-ai/claude-code @openai/codex}
+        BOT_BROWSER: ${BOT_BROWSER:-}
     image: ${ODB_LOCAL_IMAGE:-opendeliobot-local:latest}
     restart: unless-stopped
     volumes:

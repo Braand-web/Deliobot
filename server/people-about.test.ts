@@ -14,7 +14,7 @@ const dirs: string[] = [];
 afterEach(async () => { for (const dir of dirs.splice(0)) await removeTempDir(dir); });
 
 function people() {
-  const dir = mkdtempSync(join(tmpdir(), "omb-people-about-")); dirs.push(dir);
+  const dir = mkdtempSync(join(tmpdir(), "odb-people-about-")); dirs.push(dir);
   return { people: createPeopleAbout(dir), dir };
 }
 

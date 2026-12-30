@@ -1,6 +1,6 @@
 // License keys: signed entitlement claims.
 //
-// A key is `omb1.<claims>.<signature>`: base64url JSON claims, Ed25519-signed
+// A key is `odb1.<claims>.<signature>`: base64url JSON claims, Ed25519-signed
 // by an Deliobot signing key. The public keys are baked in below, so one
 // build serves every customer — the key, not the code, decides the feature
 // set. Verification is offline. A licence that carries a `refresh` address is
@@ -99,7 +99,7 @@ export function validateClaims(claims: unknown): LicenseClaims {
   return result.data;
 }
 
-const PREFIX = "omb1";
+const PREFIX = "odb1";
 
 function publicKeyFromX(x: string) {
   return createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x }, format: "jwk" });

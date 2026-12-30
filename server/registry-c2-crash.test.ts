@@ -20,7 +20,7 @@ import { metaOf, rowsOf, seedFlipped, tombstonesOf } from "./testing/flipped-fol
 
 const CHILD = fileURLToPath(new URL("./testing/flipped-crash-child.ts", import.meta.url));
 const dirs: string[] = [], open: FlippedRegistry[] = [];
-const makeDir = () => { const dir = mkdtempSync(join(tmpdir(), "omb-c2-crash-")); dirs.push(dir); return dir; };
+const makeDir = () => { const dir = mkdtempSync(join(tmpdir(), "odb-c2-crash-")); dirs.push(dir); return dir; };
 const ROOM = [{ id: "room", name: "Room", threadId: "r1", memberIds: ["b1"], tasks: [{ threadId: "r1", title: "Room thread" }] }];
 
 /** Runs the child to its kill. POSIX reports the signal; Windows reports a failed exit, and the child's last line shows

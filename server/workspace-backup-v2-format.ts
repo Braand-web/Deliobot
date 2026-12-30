@@ -15,8 +15,8 @@ import { dataRelativePaths, ephemeralWorkspaceTokenPath, excludedWorkspaceAuthPa
 import { omittedAsTeamPrivate, type TeamPrivacy } from "./workspace-backup-team-private.ts";
 import { ensurePrivateDir, excluded, forbiddenArchivePath, MAX_WORKSPACE_BACKUP_BYTES, OPEN_READ_FLAGS, UUID_V4 } from "./workspace-backup-common.ts";
 
-export const MAGIC_V2 = Buffer.from("OMB-WORKSPACE-2\n");
-export const FOOTER_MAGIC_V2 = Buffer.from("OMBW2END");
+export const MAGIC_V2 = Buffer.from("ODB-WORKSPACE-2\n");
+export const FOOTER_MAGIC_V2 = Buffer.from("ODBW2END");
 export const HEADER_V2_BYTES = 52;
 export const FOOTER_V2_BYTES = 48;
 export const CHUNK_HEADER_BYTES = 28;

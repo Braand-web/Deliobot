@@ -11,7 +11,7 @@ const cli = fileURLToPath(new URL("../dist-server/platform-backup.js", import.me
 const command = async (...args) => JSON.parse((await promisify(execFile)(process.execPath, [cli, ...args])).stdout);
 
 export async function drill(source) {
-  const root = mkdtempSync(join(tmpdir(), "omb-platform-drill-"));
+  const root = mkdtempSync(join(tmpdir(), "odb-platform-drill-"));
   try {
     const key = join(root, "key");
     const archive = join(root, "encrypted");

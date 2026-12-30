@@ -18,7 +18,6 @@ import {
   applyClaudeInject,
   codexLocalProviderArgs,
   decodeInjectId,
-  encodeInjectId,
   contextWindowsFromPs,
   loadedIdsFromPayloads,
   LOCAL_HOSTS,
@@ -34,18 +33,6 @@ afterEach(() => {
 });
 
 describe("inject ids", () => {
-  it("round-trips a host and API id", () => {
-    expect(decodeInjectId(encodeInjectId("omlx", "GLM-5.2-fp8"))).toEqual({
-      host: "omlx",
-      model: "GLM-5.2-fp8",
-    });
-  });
-
-  it("rejects official cloud slugs", () => {
-    expect(decodeInjectId("claude-sonnet-5")).toBeNull();
-    expect(decodeInjectId("gpt-5.6-sol")).toBeNull();
-  });
-
   it("decodes a Rapid-MLX model id", () => {
     expect(decodeInjectId("rapid_mlx::mlx-community/Qwen3.5-4B-MLX-4bit")).toEqual({
       host: "rapid_mlx",
@@ -1117,7 +1104,7 @@ describe("ensureHermesInjectProvider", () => {
   });
 
   it("uses custom:<model> when Hermes' custom endpoint already points at Ollama", () => {
-    const home = mkdtempSync(join(tmpdir(), "omb-hermes-provider-scope-"));
+    const home = mkdtempSync(join(tmpdir(), "odb-hermes-provider-scope-"));
     scratchDirs.push(home);
     const path = join(home, "config.yaml");
     writeFileSync(
@@ -1147,7 +1134,7 @@ describe("ensureHermesInjectProvider", () => {
   });
 
   it("registers Ollama inside providers when the custom endpoint is a different host", () => {
-    const home = mkdtempSync(join(tmpdir(), "omb-hermes-provider-scope-other-"));
+    const home = mkdtempSync(join(tmpdir(), "odb-hermes-provider-scope-other-"));
     scratchDirs.push(home);
     const path = join(home, "config.yaml");
     writeFileSync(

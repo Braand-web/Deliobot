@@ -5,7 +5,7 @@
 import { randomBytes } from "node:crypto";
 
 export const MCP_SIGN_IN_KEY_CREDENTIAL = "mcpSignInKey";
-export const MCP_SIGN_IN_KEY_ENV = "OMB_MCP_SIGN_IN_KEY";
+export const MCP_SIGN_IN_KEY_ENV = "ODB_MCP_SIGN_IN_KEY";
 
 const stored = (credentials) => {
   const value = credentials?.[MCP_SIGN_IN_KEY_CREDENTIAL];

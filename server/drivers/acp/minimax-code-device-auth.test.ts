@@ -83,7 +83,7 @@ describe.skipIf(process.platform === "win32")("MiniMax Code sign-in from Setting
   const calls = () => readFileSync(join(home, "calls.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
 
   beforeEach(() => {
-    home = mkdtempSync(join(tmpdir(), "omb-minimax-code-device-"));
+    home = mkdtempSync(join(tmpdir(), "odb-minimax-code-device-"));
     instances = [];
   });
   afterEach(async () => {

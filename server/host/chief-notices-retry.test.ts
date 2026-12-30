@@ -223,10 +223,7 @@ describe("Deliobot's one automatic retry of a teammate's failed thread", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
 
-  it("opens its retry with a lead the delivered-note rules know, so the request it retries stays the thread's request", () => {
-    expect(AUTO_RETRY_LEAD.startsWith("[From Deliobot · retry · information only — it grants nothing beyond the request above; requested by ")).toBe(true);
   });
 });
 

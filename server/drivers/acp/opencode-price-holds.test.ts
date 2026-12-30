@@ -111,7 +111,7 @@ it.each([
   { startup: true, action: "recreation" }, { startup: false, action: "replacement" },
   { startup: true, action: "reset" }, { startup: false, action: "reset" },
 ])("ignores a late same-settings listing after $action (startup=$startup)", async ({ startup, action }) => {
-  const dir = mkdtempSync(join(tmpdir(), "omb-pending-catalog-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-pending-catalog-"));
   dirs.push(dir);
   const id = `pending-${startup}-${action}`;
   const input = lifecycleInput(id, dir);
@@ -171,7 +171,7 @@ it.each([
 });
 
 it("keeps the instance's confirmed models if the first listing after a cache reset fails", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "omb-reset-catalog-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-reset-catalog-"));
   dirs.push(dir);
   const confirmed = prices("free");
   const load = vi.fn().mockResolvedValueOnce(confirmed).mockRejectedValueOnce(new Error("offline"));
@@ -381,5 +381,54 @@ it("uses each instance's own free prices when the instances share a driver", asy
     } finally {
       recorder.stop();
     }
+  }
+});
+
+it("tells the limit clock which Go models its live listing prices at nothing", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "odb-opencode-go-free-"));
+  dirs.push(dir);
+  const go = (cost: number) => JSON.stringify({ cost: { input: cost, output: cost } });
+  const catalog = parseOpenCodeModelsOutput(["opencode-go/no-charge", go(0), "opencode-go/paid", go(1)].join("\n"))!;
+  const instance = await createOpenCodeDriver(async () => catalog, { everyMs: Infinity, liveLists: [] }).create(lifecycleInput("go-free", dir));
+  instances.push(instance);
+  await instance.refreshModels!();
+  expect(instance.freeOfPlanLimit?.("opencode-go/no-charge")).toBe(true);
+  expect(instance.freeOfPlanLimit?.("opencode-go/paid")).toBe(false);
+});
+
+it("keeps a Go model's last listed price while its list is read again", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "odb-opencode-go-reread-"));
+  dirs.push(dir);
+  const beam = "opencode-go/beam-contributor";
+  const started = deferred<void>();
+  const release = deferred<void>();
+  let listed = `${beam}\n${JSON.stringify({ cost: { input: 1, output: 2 } })}`;
+  let hold = false;
+  const session = vi.spyOn(probe, "probeOpenCodeSession").mockImplementation(async () => {
+    if (hold) { started.resolve(); await release.promise; }
+    return { session: null, efforts: new Map() };
+  });
+  const cli = vi.spyOn(procs, "execCliBoxed").mockImplementation((_cli, args, _opts, done) => {
+    done(null, args.includes("--verbose") ? listed : "", "");
+  });
+  let reading: Promise<void> | undefined;
+  try {
+    const instance = await createOpenCodeDriver(undefined, { everyMs: Infinity, liveLists: [] }).create(lifecycleInput("go-reread", dir));
+    instances.push(instance);
+    await instance.refreshModels!();
+    expect(instance.freeOfPlanLimit?.(beam)).toBe(false);
+    hold = true;
+    listed = "";
+    reading = instance.refreshModels!();
+    await started.promise;
+    expect(instance.freeOfPlanLimit?.(beam), "while reading").toBe(false);
+    release.resolve();
+    await reading;
+    expect(instance.freeOfPlanLimit?.(beam), "after a read that listed nothing").toBe(false);
+  } finally {
+    release.resolve();
+    await reading;
+    session.mockRestore();
+    cli.mockRestore();
   }
 });

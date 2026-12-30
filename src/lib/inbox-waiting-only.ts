@@ -1,4 +1,4 @@
-export const INBOX_WAITING_ONLY_KEY = "omb-inbox-waiting-only";
+export const INBOX_WAITING_ONLY_KEY = "odb-inbox-waiting-only";
 
 /** The Inbox's "Waiting for me" filter, remembered on this device. Storage may be blocked, so a failure is off. */
 export function readInboxWaitingOnly(): boolean {

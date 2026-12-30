@@ -6,7 +6,7 @@ import test from "node:test";
 import { signedInPoint, signedInPicker } from "./signed-in-point.mjs";
 
 const origin = "https://team.example.invalid";
-const cookie = { name: "omb_session_443_team", domain: "team.example.invalid", value: "first" };
+const cookie = { name: "odb_session_443_team", domain: "team.example.invalid", value: "first" };
 function fixture() {
   const cookies = Object.assign(new EventEmitter(), { get: async () => [cookie] });
   const calls = [];

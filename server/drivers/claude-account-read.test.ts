@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { removeTempDir } from "../testing/cleanup.ts";
 import { readClaudeAccount } from "./claude-sign-in.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "omb-claude-account-read-"));
+const dir = mkdtempSync(join(tmpdir(), "odb-claude-account-read-"));
 afterAll(() => removeTempDir(dir));
 
 /** A CLI that answers `auth status --json` and records every other start (the initialize read) and exits. */

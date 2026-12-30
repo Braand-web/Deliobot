@@ -20,7 +20,7 @@ function documentStyle(): string {
   return `<style>
 html { background: ${token("--color-inset", "#eee")}; }
 body { box-sizing: border-box; width: min(210mm, 100vw); min-height: min(297mm, 141vw); margin: 0 auto; overflow-wrap: anywhere; padding: 28px 32px; font: 15px/1.6 Calibri, "Segoe UI", system-ui, sans-serif; color: ${token("--color-ink", "#1f1f1f")}; background: ${token("--color-panel", "#fff")}; }
-br.omb-page-break { display: block; content: ""; margin: 2em 0; border-bottom: 1px dashed currentColor; break-after: page; }
+br.odb-page-break { display: block; content: ""; margin: 2em 0; border-bottom: 1px dashed currentColor; break-after: page; }
 h1, h2, h3, h4 { line-height: 1.25; margin: 1.2em 0 0.5em; }
 p { margin: 0 0 0.8em; }
 img { max-width: 100%; height: auto; }
@@ -29,7 +29,7 @@ td, th { border: 1px solid ${token("--color-hairline", "#c8c8c8")}; padding: 6px
 tr:first-child td, th { background: ${token("--color-raised", "#f3f3f3")}; font-weight: 600; }
 td p, th p { margin: 0; }
 a { color: ${token("--color-accent", "#0b57d0")}; }
-::highlight(omb-file-comment) { background-color: color-mix(in srgb, ${token("--color-warning", "#b26b00")} 32%, transparent); }
+::highlight(odb-file-comment) { background-color: color-mix(in srgb, ${token("--color-warning", "#b26b00")} 32%, transparent); }
 @media (max-width: 480px) { body { padding: 18px; } }
 </style>`;
 }

@@ -15,7 +15,7 @@ const ASLEEP: WakeMiss = { boxId: "bx_23456789", began: 0, at: Date.now() + 60_0
 /** The lifecycle's wake around a fake provider wake (`ready`), with what its wait saw (`miss`). */
 const wakeWith = (ready: () => Promise<{ id: string; state: string } | null>, miss: WakeMiss | null = ASLEEP) =>
   createCloudComputerLifecycle({ cfg: () => ({}) as never, log: () => {}, ready: async () => ready(), missOf: () => miss,
-    file: join(mkdtempSync(join(tmpdir(), "omb-gate-")), "cloud-computer-lifecycle.json") }).wake;
+    file: join(mkdtempSync(join(tmpdir(), "odb-gate-")), "cloud-computer-lifecycle.json") }).wake;
 
 const RUN = { routineId: "routine-1", botId: "bot-1", target: "bot", runOn: "cloud" };
 

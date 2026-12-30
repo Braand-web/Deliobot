@@ -1,64 +1,84 @@
 ---
-title: Installation
-description: Install Delio on macOS, Windows, or Ubuntu.
-icon: Download
+title: Install Delio
+description: Download the app, open it, and connect an AI you already have.
 ---
 
-## Download a released build
+Delio is a free app for Mac, Windows and Linux. Your bots also need an AI to think with: a plan you already pay for, such as Claude or ChatGPT, or a free model.
 
-Choose your computer below. Each link always downloads the latest published build.
+## Download the app
 
-| Platform | Recommended package | Notes |
-|---|---|---|
-| macOS Apple silicon | [Download `.dmg`](https://github.com/Braand-web/Deliobot/releases/latest/download/OpenDeliobot.dmg) | Signed and notarized. Drag to Applications. |
-| macOS Intel | [Download `.dmg`](https://github.com/Braand-web/Deliobot/releases/latest/download/OpenDeliobot-intel.dmg) | Signed and notarized. |
-| Windows x64 | [Download installer](https://github.com/Braand-web/Deliobot/releases/latest/download/OpenDeliobot-setup.exe) | Per-user installer; Windows signing is not yet available. |
-| Ubuntu 24.04 x64 | [Download `.deb`](https://github.com/Braand-web/Deliobot/releases/latest/download/OpenDeliobot-amd64.deb) · [AppImage](https://github.com/Braand-web/Deliobot/releases/latest/download/OpenDeliobot.AppImage) | The `.deb` is recommended; the AppImage is portable. |
-| Fedora x64 | [Download `.rpm`](https://github.com/Braand-web/Deliobot/releases/latest/download/OpenDeliobot-x86_64.rpm) | Community-supported; install with `sudo dnf install ./OpenDeliobot-x86_64.rpm`. |
+<Tabs items={['Mac', 'Windows', 'Linux']}>
+<Tab value="Mac">
 
-<Callout type="warn" title="Windows SmartScreen">
-  The Windows installer is not code-signed yet. Windows may show “Unknown publisher.” Verify that you downloaded it from the official OpenDeliobot releases repository before choosing **More info → Run anyway**.
-</Callout>
+1. Download Delio for [Apple silicon](https://github.com/milind-soni/Deliobot/releases/latest/download/Deliobot.dmg) or [Intel](https://github.com/milind-soni/Deliobot/releases/latest/download/Deliobot-intel.dmg).
+2. Open the file and drag Deliobot into Applications.
+3. Open it from Applications.
 
-<Callout title="Windows install folder">
-  By default the Windows app installs to `%LOCALAPPDATA%\Programs\OpenDeliobot`, and every update goes back to the folder the installer recorded. Keep it where the installer put it: a copy moved by hand (for example from C: to D:) is left behind, and the next update lands in the recorded folder again.
-</Callout>
+You need macOS 12 or later. To see which Mac you have, choose “About This Mac” in the Apple menu. “Chip” means Apple silicon, and “Processor” means Intel.
+
+With Homebrew instead:
+
+```bash
+brew tap milind-soni/opendeliobot https://github.com/milind-soni/Deliobot.git
+brew install --cask milind-soni/opendeliobot/opendeliobot
+```
+
+</Tab>
+<Tab value="Windows">
+
+1. Download [the installer](https://github.com/milind-soni/Deliobot/releases/latest/download/Deliobot-setup.exe) and open it.
+2. Windows warns about an unknown publisher, because the installer isn’t signed yet. If you used the link above, choose “More info”, then “Run anyway”.
+3. Delio opens when it’s installed. Later, find Deliobot in the Start menu.
+
+You need 64-bit Windows 10 or later.
+
+</Tab>
+<Tab value="Linux">
+
+On Ubuntu 24.04, download [the `.deb` file](https://github.com/milind-soni/Deliobot/releases/latest/download/Deliobot-amd64.deb), and run this in the folder you saved it to:
+
+```bash
+sudo apt install ./Deliobot-amd64.deb
+```
+
+Then open Deliobot from your apps.
+
+On Fedora, install [the `.rpm` file](https://github.com/milind-soni/Deliobot/releases/latest/download/Deliobot-x86_64.rpm) with `sudo dnf install ./Deliobot-x86_64.rpm`. Elsewhere, download [the AppImage](https://github.com/milind-soni/Deliobot/releases/latest/download/Deliobot.AppImage), run `chmod +x Deliobot.AppImage`, and open it. You need a 64-bit Intel or AMD processor.
+
+</Tab>
+</Tabs>
 
 ## Connect an AI
 
-Your bots need at least one AI. You connect it inside the app.
+If Claude Code, Codex or another AI already works on this computer, Delio finds it and opens the chat. Otherwise it asks you to connect one.
 
-1. Open Delio. When no AI works yet, the welcome's **Connect an AI** step offers Claude, ChatGPT and OpenCode first, and every other way under **Other ways to connect**.
-2. Choose one. If what it needs isn't installed yet, its card installs it for you, or shows the one command to run when it can't. Then sign in on the provider's own page, in your browser.
-3. Later, or for another AI, open **Settings → AI → Providers**. Each provider there shows whether it is installed and signed in, and what is missing.
+<Shot name="welcome" alt="Welcome to Delio, with a button each for Claude, ChatGPT and OpenCode" />
 
-An AI you already installed and signed in to on this computer is found by itself.
+| If you have | Choose |
+|---|---|
+| A Claude or ChatGPT plan | Its button on this screen |
+| No plan | The OpenCode button. Its free models need no account. |
+| Grok, GitHub Copilot, Google or another account | **Other ways to connect** |
+| An API key, or a model on your own computer | **Other ways to connect** |
 
-See [Agent engines](../providers/index.mdx) for the complete list and explicit path overrides.
+You sign in on the AI’s own website, so Delio never sees your password. For Claude, a Terminal window opens first and takes you there. When the AI answers a short test message, the chat opens and Delio says hello.
 
-## Using Delio at work
+<Shot name="connect-ai" alt="Connect an AI: Claude, ChatGPT and OpenCode first, with the other AIs listed below" />
 
-If your company uses OpenDelio Admin, you can sign in with your organization to use the AI models it provides, alongside your own. It is optional. See [Use Delio at work](./organisation.mdx).
+[Choose an AI](/docs/providers) compares them all. To add another one later, open **Settings** → **AI**.
 
-## Build from source
+## Bring what you already have
 
-Requirements: Node.js 24 or newer, pnpm 10.33.0, and at least one authenticated agent CLI.
+- From Grok Bot: [move your bots, routines and chats](/docs/getting-started/move-from-grok-bot).
+- From Claude Code, Codex, Cursor and others: open **Settings** → **Import & export** → **From your AI apps**. It copies in their skills and tools, and leaves the tools switched off until you want them.
 
-```bash
-git clone https://github.com/Braand-web/Deliobot.git
-cd OpenDeliobot
-corepack enable
-pnpm install --frozen-lockfile
-```
+## Keep it up to date
 
-Run the harness, web UI, and Electron shell in separate terminals:
+On a Mac or Windows PC, Delio updates itself when you are away and no bot is working. To update at once, or on Linux, click the blue arrow at the bottom of the sidebar, then **Restart to update**. Your bots and chats stay as they are.
 
-```bash
-pnpm dev:server
-pnpm dev
-pnpm dev:desktop
-```
+## Install it another way
 
-## Where data lives
+- [On a server](/docs/self-hosting), so your bots keep working when your laptop is closed.
+- [From a terminal](/docs/developers/cli), without the app.
+- [From the source code](/docs/developers/contributing).
 
-Delio stores its application data under `~/.opendeliobot`. Workspaces you add are in `~/.opendeliobot-profiles/`; once this computer's bots have moved to My Cloud, This Mac's (or This PC's) is there too, as `default`, and `~/.opendeliobot` keeps the copy from before the move. On a server, see [Data and backups](/docs/self-hosting/data-and-backups) for the Docker and installer folders. Electron window and browser data use the normal per-platform application data directory.

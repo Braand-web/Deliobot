@@ -85,7 +85,7 @@ test("a port the person already serves, or a serve that fails, falls back to lis
 });
 
 test("when alternate httpsPorts are configured and 443 is taken, serve uses the next free HTTPS port and notes it in the marker", async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), "omb-tailnet-alt-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "odb-tailnet-alt-"));
   const file = path.join(dir, "marker");
   try {
     const https = { state: "ready", name: NAME, addresses: [], https: true, cli: "/usr/bin/tailscale" };

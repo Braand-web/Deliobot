@@ -212,6 +212,171 @@ describe("BotBox", () => {
     expect(existsSync(relay.socketPath)).toBe(false);
   });
 
+  it("required but unable to start: refuses every spawn it would wrap, says why, and tells the admin", async () => {
+    const box = new BotBox();
+    boxes.push(box);
+    const lines: string[] = [];
+    const detection = await box.start({
+      dataDir: temp(), home: temp(), port: 8799, denyEnv: new Set(), env: { ODB_BOT_BOX: "required", ODB_SERVER_IMAGE: "1" }, log: (line) => lines.push(line),
+      detect: () => ({ box: "off", reason: "userns-refused", tools: null }),
+    });
+    expect(detection.box).toBe("off");
+    expect(box.enabled()).toBe(false);
+    expect(box.refusing()).toBe(true);
+    expect(() => box.wrap({ command: "claude", args: [], env: {} })).toThrow(/requires the bots' sandbox, and it could not start: this host does not let/);
+    try { box.wrap({ command: "claude", args: [], env: {} }); } catch (error) { expect((error as { code?: string }).code).toBe("EBOXREQUIRED"); }
+    expect(box.sandboxStatus()).toEqual({ state: "refusing", reason: "userns-refused", required: true, checks: null });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^bot box: REQUIRED but it could not start \(userns-refused\): every bot's command is refused until it can, because this host does not let the server's container make the sandbox's namespaces/);
+  });
+
+  it("the server image, not required: runs as before with the box off, and says so to the admin and in the log", async () => {
+    const box = new BotBox();
+    boxes.push(box);
+    const lines: string[] = [];
+    await box.start({ dataDir: temp(), home: temp(), port: 8799, denyEnv: new Set(), env: { ODB_SERVER_IMAGE: "1" }, log: (line) => lines.push(line), detect: () => ({ box: "off", reason: "userns-refused", tools: null }) });
+    expect(box.refusing()).toBe(false);
+    expect(box.wrap({ command: "claude", args: [], env: {} })).toBeNull();
+    expect(box.sandboxStatus()).toEqual({ state: "off", reason: "userns-refused", required: false, checks: null });
+    expect(lines[0]).toMatch(/^bot box: off \(userns-refused\): bots run beside the server, able to read its settings and keys\. On a server installed with deploy\/install\.sh, run the install command again/);
+    const off = new BotBox();
+    boxes.push(off);
+    await off.start({ dataDir: temp(), home: temp(), port: 8799, denyEnv: new Set(), env: { ODB_IMAGE: "server", ODB_BOT_BOX: "0" }, log: () => {} });
+    expect(off.sandboxStatus()).toEqual({ state: "off", reason: "switched-off", required: false, checks: null });
+  });
+
+  it("a server run without the image says in its log what no sandbox means, unless its owner switched it off", async () => {
+    const said = async (env: Record<string, string>) => {
+      const box = new BotBox(), lines: string[] = [];
+      boxes.push(box);
+      await box.start({ dataDir: temp(), home: temp(), port: 8799, denyEnv: new Set(), env, selfHosted: true, log: (line) => lines.push(line) });
+      expect(box.sandboxStatus()).toBeNull();
+      return lines;
+    };
+    expect(await said({})).toEqual(["bot box: off (not-cloud): bots run beside the server, able to read its settings and keys. On Linux with bubblewrap, ODB_BOT_BOX=required turns the sandbox on."]);
+    expect(await said({ ODB_BOT_BOX: "0" })).toEqual(["bot box: off (switched-off)"]);
+  });
+
+  it.skipIf(process.platform === "win32")("required and running: a self-check that fails a must-pass check, or gives no answer, refuses every spawn; a warning never does", async () => {
+    const started = async (env: Record<string, string>) => {
+      const box = new BotBox();
+      boxes.push(box);
+      const lines: string[] = [];
+      await box.start({ dataDir: temp(), home: temp(), port: 8799, denyEnv: new Set(), env, log: (line) => lines.push(line),
+        detect: () => ({ box: "bwrap", reason: null, tools: { bwrap: "/usr/bin/bwrap", socat: null } }) });
+      return { box, lines };
+    };
+    const warned = await started({ ODB_BOT_BOX: "required", ODB_SERVER_IMAGE: "1" });
+    warned.box.noteChecks({ passed: 30, total: 32, failed: ["hostname-private", "nested-userns-blocked"], at: 1 }, (line) => warned.lines.push(line));
+    expect(warned.box.refusing()).toBe(false);
+    expect(warned.box.wrap({ command: "/usr/bin/true", args: [], env: { PATH: "/usr/bin" } })?.command).toBe("/usr/bin/bwrap");
+    expect(warned.box.sandboxStatus()).toEqual({ state: "on", reason: null, required: true, checks: { passed: 30, total: 32, failed: ["hostname-private", "nested-userns-blocked"], warned: ["hostname-private", "nested-userns-blocked"] } });
+
+    const failed = await started({ ODB_BOT_BOX: "required", ODB_SERVER_IMAGE: "1" });
+    failed.box.noteChecks({ passed: 31, total: 33, failed: ["config-hidden", "nested-userns-blocked"], at: 1 }, (line) => failed.lines.push(line));
+    expect(failed.box.refusing()).toBe(true);
+    expect(() => failed.box.wrap({ command: "/usr/bin/true", args: [], env: {} })).toThrow(/requires the bots' sandbox, and its self-check failed a check that must pass/);
+    try { failed.box.wrap({ command: "/usr/bin/true", args: [], env: {} }); } catch (error) { expect((error as { code?: string; reason?: string })).toMatchObject({ code: "EBOXREQUIRED", reason: "self-check-failed" }); }
+    expect(failed.box.sandboxStatus()).toMatchObject({ state: "refusing", reason: "self-check-failed", required: true, checks: { failed: ["config-hidden", "nested-userns-blocked"], warned: ["nested-userns-blocked"] } });
+    expect(failed.lines.at(-1)).toBe("bot box: REQUIRED and its self-check failed (config-hidden): every bot's command is refused until the server starts again with a self-check that passes.");
+
+    const silent = await started({ ODB_BOT_BOX: "required", ODB_SERVER_IMAGE: "1" });
+    silent.box.noteChecks({ passed: 0, total: 0, failed: [], at: 1, error: "the probe did not answer within 60000 ms" }, () => {});
+    expect(silent.box.refusing()).toBe(true);
+
+    // Not required (a server image someone runs by hand): the failure is shown, and bots run as before.
+    const shown = await started({ ODB_SERVER_IMAGE: "1" });
+    shown.box.noteChecks({ passed: 31, total: 32, failed: ["config-hidden"], at: 1 }, () => {});
+    expect(shown.box.refusing()).toBe(false);
+    expect(shown.box.sandboxStatus()).toMatchObject({ state: "on", checks: { failed: ["config-hidden"], warned: [] } });
+  });
+
+  it("finds the boxes this server started that still run: its own bubblewrap children, whatever their command line", () => {
+    const proc = temp();
+    const stat = (pid: number, comm: string, ppid: number) => { mkdirSync(join(proc, String(pid))); writeFileSync(join(proc, String(pid), "stat"), `${pid} (${comm}) S ${ppid} ${pid} ${pid} 0 -1\n`); };
+    stat(101, "bwrap", 42);
+    stat(102, "bwrap", 7);
+    stat(103, "node", 42);
+    stat(104, "bwrap", 42);
+    stat(105, "a (bwrap) b", 42);
+    mkdirSync(join(proc, "self"));
+    expect(runningBoxes(42, proc).sort()).toEqual([101, 104]);
+    expect(runningBoxes(42, join(proc, "missing"))).toEqual([]);
+  });
+
+  it.skipIf(process.platform === "win32")("a box found but unable to open its gates: the server image keeps running and refuses every spawn; a Cloud home's start stops, as before", async () => {
+    const blocked = () => { const dataDir = temp(); writeFileSync(join(dataDir, "box"), "a file where the box's folder goes"); return dataDir; };
+    const tools = { box: "bwrap" as const, reason: null, tools: { bwrap: "/usr/bin/bwrap", socat: null } };
+    const required = new BotBox();
+    boxes.push(required);
+    const lines: string[] = [];
+    const detection = await required.start({ dataDir: blocked(), home: temp(), port: 8799, denyEnv: new Set(), env: { ODB_BOT_BOX: "required", ODB_SERVER_IMAGE: "1" }, log: (line) => lines.push(line), detect: () => tools });
+    expect(detection).toEqual({ box: "off", reason: "start-failed", tools: null });
+    expect(required.enabled()).toBe(false);
+    expect(required.refusing()).toBe(true);
+    expect(() => required.wrap({ command: "claude", args: [], env: {} })).toThrow(/could not start: it could not open its gates/);
+    expect(required.sandboxStatus()).toEqual({ state: "refusing", reason: "start-failed", required: true, checks: null });
+    expect(lines[0]).toMatch(/^bot box: could not start: /);
+    expect(lines[1]).toMatch(/^bot box: REQUIRED but it could not start \(start-failed\)/);
+    // The server image without `required` (a bare `docker run`): the box was found, so no bot runs without it.
+    const image = new BotBox();
+    boxes.push(image);
+    const imageLines: string[] = [];
+    await image.start({ dataDir: blocked(), home: temp(), port: 8799, denyEnv: new Set(), env: { ODB_SERVER_IMAGE: "1" }, log: (line) => imageLines.push(line), detect: () => tools });
+    expect(image.refusing()).toBe(true);
+    expect(() => image.wrap({ command: "claude", args: [], env: {} })).toThrow(/could not start: it could not open its gates/);
+    expect(image.sandboxStatus()).toEqual({ state: "refusing", reason: "start-failed", required: false, checks: null });
+    expect(imageLines[1]).toMatch(/^bot box: found but it could not start \(start-failed\)/);
+    // A Cloud home (Team Clouds too) and a desktop that switched the box on: the start fails, so the server never serves
+    // a bot unconfined, and the gates it opened are closed again.
+    for (const env of [{ ODB_CLOUD_ROLE: "home" }, { ODB_CLOUD_ROLE: "team" }, { ODB_BOT_BOX: "1" }]) {
+      const box = new BotBox();
+      boxes.push(box);
+      await expect(box.start({ dataDir: blocked(), home: temp(), port: 8799, denyEnv: new Set(), env, log: () => {}, detect: () => tools }), JSON.stringify(env)).rejects.toThrow();
+      expect(box.enabled()).toBe(false);
+      expect(box.broker()).toBeNull();
+    }
+  });
+
+  it("shows nothing new where nobody asked for the box this way: the desktop app, a Cloud, a server from source", async () => {
+    const box = new BotBox();
+    boxes.push(box);
+    await box.start({ dataDir: temp(), home: temp(), port: 8799, denyEnv: new Set(), env: {}, log: () => {} });
+    expect(box.sandboxStatus()).toBeNull();
+    expect(box.refusing()).toBe(false);
+    const cloud = new BotBox();
+    boxes.push(cloud);
+    await cloud.start({ dataDir: temp(), home: temp(), port: 8799, denyEnv: new Set(), env: { ODB_CLOUD_ROLE: "home" }, log: () => {}, detect: () => ({ box: "off", reason: "userns-refused", tools: null }) });
+    expect(cloud.sandboxStatus()).toBeNull();
+    expect(cloud.refusing()).toBe(false);
+    expect(cloud.wrap({ command: "claude", args: [], env: {} })).toBeNull();
+  });
+
+  it.skipIf(process.platform === "win32")("required and on: wraps, and the admin sees the self-check", async () => {
+    const box = new BotBox();
+    boxes.push(box);
+    await box.start({ dataDir: temp(), home: temp(), port: 8799, denyEnv: new Set(), env: { ODB_BOT_BOX: "required" }, log: () => {}, detect: () => ({ box: "bwrap", reason: null, tools: { bwrap: "/usr/bin/bwrap", socat: null } }) });
+    expect(box.refusing()).toBe(false);
+    expect(box.hardensServerReads()).toBe(true);
+    expect(box.wrap({ command: "/usr/bin/codex", args: [], env: { PATH: "/usr/bin" } })?.command).toBe("/usr/bin/bwrap");
+    expect(box.sandboxStatus()).toEqual({ state: "on", reason: null, required: true, checks: null });
+    box.noteChecks({ passed: 30, total: 31, failed: ["egress-public-allowed"], at: 1 }, () => {});
+    expect(box.sandboxStatus()?.checks).toEqual({ passed: 30, total: 31, failed: ["egress-public-allowed"], warned: ["egress-public-allowed"] });
+    expect(box.refusing()).toBe(false);
+  });
+
+  it.skipIf(process.platform === "win32")("on a Cloud home the box is on, and the server's own engine reads stay as they were", async () => {
+    const cloud = new BotBox();
+    boxes.push(cloud);
+    await cloud.start({ dataDir: temp(), home: temp(), port: 8799, denyEnv: new Set(), env: { ODB_CLOUD_ROLE: "home" }, log: () => {}, detect: () => ({ box: "bwrap", reason: null, tools: { bwrap: "/usr/bin/bwrap", socat: null } }) });
+    expect(cloud.enabled()).toBe(true);
+    expect(cloud.hardensServerReads()).toBe(false);
+    const image = new BotBox();
+    boxes.push(image);
+    await image.start({ dataDir: temp(), home: temp(), port: 8799, denyEnv: new Set(), env: { ODB_SERVER_IMAGE: "1" }, log: () => {}, detect: () => ({ box: "bwrap", reason: null, tools: { bwrap: "/usr/bin/bwrap", socat: null } }) });
+    expect(image.hardensServerReads()).toBe(true);
+  });
+
   it("off: no relay", async () => {
     const box = new BotBox();
     boxes.push(box);

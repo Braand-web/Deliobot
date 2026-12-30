@@ -445,7 +445,7 @@ for (const paired of [true, false]) for (const outcome of ["send", "cancel", "sw
   test((paired ? "paired" : "signed in") + " Quick asks waits for review after release: " + outcome, async () => {
     const h = harness({ remote: paired });
     const origin = paired ? "http://127.0.0.1:4567" : "https://team.example.invalid";
-    const cookie = { name: "omb_session_test", value: "fixture" };
+    const cookie = { name: "odb_session_test", value: "fixture" };
     const cookies = Object.assign(new EventEmitter(), { get: async () => [cookie] });
     const selection = new AbortController();
     const sent = [], prompts = [], checks = [];

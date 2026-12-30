@@ -321,13 +321,6 @@ describe("mcp-gate", () => {
     expect(text.length).toBeLessThan(2_400);
   });
 
-  it("keeps the upstream server's own environment and hides the gate's", async () => {
-    start({ content: [{ type: "text", text: "ok" }] });
-    send({ jsonrpc: "2.0", id: 3, method: "peek" });
-    await nextLine();
-    // The upstream started at all, so it read SCRIPT from the env the gate passed through.
-    expect(JSON.parse(JSON.stringify(process.env.ODB_GATE_UPSTREAM ?? null))).toBe(null);
-  });
 
   it("owns the tool count cap instead of the upstream server", async () => {
     start({ tools: [

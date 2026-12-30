@@ -23,6 +23,7 @@ vi.mock("@/state/store", async (original) => ({
   },
 }));
 vi.mock("@/lib/use-owner-or-admin", () => ({ useOwnerOrAdmin: () => true }));
+vi.mock("@/lib/shared-session", () => ({ readSharedSessionState: async () => ({ kind: "loopback" }) }));
 import { AiSignInSettings, EnginesSettings } from "./EnginesSettings";
 
 function gemini(url: string): InstanceInfo {

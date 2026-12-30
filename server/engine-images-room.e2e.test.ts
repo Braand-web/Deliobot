@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
 
-import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOdb } from "../scripts/control-odb.ts";
 import { ENGINE_IMAGE_DROPPED } from "./engine-images.ts";
 import { hostTimeout } from "./testing/host-timeout.ts";
 
@@ -17,7 +17,7 @@ it.each(["person", "routine", "goal"] as const)("keeps the engine image policy f
         FAKE_CODEX_DUMP: join(dataDir, "codex-images.json"), FAKE_CODEX_DUMP_TURNS_ONLY: "1",
       };
     });
-  const cli = (...args: string[]) => runControlOmb([...args, "--url", session.info.url]) as Promise<any>;
+  const cli = (...args: string[]) => runControlOdb([...args, "--url", session.info.url]) as Promise<any>;
   const api = async (method: string, path: string, body?: unknown) => {
     const response = await fetch(`${session.info.url}${path}`, {
       method, headers: { "content-type": "application/json", origin: session.info.url },

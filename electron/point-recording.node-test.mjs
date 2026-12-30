@@ -104,7 +104,7 @@ test("a triple tap records the screen and the narration; the next one stops both
     h.recording.toggle();
     const start = h.sent[0];
     assert.equal(start.type, "record-start");
-    assert.match(start.directory, /omb-point-4242-rec-/);
+    assert.match(start.directory, /odb-point-4242-rec-/);
     assert.equal(start.stop, "Stop");
     h.recording.event({ type: "recording", state: "started", at: 10 });
     await tick();

@@ -1,14 +1,6 @@
 # Welcome flow and guided tour
 
-The first run is two screens, then the chat (Oct 27 2026): "Meet OpenDeliobot"
-(a composer typing one sentence and Next; with no AI working, the same pill
-signs one in, with "Other ways to connect · Set up later" under it), then
-"Introducing your Chief of Staff" over an empty app (Create Chief of Staff, and
-Choose an existing bot where the person has bots). The Chief step shows only
-for a Delio not yet introduced where no other bot is the Chief. It lands in
-the Chief's chat, where Delio's three lines, its follow-up (written once by
-the server, `POST /api/bots/:id/helper-followup`) and chips offer only what is
-still missing. The app tour starts only from Settings → Replay app tour.
+On a new personal workspace, connect an AI first. Even when an AI is already connected, the person chooses which account to continue with before the goals appear. Each goal creates two specialists, opens a group chat and sends one starter request to both of them. Choosing **Start with a chat instead** opens Delio without creating any bots. **Set up later** keeps the chat available and defers the picker until an AI is ready, provided nobody has started work yet. Personal Cloud setup offers the same goals after the initial transfer choice when an AI is ready. Team setup keeps its existing flow.
 
 Launch the isolated full-app fixture following [Chat UI](chat-ui.md):
 
@@ -27,7 +19,7 @@ first-run onboarding through the fixture-only `?onboarding=1` entry. It uses
 the real renderer and fake-engine server. No provider login, real phone
 pairing, native permissions or user workspace is involved.
 
-Assertions cover the chat a first run lands in: no welcome screen with an AI working, Delio introduced so its old
+The recipe checks four goals and takes the chat option. It verifies that Delio is introduced so its old
 first-launch card never comes, its first messages and one saved follow-up, the completion saved with `met-chief-v1` and
 What's new counted as seen; no app tour after the welcome or a reload; automatic starter-model selection and a
 successful first composer message without opening the model picker; every app tour step from Settings, persistence after

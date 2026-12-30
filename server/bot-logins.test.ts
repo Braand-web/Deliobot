@@ -98,7 +98,7 @@ describe("a login kept to some bots, and bots that share a browser", () => {
       items: () => items,
       refreshOnMiss: async () => { items.push({ kind: "login", id: "fake:9", site: "example.com", hosts: ["example.com"], exactHost: false, username: "late", hasTotp: false, source: "1password", bots: "all", createdAt: 0 }); },
     };
-    const store = new VaultStore({ dataDir: mkdtempSync(join(tmpdir(), "omb-bot-logins-")) });
+    const store = new VaultStore({ dataDir: mkdtempSync(join(tmpdir(), "odb-bot-logins-")) });
     const logins = new BotLogins(store, provider as unknown as OnePasswordLogins);
     expect((await logins.candidates("pepper", "example.com")).map((login) => login.username)).toEqual(["late"]);
     // A manager without one more read never breaks the fill.
@@ -115,7 +115,7 @@ describe("a login kept to some bots, and bots that share a browser", () => {
     const fake = fakeBw({ ...creds, email: "bot@acme.test", items });
     const bitwarden = new BitwardenLogins({ credentials: () => creds, run: fake.run, now: () => now });
     await bitwarden.refresh();
-    const store = new VaultStore({ dataDir: mkdtempSync(join(tmpdir(), "omb-bot-logins-")) });
+    const store = new VaultStore({ dataDir: mkdtempSync(join(tmpdir(), "odb-bot-logins-")) });
     const logins = new BotLogins(store, onePassword, () => [{ id: "pepper" }], () => {}, bitwarden);
     const tryFill = (url: string) => {
       page?.close();

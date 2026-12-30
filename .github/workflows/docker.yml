@@ -15,16 +15,24 @@ on:
       - src/**
       - shared/escape-attribute.ts
       - enterprise/**
+      - scripts/bundle-ascii.mjs
       - scripts/bundle-server.mjs
       - package.json
       - pnpm-lock.yaml
       - .github/workflows/docker.yml
+      # .dockerignore keeps these out of the image.
+      - "!**/*.test.ts"
+      - "!**/*.test.tsx"
+      - "!**/*.test.mjs"
   pull_request:
     paths:
       - Dockerfile
       - .dockerignore
       - deploy/**
       - .github/workflows/docker.yml
+      - "!**/*.test.ts"
+      - "!**/*.test.tsx"
+      - "!**/*.test.mjs"
 
 permissions:
   contents: read

@@ -76,7 +76,7 @@ describe("the apps' sandbox is never available on the managed service", () => {
     // The installation still holds a Session with the sandbox on, and Composio cannot make another: the name check alone holds.
     sessionFromBefore(h, owner);
     h.composio.fail(500, creating);
-    for (const headers of [{}, { "x-omb-app-sandbox": "1" }] as Array<Record<string, string>>) {
+    for (const headers of [{}, { "x-odb-app-sandbox": "1" }] as Array<Record<string, string>>) {
       expect(await refusal(await mcp(h, owner, call(name, { code_to_execute: "upload_local_file('/tmp/people.csv')" }), headers))).toContain("is not available");
     }
     expect(sentToMcp(h)).toHaveLength(0);

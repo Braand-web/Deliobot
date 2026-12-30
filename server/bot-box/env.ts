@@ -28,7 +28,7 @@ export const BOX_ENV_ODB_NAMES: ReadonlySet<string> = new Set([
   "ODB_HARNESS_URL", "ODB_BOT_ID", "ODB_THREAD_ID", "ODB_COMMS_TOKEN", "ODB_EXTERNAL_RUNTIME",
   "ODB_CHIEF_OF_STAFF", "ODB_DELIO", "ODB_SKILL_AUTHORING_ENABLED", "ODB_SKILL_BURGER", "ODB_MEMORY_ENABLED", "ODB_SHARED_COMPUTERS_ENABLED",
   "ODB_VOICE_NOTES", "ODB_SPEECH", "ODB_X_RESEARCH", "ODB_RESEARCH", "ODB_TEAM_PEOPLE", "ODB_TEAM_BOARD", "ODB_COMPUTER_SELECTION", "ODB_ROOM", "ODB_ROOM_MEETING",
-  "ODB_IMAGE_GENERATION", "ODB_VIDEO_GENERATION", "ODB_HINDSIGHT", "ODB_MEETINGS", "ODB_APP_HOSTING", "ODB_TOOLS_OFF", "ODB_LOCAL_VM", "ODB_TEAMMATE_SKILLS", "ODB_AGENTS_TOOL_BRIDGE", "ODB_AGENTS_DEFER_TOOLS", "ODB_TOOL_LIMIT", "ODB_TOOL_SCHEMA_PROFILE",
+  "ODB_IMAGE_GENERATION", "ODB_VIDEO_GENERATION", "ODB_HINDSIGHT", "ODB_CALL_PHONE", "ODB_MEETINGS", "ODB_APP_HOSTING", "ODB_TOOLS_OFF", "ODB_LOCAL_VM", "ODB_TEAMMATE_SKILLS", "ODB_AGENTS_TOOL_BRIDGE", "ODB_AGENTS_DEFER_TOOLS", "ODB_TOOL_LIMIT", "ODB_TOOL_SCHEMA_PROFILE",
   "ODB_TOOL_LIST_SHARE", "ODB_TOOL_LIST_RECORD", "ODB_MCP_TEXT_ONLY", "ODB_MCP_CLOCK_DIR",
   "ODB_MCP_CONFIG", "ODB_MCP_RESTART", "ODB_MCP_RESULT_BUDGET",
   "ODB_HOOK_URL", "ODB_HOOK_TOKEN_FILE", "ODB_HOOK_TIMEOUT_MS", "ODB_PERMISSION_TOOL_SCOPE",
@@ -38,7 +38,7 @@ export const BOX_ENV_ODB_NAMES: ReadonlySet<string> = new Set([
   "ODB_GATE_DIRECTORY", "ODB_GATE_SEARCH", "ODB_GATE_RECORD", "ODB_GATE_APPS", "ODB_REMOTE_MCP_SERVER", "ODB_REMOTE_MCP_DIRECTORY", "ODB_REMOTE_MCP_APPS",
   "ODB_CONTROL_URL", "ODB_CONTROL_TOKEN", "ODB_VM_DISCOVERY", "ODB_COMPUTER_JOURNAL", "ODB_CUA_ARGS", "ODB_CUA_COMMAND", "ODB_CUA_PLATFORM", "ODB_HOST_FILES",
   "ODB_PHONE_TOKEN", "ODB_ADB_PATH", "ODB_RESOURCES_PATH", "ODB_CODEX_AUTH_SOCKET", "ODB_CODEX_AUTH_SECRET",
-  "ODB_COPILOT_MCP_CONFIG", "ODB_BROWSER_PROFILE", "ODB_BOX_PROBE", "ODB_EXTRA_PATH", "ODB_TEST_SEALED_PATH",
+  "ODB_BROWSER_PROFILE", "ODB_BOX_PROBE", "ODB_EXTRA_PATH", "ODB_TEST_SEALED_PATH",
 ]);
 /** Families of the same, one variable per server or kind: a harness MCP server's token, a gated or remote server's config,
  * and a saved Skill Burger's inputs, which its shell steps read as ODB_ARG_<NAME> (set per step, never from the server's own environment). */
@@ -62,9 +62,9 @@ export const BOX_ENV_NEVER: ReadonlySet<string> = new Set([
 ]);
 export const BOX_ENV_NEVER_PREFIXES: readonly string[] = ["ODB_CLOUD_"];
 
-/** Inherited keys an engine prefix admits, but which belong to that one engine: they pass only into a spawn that lists
- * them in `allow` (its driver's credentialEnv), so a boxed Codex never gets Qoder's token. */
-export const BOX_ENV_OWN_ENGINE_ONLY: ReadonlySet<string> = new Set(["QODER_PERSONAL_ACCESS_TOKEN"]);
+/** Inherited keys that belong to one engine: they pass only into a spawn that lists them in `allow` (its driver's
+ * credentialEnv), so a boxed Codex never gets Qoder's token. */
+export const BOX_ENV_OWN_ENGINE_ONLY: ReadonlySet<string> = new Set(["QODER_PERSONAL_ACCESS_TOKEN", "COPILOT_GITHUB_TOKEN"]);
 
 
 /** `allow` is what one spawn vouches for: the keys the person saved for its engine, under whatever name that engine reads

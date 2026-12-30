@@ -273,8 +273,8 @@ const FOCUS_FIELD = `((nonce, key, mode, keep) => {
   const el = all("[" + MARK + "=\\"" + key + "\\"]")[0] || null;
   if (!(el instanceof HTMLInputElement)) return JSON.stringify({ href: location.href, focused: false, same: false });
   if (mode === "type" && typeof keep === "string" && el.value === keep) return JSON.stringify({ href: location.href, focused: true, same: true });
-  if (mode === "submit" && !window["__ombLogin" + nonce]) {
-    const sent = window["__ombLogin" + nonce] = { submitted: false, leaving: false };
+  if (mode === "submit" && !window["__odbLogin" + nonce]) {
+    const sent = window["__odbLogin" + nonce] = { submitted: false, leaving: false };
     addEventListener("submit", () => { sent.submitted = true; }, true);
     addEventListener("beforeunload", () => { sent.leaving = true; }, true);
   }
@@ -334,7 +334,7 @@ const MARK_SUBMIT = `((key, last) => {
 const PAGE_STATE = `((nonce, key, expectPassword) => {
   ${PAGE_HELPERS}
   const ours = marked(key).filter((el) => el instanceof HTMLInputElement);
-  const sent = window["__ombLogin" + nonce] || {};
+  const sent = window["__odbLogin" + nonce] || {};
   return JSON.stringify({
     href: location.href, title: document.title, present: ours.some(visible), busy: sending(ours),
     passwordReady: expectPassword && !pending() && all('input[type="password"]').some(usableInput),
@@ -361,7 +361,7 @@ const CLEAR_SECRETS = `((nonce) => {
 const UNMARK = `((nonce) => {
   ${PAGE_HELPERS}
   for (const el of marked(nonce + ":")) el.removeAttribute(MARK);
-  try { delete window["__ombLogin" + nonce]; } catch {}
+  try { delete window["__odbLogin" + nonce]; } catch {}
   return JSON.stringify({ href: location.href });
 })`;
 

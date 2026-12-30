@@ -81,7 +81,7 @@ claim is made by these local results.
 ```sh
 pnpm exec vitest run shared/conversation-branch.test.ts server/store.test.ts server/thread-cache.test.ts server/branch-leaf-index.test.ts server/fork-tasks.test.ts server/independent-task-store.test.ts src/state/store.test.ts src/state/snapshot-tail.test.ts src/state/held-in-background.test.ts src/state/tail-review.test.ts server/message-db.test.ts server/host/subagent-messages.test.ts --maxWorkers=2
 pnpm exec vitest run server/claude-subagents.e2e.test.ts server/fork-api.e2e.test.ts server/branching.test.ts --maxWorkers=1 --no-file-parallelism
-OMB_UI_E2E=1 pnpm exec vitest run scripts/testing/control-odb-ui.e2e.test.ts -t 'sends a turn from the composer' --maxWorkers=1 --no-file-parallelism
+ODB_UI_E2E=1 pnpm exec vitest run scripts/testing/control-odb-ui.e2e.test.ts -t 'sends a turn from the composer' --maxWorkers=1 --no-file-parallelism
 pnpm typecheck
 pnpm lint
 pnpm check:layers

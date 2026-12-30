@@ -11,7 +11,7 @@ const NOW = Date.parse("2026-12-09T01:00:00Z");
 const every15 = (anchorAt: number): RoutineInput["schedule"] => ({ type: "interval", everyMinutes: 15, anchorAt });
 
 function manager(present: Set<string>) {
-  const dir = mkdtempSync(join(tmpdir(), "omb-target-presence-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-target-presence-"));
   dirs.push(dir);
   const stateAsked: string[] = [];
   const routines = new RoutineManager({

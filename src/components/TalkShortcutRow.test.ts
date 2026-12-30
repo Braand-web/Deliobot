@@ -120,3 +120,14 @@ describe("TalkShortcutRow", () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toBe("⌃⌥Space is used by another app. Pick another shortcut.");
   });
 });
+
+it.each(["missing", "unavailable", "rejected"])("keeps the remote Mac row read-only when the bridge is %s", async (condition) => {
+  if (condition === "missing") (window as unknown as { odb: unknown }).odb = {};
+  if (condition === "unavailable") current = { ...current, available: false };
+  if (condition === "rejected") bridge.state.mockRejectedValueOnce(new Error("offline"));
+  await act(async () => { root.render(createElement(TalkShortcutRow, { remoteMac: true })); });
+  expect(host.textContent).toContain("Talk to Delio from any app");
+  expect(host.textContent).toContain("This Mac can’t change this shortcut over the current connection.");
+  expect(host.querySelector("button, select")).toBeNull();
+  expect(bridge.set).not.toHaveBeenCalled();
+});

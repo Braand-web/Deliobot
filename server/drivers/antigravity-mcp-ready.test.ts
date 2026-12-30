@@ -35,7 +35,7 @@ const servers: Server[] = [];
 const driverInstances: ProviderInstance[] = [];
 
 function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "omb-ag-mcp-ready-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-ag-mcp-ready-"));
   scratch.push(dir);
   return dir;
 }

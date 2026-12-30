@@ -13,7 +13,7 @@ test("setup waits for the target executable and its hard links, but ignores anot
   skip: process.platform !== "linux" || !wine,
   timeout: 240_000,
 }, t => {
-  const dir = mkdtempSync(join(tmpdir(), "omb-installer-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-installer-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const require = createRequire(import.meta.url);
   const builder = createRequire(require.resolve("electron-builder"));
@@ -36,7 +36,7 @@ ${body}`);
 !include "LogicLib.nsh"
 !include "allowOnlyOneInstallerInstance.nsh"
 !define APP_EXECUTABLE_FILENAME "OpenDeliobot.exe"
-!define INSTALL_REGISTRY_KEY "Software\\OMB-NSIS-test-${process.pid}"
+!define INSTALL_REGISTRY_KEY "Software\\ODB-NSIS-test-${process.pid}"
 !define UNINSTALL_REGISTRY_KEY "\${INSTALL_REGISTRY_KEY}"
 Var installMode
 ${registryHelpers}
@@ -54,7 +54,7 @@ SectionEnd`);
   ClearErrors
   ExecWait '"$EXEDIR\..\check-exit.exe" /S --updated' $0
   IfErrors failed
-  DeleteRegKey HKCU "Software\OMB-NSIS-test-${process.pid}"
+  DeleteRegKey HKCU "Software\ODB-NSIS-test-${process.pid}"
   FileOpen $1 "$EXEDIR\alive.txt" w
   FileWrite $1 "$0"
   FileClose $1

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -28,6 +28,18 @@ describe("local apps store", () => {
     expect(pinned?.pinnedRev).toBeUndefined();
   });
 
+  it("holds an app only once it is saved, so a retry after a failed save writes it", () => {
+    const dir = mkdtempSync(join(tmpdir(), "odb-local-apps-"));
+    const store = new LocalAppsStore(dir);
+    const input = { name: "Board", botId: "b1", threadId: "t1", messageId: "m1", versions: versions(1), manifest: { name: "Board" } };
+    mkdirSync(localAppsFile(dir));
+    expect(() => store.add(input)).toThrow();
+    expect(store.list()).toEqual([]);
+    rmSync(localAppsFile(dir), { recursive: true });
+    const app = store.add(input);
+    expect(new LocalAppsStore(dir).list()).toMatchObject([{ id: app.id }]);
+  });
+
   it("starts empty on a file it can't read", () => {
     const dir = mkdtempSync(join(tmpdir(), "odb-local-apps-"));
     writeFileSync(localAppsFile(dir), "{not json");
@@ -40,7 +52,7 @@ describe("local apps store", () => {
   });
 
   it("won't name documents from a file it can't read, so the sweep skips instead of deleting them", () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-local-apps-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-local-apps-"));
     const store = new LocalAppsStore(dir);
     store.add({ name: "Board", botId: "b1", threadId: "t1", messageId: "m1", versions: versions(1), manifest: { name: "Board" } });
     writeFileSync(localAppsFile(dir), "{not json");

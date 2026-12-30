@@ -386,11 +386,11 @@ final class FrameClock: NSObject {
     }
 }
 
-/// Development only (`OMB_POINT_TIMING=1` in a debug build): how long a hold takes to show, to draw its trail and to
+/// Development only (`ODB_POINT_TIMING=1` in a debug build): how long a hold takes to show, to draw its trail and to
 /// send its capture, and the slowest frame, as one log line per hold. Times are milliseconds from the key event.
 struct HoldTiming {
     #if DEBUG
-    private static let on = ProcessInfo.processInfo.environment["OMB_POINT_TIMING"] == "1"
+    private static let on = ProcessInfo.processInfo.environment["ODB_POINT_TIMING"] == "1"
     #else
     private static let on = false
     #endif

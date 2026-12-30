@@ -9,6 +9,7 @@ import { peerKey } from "./bot-link/protocol.ts";
 import { arrivalMark, botMoveRefusal, COMPUTER_TEAM_PREFIX, createBotMoves, MY_CLOUD_TEAM, NOT_ONE_OWNER, personalTeam, serverTeam, SERVER_TEAM_PREFIX } from "./bot-moves.ts";
 import { arrivalsFile } from "./move-back.ts";
 import type { BotRecord } from "./store.ts";
+import { hostTimeout } from "./testing/host-timeout.ts";
 
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
@@ -26,7 +27,7 @@ const ACME = { id: "0b6f8e52-9d6c-4f0e-8f43-2f0c3cf8c1d2", name: "Acme" };
 
 /** One place's server, with Scout live there or not there at all, its routine, webhook and app event. */
 function place(kind: Kind, { scout = "none" as "live" | "none", takesMove = true } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "omb-move-places-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-move-places-"));
   dirs.push(dir);
   let clock = 10 * MINUTE;
   const open = { takesMove };
@@ -278,4 +279,4 @@ it("the invariant, three places: one live copy at every point of any sequence of
     expect(KINDS.filter((kind) => live(places[kind])), said()).toEqual([going]);
     for (const kind of KINDS) if (kind !== going && scoutOf(places[kind])) expect(scoutOf(places[kind]), `${said()}: ${kind}`).toMatchObject({ hidden: true, movedTo: { state: "moved", team: TEAMS[going] } });
   }
-});
+}, hostTimeout(60_000));

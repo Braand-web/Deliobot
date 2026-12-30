@@ -579,12 +579,12 @@ describe("forgetting a failed send's identity as the person edits", () => {
       key: store.key,
       get length() { return store.length; },
       setItem: (key, value) => {
-        if (key === "omb-draft-send-ids") writes.push(value);
+        if (key === "odb-draft-send-ids") writes.push(value);
         store.setItem(key, value);
       },
     };
     Object.defineProperty(globalThis, "localStorage", { configurable: true, value: counted });
-    const stored = () => JSON.parse(store.getItem("omb-draft-send-ids") ?? "{}") as Record<string, unknown>;
+    const stored = () => JSON.parse(store.getItem("odb-draft-send-ids") ?? "{}") as Record<string, unknown>;
     return { writes, stored };
   }
   const restore = (draftId: string, sendId: string) => recoverFailedComposerSend({ draftId, revision: draftRevision(draftId), sendId, threadId: "task", text: "Fix this", requestText: "Fix this", attachments: [] });

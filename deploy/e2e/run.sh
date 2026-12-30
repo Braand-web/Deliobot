@@ -15,6 +15,22 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${OUT:-$(mktemp -d)}
 mkdir -p "$OUT"
 DOMAIN=installer-e2e.internal
+INSTALLER="$ROOT/deploy/install.sh"
+TLS_PORT=443
+# Some GitHub-hosted runners reserve 443 for outbound-proxy. Keep Caddy's internal port and TLS origin intact.
+if [[ ${GITHUB_ACTIONS:-} == true ]] && sudo ss -Hltnp 'sport = :443' | grep -F '"outbound-proxy"' >/dev/null; then
+  TLS_PORT=8443
+  INSTALLER=$(mktemp "$OUT/installer.XXXXXXXX")
+  sed -e "s/for port in 80 443;/for port in 80 $TLS_PORT;/" \
+      -e "s/ports 80 and 443:/ports 80 and $TLS_PORT:/g" \
+      -e "s/443:443/$TLS_PORT:443/" \
+      -e "s/--resolve \"\\\$DOMAIN:443:127.0.0.1\"/--connect-to \"\$DOMAIN:443:127.0.0.1:$TLS_PORT\"/" \
+      "$ROOT/deploy/install.sh" >"$INSTALLER"
+  grep -F "for port in 80 $TLS_PORT;" "$INSTALLER" >/dev/null
+  grep -F "\"$TLS_PORT:443\"" "$INSTALLER" >/dev/null
+  grep -F "127.0.0.1:$TLS_PORT" "$INSTALLER" >/dev/null
+  echo "Runner proxy owns port 443, using local port $TLS_PORT for HTTPS"
+fi
 DIR=/opt/opendeliobot
 SETTINGS=(ODB_INSTALL_SKIP_DNS=1 ODB_INSTALL_HTTPS_WAIT_S=20 "ODB_INSTALL_SOURCE=file://$ROOT")
 # The workflow's token, when it gives one, reaches the installer's lookup of the newest release (deploy/install.sh
@@ -25,9 +41,9 @@ if [ -n "${ODB_INSTALL_GITHUB_TOKEN:-}" ]; then AS_ROOT=(sudo --preserve-env=ODB
 # Without a version asked for: what a person's later run is, which must keep the version update.sh pinned.
 # Under umask 000, as a root shell may have it: what the installer makes must not take its modes from there.
 UMASK_000=(sh -c "umask 000; exec sh \"\$0\" \"\$@\"")
-PLAIN_INSTALL=("${AS_ROOT[@]}" env "${SETTINGS[@]}" "${UMASK_000[@]}" "$ROOT/deploy/install.sh")
+PLAIN_INSTALL=("${AS_ROOT[@]}" env "${SETTINGS[@]}" "${UMASK_000[@]}" "$INSTALLER")
 if [ -n "${ODB_INSTALL_IMAGE:-}" ]; then SETTINGS+=("ODB_INSTALL_IMAGE=$ODB_INSTALL_IMAGE"); fi
-INSTALL=("${AS_ROOT[@]}" env "${SETTINGS[@]}" "${UMASK_000[@]}" "$ROOT/deploy/install.sh")
+INSTALL=("${AS_ROOT[@]}" env "${SETTINGS[@]}" "${UMASK_000[@]}" "$INSTALLER")
 box_check() { (cd "$DIR" && sudo docker compose exec -T odb node dist-server/bot-box/box-check.js --public=none "$@"); }
 
 as_root() { sudo "$@"; }
@@ -47,8 +63,8 @@ fail() {
 through_caddy() { # what happened
   local _
   for _ in $(seq 1 60); do
-    if curl -sk --max-time 5 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/api/health" 2>/dev/null | grep -qx '{"app":"opendeliobot"}' &&
-      [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/api/bots")" = 403 ]; then
+    if curl -sk --max-time 5 --connect-to "$DOMAIN:443:127.0.0.1:$TLS_PORT" "https://$DOMAIN/api/health" 2>/dev/null | grep -qx '{"app":"opendeliobot"}' &&
+      [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 --connect-to "$DOMAIN:443:127.0.0.1:$TLS_PORT" "https://$DOMAIN/api/bots")" = 403 ]; then
       echo "HTTPS through Caddy answers after: $1"
       return 0
     fi
@@ -108,12 +124,17 @@ prepare_like_a_server
 step "the checks alone, with a name that points nowhere: one thing to fix, nothing changed"
 status=0
 containers_before=$(sudo docker ps -aq | sort)
-"${AS_ROOT[@]}" sh "$ROOT/deploy/install.sh" --check --domain "$DOMAIN" >"$OUT/check.txt" 2>&1 || status=$?
+# With the version named (ODB_INSTALL_IMAGE), as every later run here names it, the checks ask api.github.com nothing:
+# a shared runner's reads there run out, token or not, and failed this step with a second FIX line. The lookup itself is
+# covered by scripts/server-installer.test.ts; without ODB_INSTALL_IMAGE this step still makes it, as a person's run does.
+CHECK=("${AS_ROOT[@]}")
+if [ -n "${ODB_INSTALL_IMAGE:-}" ]; then CHECK+=(env "ODB_INSTALL_IMAGE=$ODB_INSTALL_IMAGE"); fi
+"${CHECK[@]}" sh "$INSTALLER" --check --domain "$DOMAIN" >"$OUT/check.txt" 2>&1 || status=$?
 cat "$OUT/check.txt"
 [ "$status" = 1 ] || fail "--check exited $status, not 1"
 [ "$(grep -c '^  FIX   ' "$OUT/check.txt")" = 1 ] || fail "--check found more than the DNS record to fix"
 contains "$OUT/check.txt" "  FIX   $DOMAIN does not resolve yet." "--check did not name the DNS record"
-for line in "operating system: Ubuntu 24.04" "processor: x86-64" "processor cores:" "memory:" "Docker:" "free disk:" "ports 80 and 443: free" "outbound:" "user namespaces: on" "bots' sandbox: AppArmor is on" "clock: right" "version:"; do
+for line in "operating system: Ubuntu $OS_VERSION" "processor: x86-64" "processor cores:" "memory:" "Docker:" "free disk:" "ports 80 and $TLS_PORT: free" "outbound:" "user namespaces: on" "bots' sandbox: AppArmor is on" "clock: right" "version:"; do
   contains "$OUT/check.txt" "  ok    $line" "--check did not pass: $line"
 done
 [ ! -e "$DIR" ] || fail "--check made $DIR"
@@ -237,7 +258,7 @@ contains "$OUT/pinned.txt" "version: the one update.sh pinned here" "the install
 sudo grep -qx "ODB_IMAGE=$pin" "$DIR/.env" || fail "the installer overwrote the pinned version"
 
 step "an install from before, with Caddy in the server's network, moves to the new layout when the installer runs"
-sudo tee "$DIR/compose.yaml" >/dev/null <<'OLD'
+sed "s/443:443/$TLS_PORT:443/" <<'OLD' | sudo tee "$DIR/compose.yaml" >/dev/null
 name: opendeliobot
 services:
   odb:
@@ -278,7 +299,7 @@ OLD
 sudo sed -i 's#unix//run/opendeliobot/hooks.sock#127.0.0.1:8800#; s#unix//run/opendeliobot/http.sock#127.0.0.1:8799#' "$DIR/Caddyfile"
 (cd "$DIR" && sudo docker compose up -d --remove-orphans >/dev/null 2>&1) && healthy_again
 (cd "$DIR" && sudo docker compose restart >/dev/null 2>&1) && healthy_again
-if curl -sk --max-time 5 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/api/health" >/dev/null 2>&1; then
+if curl -sk --max-time 5 --connect-to "$DOMAIN:443:127.0.0.1:$TLS_PORT" "https://$DOMAIN/api/health" >/dev/null 2>&1; then
   echo "(the layout from before happened to come back after this restart)"
 else
   echo "the layout from before: HTTPS refused after docker compose restart, as found on a real server"
@@ -288,7 +309,7 @@ sudo grep -q network_mode "$DIR/compose.yaml" && fail "the run left Caddy in the
 (cd "$DIR" && sudo docker compose restart >/dev/null 2>&1) && healthy_again && through_caddy "docker compose restart, once moved"
 
 step "uninstall: the server stops, the data stays"
-sudo sh "$ROOT/deploy/install.sh" --uninstall | tee "$OUT/uninstall.txt"
+sudo sh "$INSTALLER" --uninstall | tee "$OUT/uninstall.txt"
 contains "$OUT/uninstall.txt" "Your data is kept in $DIR/data" "uninstall did not say where the data is"
 [ -z "$(sudo docker ps -aq --filter label=com.docker.compose.project=opendeliobot)" ] || fail "uninstall left a container"
 [ "$(sudo cat "$DIR/data/e2e-marker")" = kept ] || fail "uninstall touched the data"
@@ -298,5 +319,68 @@ step "install again on the kept data"
 cat "$OUT/reinstall.txt"
 contains "$OUT/reinstall.txt" "Delio is running, but https://$DOMAIN did not answer" "the reinstall did not come back up"
 [ "$(sudo cat "$DIR/data/e2e-marker")" = kept ] || fail "the reinstall touched the data"
+
+step "uninstall takes the host's preparation back"
+sudo sh "$INSTALLER" --uninstall | tee "$OUT/uninstall-again.txt"
+if [ -n "${ODB_INSTALL_IMAGE:-}" ]; then
+  [ ! -e /etc/delio/seccomp-odb-home.json ] || fail "uninstall left the sandbox's seccomp profile"
+  [ ! -e /etc/apparmor.d/odb-home-narrow ] || fail "uninstall left the sandbox's AppArmor profile"
+  if sudo grep -q '^odb-home-narrow ' /sys/kernel/security/apparmor/profiles; then fail "uninstall left the AppArmor profile loaded"; fi
+  contains "$OUT/uninstall-again.txt" "The sandbox's profiles are removed from this server." "uninstall did not say it removed the profiles"
+fi
+
+if [ -n "${ODB_INSTALL_IMAGE:-}" ]; then
+  step "an install from before the sandbox ($OLD_IMAGE), updated with update.sh to this version: it keeps working and says how to turn the sandbox on"
+  sudo rm -rf "$DIR"
+  BEFORE=("${AS_ROOT[@]}" env "${SETTINGS[@]}" "ODB_INSTALL_IMAGE=$OLD_IMAGE" "${UMASK_000[@]}" "$INSTALLER")
+  install_until_https "$OUT/before.txt" "${BEFORE[@]}"
+  contains "$OUT/before.txt" "has no bots' sandbox yet." "the release before the sandbox was installed with it"
+  if sudo grep -q '^COMPOSE_FILE=' "$DIR/.env"; then fail "an install without the sandbox names Compose files"; fi
+  echo kept-through-update | sudo tee "$DIR/data/e2e-update-marker" >/dev/null
+  status=0
+  # shellcheck disable=SC2024 # the evidence file is the runner's, not root's
+  sudo "$DIR/update.sh" --image "$ODB_INSTALL_IMAGE" --allow-older >"$OUT/update.txt" 2>&1 || status=$?
+  cat "$OUT/update.txt"
+  [ "$status" = 0 ] || fail "update.sh exited $status"
+  healthy_again
+  [ "$(sudo cat "$DIR/data/e2e-update-marker")" = kept-through-update ] || fail "the update lost the data"
+  container=$(cd "$DIR" && sudo docker compose ps -q odb)
+  sudo docker inspect -f '{{json .Config.Env}}' "$container" | grep -qF '"ODB_SERVER_IMAGE=1"' || fail "the update did not start this version"
+  (cd "$DIR" && sudo docker compose logs odb 2>&1) | grep -F "bot box: off (userns-refused): bots run beside the server" || fail "the updated server did not say its bots run without the sandbox"
+  engines=$( (cd "$DIR" && sudo docker compose exec -T odb curl -sf http://127.0.0.1:8799/api/health/engines) )
+  jq -e '.sandbox == null' <<<"$engines" >/dev/null || fail "the updated server refuses bots: $engines"
+  status=$(sandbox_status)
+  echo "Settings shows: $status"
+  jq -e '.state == "off" and .reason == "userns-refused" and .required == false' <<<"$status" >/dev/null || fail "Settings does not show the sandbox off, with the reason: $status"
+  through_caddy "the update"
+
+  step "the command Settings names, the installer run again, turns the sandbox on and makes it required"
+  install_until_https "$OUT/switch-on.txt"
+  contains "$OUT/switch-on.txt" "The bots' sandbox is on: a bot cannot read the server's settings, keys or database, or other bots' work folders." "the installer did not turn the sandbox on"
+  sudo grep -qx "COMPOSE_FILE=compose.yaml:compose.box.yaml" "$DIR/.env" || fail "the installer did not add the sandbox's settings"
+  status=$(sandbox_status)
+  echo "Settings shows: $status"
+  jq -e '.state == "on" and .required == true' <<<"$status" >/dev/null || fail "Settings does not show the sandbox on: $status"
+  [ "$(sudo cat "$DIR/data/e2e-update-marker")" = kept-through-update ] || fail "turning the sandbox on touched the data"
+
+  step "a new container for a sandboxed install, as update.sh's swap makes one, comes back required and on"
+  (cd "$DIR" && sudo docker compose up -d --force-recreate odb >/dev/null 2>&1) || fail "the container could not be made again"
+  healthy_again
+  status=$(sandbox_status)
+  jq -e '.state == "on" and .required == true' <<<"$status" >/dev/null || fail "the sandbox did not survive an update: $status"
+
+  step "update.sh never moves this sandboxed install to the release before the sandbox, --allow-older or not"
+  status=0
+  # shellcheck disable=SC2024 # the evidence file is the runner's, not root's
+  # --replace-local-build: this checkout's image is served from the runner's own registry, which update.sh takes for a
+  # build of this machine's; the sandbox's refusal comes after that question, and must hold whatever it is answered.
+  sudo "$DIR/update.sh" --image "$OLD_IMAGE" --allow-older --replace-local-build >"$OUT/downgrade.txt" 2>&1 || status=$?
+  cat "$OUT/downgrade.txt"
+  [ "$status" = 4 ] || fail "update.sh exited $status moving a sandboxed install to an image without the sandbox"
+  contains "$OUT/downgrade.txt" "This install runs its bots in the sandbox, and" "update.sh did not say why it refused"
+  status=$(sandbox_status)
+  jq -e '.state == "on" and .required == true' <<<"$status" >/dev/null || fail "the refused update changed the server: $status"
+  sudo sh "$INSTALLER" --uninstall >/dev/null
+fi
 
 printf '\nAll steps passed. Evidence: %s\n' "$OUT"

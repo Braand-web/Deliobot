@@ -146,7 +146,7 @@ describe("a computer set aside from a bot", () => {
       });
     });
     await new Promise<void>(resolve => relay.listen(0, "127.0.0.1", resolve));
-    home = mkdtempSync(join(tmpdir(), "omb-take-back-"));
+    home = mkdtempSync(join(tmpdir(), "odb-take-back-"));
     data = join(home, "data");
     mkdirSync(data, { recursive: true });
     writeFileSync(join(data, "config.json"), JSON.stringify({ instances: {

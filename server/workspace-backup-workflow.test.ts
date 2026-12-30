@@ -51,7 +51,7 @@ it("starts the server with the original workspace after an interrupted restore p
 
 it("starts the server with the original workspace once a restore's starts ran out, and sets the restore aside", async () => {
   const fixture = await launchVerificationServer({});
-  const source = mkdtempSync(join(tmpdir(), "omb-restore-starts-"));
+  const source = mkdtempSync(join(tmpdir(), "odb-restore-starts-"));
   let restarted: ChildProcess | undefined;
   try {
     await waitForExit(fixture.child, { signal: "SIGTERM" });

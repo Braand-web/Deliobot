@@ -50,7 +50,7 @@ describe("Codex's account for its login file", () => {
   const signIn = (login: object) => writeFileSync(join(home, "auth.json"), JSON.stringify(login));
 
   beforeEach(() => {
-    home = mkdtempSync(join(tmpdir(), "omb-codex-account-"));
+    home = mkdtempSync(join(tmpdir(), "odb-codex-account-"));
     log = join(home, "launches.ndjson");
     chmodSync(FAKE_CLI, 0o755);
     resetCodexAccounts();

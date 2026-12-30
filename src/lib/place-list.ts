@@ -54,7 +54,7 @@ export function placeHealth(place: Pick<OwnPlace, "kind" | "name" | "state" | "l
 
 /** The sidebar once had a pill that narrowed the list to one place, kept in the window's session storage. The list now
  * always shows every place: a choice a window kept from before is dropped, never read. */
-const OLD_FILTER_KEY = "omb.sidebar.place";
+const OLD_FILTER_KEY = "odb.sidebar.place";
 let forgotten = false;
 export function forgetPlaceFilter(): void {
   if (forgotten) return;

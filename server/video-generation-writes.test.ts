@@ -25,7 +25,7 @@ import { createVideoProviders, makeVideo, type VideoOrder } from "./video-genera
 let folder: string;
 const signal = new AbortController().signal;
 beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), "omb-video-writes-"));
+  folder = mkdtempSync(join(tmpdir(), "odb-video-writes-"));
   Object.assign(fault, { maxWrite: Infinity, stopAfter: Infinity, closed: 0 });
 });
 afterEach(() => rmSync(folder, { recursive: true, force: true }));

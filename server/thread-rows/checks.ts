@@ -64,7 +64,7 @@ export function checkNamedSave(text: RegistryText<BotRecord, TaskRecord>, bots: 
   });
   const error = new Error(`thread rows check: a save changed what it did not name: ${problems.join("; ")}. Name the thread in its save (ThreadChange, upsertThread or changedInPlace)${trace ? "" : "; ODB_THREAD_ROWS_CHECK=trace prints the line that made the change"}.`);
   // A deferred save's failure is only logged (save-batch.ts); the test setup fails the test from this list.
-  ((globalThis as { ombThreadRowsCheckFailures?: string[] }).ombThreadRowsCheckFailures ??= []).push(error.message);
+  ((globalThis as { odbThreadRowsCheckFailures?: string[] }).odbThreadRowsCheckFailures ??= []).push(error.message);
   throw error;
 }
 

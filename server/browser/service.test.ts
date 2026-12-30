@@ -820,7 +820,7 @@ describe("browsers on one computer", () => {
   it("saves the cookie jar shortly after a person signs in through the panel, so a Chrome that dies first still keeps the sign-in", async () => {
     const { backend, call, dataDir } = setup();
     await call("agent_browser_open", { url: "https://example.com" });
-    const jar = join(profileDir(dataDir, "bot:a"), "omb-cookies.enc");
+    const jar = join(profileDir(dataDir, "bot:a"), "odb-cookies.enc");
     expect(existsSync(jar)).toBe(false);
     backend.chromes[0]!.cookies.push({ name: "web_session", value: "signed-in", domain: ".example.com", path: "/", secure: true, httpOnly: true, expires: -1 });
     backend.personTyped();

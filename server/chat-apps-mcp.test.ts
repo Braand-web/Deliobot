@@ -263,7 +263,7 @@ describe("recordMcpAppCall", () => {
   const AUDIO_URI = "fake-app://audio/board.mp3";
   const LINK = { type: "resource_link", uri: AUDIO_URI, name: "Voice note", mimeType: "audio/mpeg" };
   const linked = (env: Record<string, string> = {}) => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-fake-app-log-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-fake-app-log-"));
     cleanup.push(() => removeTempDir(dir));
     const log = join(dir, "frames.jsonl");
     const audioEnv = { FAKE_APP_AUDIO: MP3.toString("base64"), FAKE_APP_LOG: log, ...env };

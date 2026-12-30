@@ -1,6 +1,6 @@
 # Search and Settings UI review
 
-Verified on 14 December 2026 with disposable `control-omb ui launch` homes,
+Verified on 14 December 2026 with disposable `control-odb ui launch` homes,
 the fake engine, and synthetic conversations and members. The baseline images
 use main at `d2cec94468`. No live application data was read or changed.
 
@@ -33,7 +33,7 @@ no uncaught page exceptions during the workflow checks.
 ## Repeat
 
 ```sh
-node --experimental-strip-types scripts/control-omb.ts ui launch
+node --experimental-strip-types scripts/control-odb.ts ui launch
 ```
 
 Use the printed handle for the `ui` commands documented in

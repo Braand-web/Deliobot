@@ -6,7 +6,7 @@ import { copiedBots, copiedRoute, recordCopied } from "./cloud-send-lineage.ts";
 import type { RouteContext } from "./routes/table.ts";
 
 let dir = "";
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "omb-lineage-")); });
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "odb-lineage-")); });
 afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
 
 const mac = { environmentId: "env-mac", label: "Amit's Mac" }, pc = { environmentId: "env-pc", label: "Office PC" };

@@ -73,10 +73,10 @@ describe("droid built-in catalog", () => {
     expect(parseDroidHelpModels("")).toBeNull();
   });
 
-  it("offers the installed CLI's catalog, custom models first", async () => {
+  it.each(["signed out", "no session models"])("offers help and custom models first when %s", async (state) => {
     ensureDirs();
     chmodSync(FAKE_CLI, 0o755);
-    const home = scratch("omb-droid-catalog-");
+    const home = scratch("odb-droid-catalog-");
     writeFileSync(join(home, "help.txt"), HELP);
     mkdirSync(join(home, ".factory"));
     writeFileSync(
@@ -84,9 +84,12 @@ describe("droid built-in catalog", () => {
       JSON.stringify({ customModels: [{ id: "custom:Local-0", displayName: "Local" }] }),
     );
     const instance = await DroidAgentDriver.create({
-      instanceId: "droid-cli-catalog",
+      instanceId: state === "signed out" ? "droid-cli-catalog" : "droid-empty-session",
       displayName: undefined,
-      environment: { HOME: home, USERPROFILE: home, FAKE_DROID_HELP: join(home, "help.txt") },
+      environment: {
+        HOME: home, USERPROFILE: home, FAKE_DROID_HELP: join(home, "help.txt"),
+        ...(state === "signed out" ? {} : { FACTORY_API_KEY: "test" }),
+      },
       enabled: true,
       config: { cli: FAKE_CLI, fullAuto: false },
     });
@@ -104,9 +107,39 @@ describe("droid built-in catalog", () => {
     }
   });
 
+  it("adds signed-in session models missing from help without replacing effort levels or exposing local injections", async () => {
+    ensureDirs();
+    chmodSync(FAKE_CLI, 0o755);
+    const home = scratch("odb-droid-session-");
+    writeFileSync(join(home, "help.txt"), HELP);
+    const instance = await DroidAgentDriver.create({
+      instanceId: "droid-session-catalog",
+      displayName: undefined,
+      environment: {
+        HOME: home, USERPROFILE: home, FACTORY_API_KEY: "test",
+        FAKE_DROID_HELP: join(home, "help.txt"),
+        FAKE_ACP_SESSION_MODELS: "claude-sonnet-5|Sonnet,claude-haiku-5-5|Haiku 5.5,custom:opendeliobot-local|Local",
+      },
+      enabled: true,
+      config: { cli: FAKE_CLI, fullAuto: false },
+    });
+    try {
+      await instance.startupModelRefresh;
+      const options = instance.models.options;
+      expect(options).toContainEqual({ id: "claude-haiku-5-5", label: "Haiku 5.5" });
+      expect(options.filter((o) => o.id === "claude-sonnet-5")).toEqual([
+        { id: "claude-sonnet-5", label: "Sonnet 5", variants: levels("off", "low", "medium", "high", "xhigh", "max") },
+      ]);
+      expect(options.some((o) => o.id.startsWith("custom:"))).toBe(false);
+      expect(instance.models.default).toBe("claude-opus-5-5");
+    } finally {
+      await instance.dispose();
+    }
+  });
+
   it("keeps a usable list when the CLI cannot answer its help", async () => {
     ensureDirs();
-    const home = scratch("omb-droid-nocli-");
+    const home = scratch("odb-droid-nocli-");
     const instance = await DroidAgentDriver.create({
       instanceId: "droid-no-cli",
       displayName: undefined,
@@ -126,7 +159,7 @@ describe("droid built-in catalog", () => {
   it("switches the model through its config option, then sends the picked effort as reasoning_effort", async () => {
     ensureDirs();
     chmodSync(FAKE_CLI, 0o755);
-    const dump = join(scratch("omb-droid-effort-"), "dump.json");
+    const dump = join(scratch("odb-droid-effort-"), "dump.json");
     process.env.FAKE_ACP_DUMP = dump;
     // The session starts on Opus 5.5, which has no "off"; Sonnet 5 has it.
     process.env.FAKE_ACP_MODELS = "claude-opus-5-5,claude-sonnet-5";
@@ -163,7 +196,7 @@ describe("droid built-in catalog", () => {
   const runDroidTurn = async (id: string, model: string) => {
     ensureDirs();
     chmodSync(FAKE_CLI, 0o755);
-    const dump = join(scratch(`omb-droid-${id}-`), "dump.json");
+    const dump = join(scratch(`odb-droid-${id}-`), "dump.json");
     process.env.FAKE_ACP_DUMP = dump;
     const instance = await DroidAgentDriver.create({
       instanceId: `droid-${id}`,

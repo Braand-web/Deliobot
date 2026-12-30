@@ -33,7 +33,7 @@ import { threadRowsFile } from "./workspace-backup-policy.ts";
 const env = { ...process.env };
 const scratch: string[] = [];
 const makeTemp = () => {
-  const dir = mkdtempSync(join(tmpdir(), "omb-c1-history-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-c1-history-"));
   scratch.push(dir);
   return dir;
 };

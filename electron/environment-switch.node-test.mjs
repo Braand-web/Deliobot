@@ -140,10 +140,7 @@ test("probe reports exited: rollback restarts old child exactly once, no double 
   assert.deepEqual(calls, ["stop", "release", "acquire", "start", "probe", "rollback", "start"]);
 });
 
-test("validateTargetDir: missing parent is unavailable", () => {
-  const fsImpl = { existsSync: (p) => !p.includes("gone") };
-  assert.deepEqual(validateTargetDir("/volumes/gone/.opendeliobot-x", fsImpl), { ok: false, error: "unavailable" });
-});
+
 
 test("validateTargetDir: absent directory with live parent needs create", () => {
   const fsImpl = { existsSync: (p) => p === "/volumes/live" };

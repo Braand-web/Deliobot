@@ -266,7 +266,7 @@ linuxBox("the box's egress gate", () => {
     expect(await connectVia(opened.socketPath, "127.0.0.1:5999")).toEqual({ status: "403", blocked: "this-computer" });
     expect(await boxAllowDecide(allow, new Set())({ host: "gate.example", port: 3000 }, [{ address: "10.0.0.5", family: 4 }])).toBeNull();
     expect(await connectVia(opened.socketPath, "gate.example:8443")).toEqual({ status: "403", blocked: "local-network" });
-    expect(await connectVia(opened.socketPath, "127.0.0.1:8799")).toEqual({ status: "403", blocked: "omb" });
+    expect(await connectVia(opened.socketPath, "127.0.0.1:8799")).toEqual({ status: "403", blocked: "odb" });
     expect(await connectVia(opened.socketPath, "169.254.169.254:80")).toEqual({ status: "403", blocked: "metadata" });
     expect(opened.refused).toBe(4);
     allow = [];
@@ -297,7 +297,7 @@ linuxBox("the box's egress gate", () => {
     const { port } = site.address() as { port: number };
     let checks = 0;
     const opened = await gate({ allow: () => ["127.0.0.1"], ownPorts: { has: () => ++checks > 1 }, resolve: async () => [{ address: "127.0.0.1", family: 4 }] });
-    expect(await getVia(opened.socketPath, `http://service.example:${port}/`)).toEqual({ status: 403, body: "Blocked by the box's network gate: omb.\n" });
+    expect(await getVia(opened.socketPath, `http://service.example:${port}/`)).toEqual({ status: 403, body: "Blocked by the box's network gate: odb.\n" });
     await new Promise(resolve => setTimeout(resolve, 30));
     expect(requests).toBe(0);
   });
@@ -309,7 +309,7 @@ linuxBox("the box's egress gate", () => {
     const { port } = site.address() as { port: number };
     let checks = 0;
     const opened = await gate({ allow: () => ["127.0.0.1"], ownPorts: { has: () => ++checks > 1 }, resolve: async () => [{ address: "127.0.0.1", family: 4 }] });
-    expect(await connectVia(opened.socketPath, `127.0.0.1:${port}`)).toEqual({ status: "403", blocked: "omb" });
+    expect(await connectVia(opened.socketPath, `127.0.0.1:${port}`)).toEqual({ status: "403", blocked: "odb" });
     expect(opened.refused).toBe(1);
   });
 
@@ -318,6 +318,6 @@ linuxBox("the box's egress gate", () => {
     expect(await decide({ host: "gitea.internal", port: 3000 }, [{ address: "10.0.0.5", family: 4 }])).toBeNull();
     expect(await decide({ host: "gitea.internal", port: 3000 }, [{ address: "10.0.0.5", family: 4 }, { address: "10.0.0.6", family: 4 }])).toBe("local-network");
     expect(await decide({ host: "gitea.internal", port: 3000 }, [{ address: "10.0.0.6", family: 4 }])).toBe("local-network");
-    expect(await boxAllowDecide(["10.0.0.0/8"], new Set([3000]))({ host: "gitea.internal", port: 3000 }, [{ address: "10.0.0.5", family: 4 }])).toBe("omb");
+    expect(await boxAllowDecide(["10.0.0.0/8"], new Set([3000]))({ host: "gitea.internal", port: 3000 }, [{ address: "10.0.0.5", family: 4 }])).toBe("odb");
   });
 });

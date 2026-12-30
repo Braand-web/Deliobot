@@ -12,14 +12,14 @@ describe("hidden models", () => {
     expect(isModelHidden(hiddenModels(), "claude", "haiku-5")).toBe(false);
     toggleHiddenModel("claude", "haiku-5");
     expect(isModelHidden(hiddenModels(), "claude", "haiku-5")).toBe(true);
-    expect(JSON.parse(localStorage.getItem("omb-hidden-models") ?? "[]")).toEqual([hiddenModelKey("claude", "haiku-5")]);
+    expect(JSON.parse(localStorage.getItem("odb-hidden-models") ?? "[]")).toEqual([hiddenModelKey("claude", "haiku-5")]);
     toggleHiddenModel("claude", "haiku-5");
     expect(isModelHidden(hiddenModels(), "claude", "haiku-5")).toBe(false);
-    expect(JSON.parse(localStorage.getItem("omb-hidden-models") ?? "[]")).toEqual([]);
+    expect(JSON.parse(localStorage.getItem("odb-hidden-models") ?? "[]")).toEqual([]);
   });
 
   it("treats a missing or broken saved list as none hidden", () => {
-    localStorage.setItem("omb-hidden-models", "{not json");
+    localStorage.setItem("odb-hidden-models", "{not json");
     forgetHiddenModelsForTest();
     expect(hiddenModels().size).toBe(0);
   });

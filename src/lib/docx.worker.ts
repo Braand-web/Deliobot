@@ -16,7 +16,7 @@ function unlink(node: WordNode): WordNode {
 self.onmessage = async (event: MessageEvent<{ bytes: ArrayBuffer }>) => {
   try {
     await assertOfficeZipInflates(new Uint8Array(event.data.bytes));
-    const result = await mammoth.convertToHtml({ arrayBuffer: event.data.bytes }, { transformDocument: unlink, styleMap: ["br[type='page'] => br.omb-page-break:fresh"] });
+    const result = await mammoth.convertToHtml({ arrayBuffer: event.data.bytes }, { transformDocument: unlink, styleMap: ["br[type='page'] => br.odb-page-break:fresh"] });
     if (result.value.length > HTML_MAX_CHARS) throw new Error("size");
     self.postMessage({ html: result.value });
   } catch (error) {

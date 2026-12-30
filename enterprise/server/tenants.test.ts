@@ -29,7 +29,7 @@ const DAY = 24 * 60 * 60_000;
 const day = (offset: number) => new Date(Date.now() + offset * DAY).toISOString().slice(0, 10);
 const dirs: string[] = [];
 afterEach(async () => {
-  await loadEnterpriseLayer({ dir: join(tmpdir(), "omb-enterprise-absent"), licenseKey: undefined });
+  await loadEnterpriseLayer({ dir: join(tmpdir(), "odb-enterprise-absent"), licenseKey: undefined });
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -42,12 +42,12 @@ const licence = (claims: { tenants?: unknown; expires?: string | null; issued?: 
 /** Signed as is, as a careless issuer might: the server must still read it. */
 const raw = (claims: object) => {
   const part = Buffer.from(JSON.stringify({ v: 1, customer: "Acme", features: [], issued: day(-60), expires: day(30), ...claims }), "utf8").toString("base64url");
-  return `omb1.${part}.${sign(null, Buffer.from(part, "utf8"), createPrivateKey({ key: testKey.privateJwk, format: "jwk" })).toString("base64url")}`;
+  return `odb1.${part}.${sign(null, Buffer.from(part, "utf8"), createPrivateKey({ key: testKey.privateJwk, format: "jwk" })).toString("base64url")}`;
 };
 
 /** A server install: the licence in <data>/license.key. */
 async function install(key: string) {
-  const data = mkdtempSync(join(tmpdir(), "omb-tenants-data-"));
+  const data = mkdtempSync(join(tmpdir(), "odb-tenants-data-"));
   dirs.push(data);
   writeFileSync(join(data, "license.key"), key);
   return loadEnterpriseLayer({ dir: LAYER, dataDir: data, licenseKey: undefined });

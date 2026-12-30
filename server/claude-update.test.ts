@@ -119,7 +119,7 @@ describe.skipIf(process.platform === "win32" || process.getuid?.() === 0)("the C
 
   /** `prefix` laid out as `npm install -g` leaves it, its bin on PATH and its packages read-only unless `writable`. */
   async function withImageCopy(test: (paths: { root: string; prefix: string; bin: string }) => Promise<void> | void, writable = false) {
-    const root = mkdtempSync(join(tmpdir(), "omb-image-claude-"));
+    const root = mkdtempSync(join(tmpdir(), "odb-image-claude-"));
     const prefix = join(root, "usr-local");
     const modules = join(prefix, "lib", "node_modules");
     const folder = join(modules, ...CLAUDE_CODE_PACKAGE.split("/"));

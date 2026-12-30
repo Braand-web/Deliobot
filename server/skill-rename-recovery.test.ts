@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 function fixture() {
-  const root = mkdtempSync(join(tmpdir(), "omb-rename-recovery-"));
+  const root = mkdtempSync(join(tmpdir(), "odb-rename-recovery-"));
   roots.push(root);
   const text = "---\nname: old-name\ndescription: Review a change.\n---\n# old-name\nReview it.\n";
   const skill = installLibrarySkill({ name: "old-name", instructions: text, source: "learn:test", reviewState: "approved", root });
@@ -257,7 +257,7 @@ describe("durable skill rename recovery", () => {
   });
 
   it("ignores optional version metadata in rename journal identities and skips indented name lines inside description blocks", () => {
-    const root = mkdtempSync(join(tmpdir(), "omb-rename-version-"));
+    const root = mkdtempSync(join(tmpdir(), "odb-rename-version-"));
     roots.push(root);
     const text = [
       "---",

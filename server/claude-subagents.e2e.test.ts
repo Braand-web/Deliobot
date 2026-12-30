@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
 
-import { launchVerificationServer, runControlOmb, verificationServerArgs, verificationServerEnvironment } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOdb, verificationServerArgs, verificationServerEnvironment } from "../scripts/control-odb.ts";
 import { hostTimeout } from "./testing/host-timeout.ts";
 import { waitForExit } from "./testing/cleanup.ts";
 
@@ -20,7 +20,7 @@ it("persists parallel Claude subagents with parent links and redaction across a 
     const { url, dataDir } = session.info;
     const control = async (...args: string[]): Promise<any> => {
       const command = [...args, "--url", url];
-      const result = await runControlOmb(command);
+      const result = await runControlOdb(command);
       evidence.push({ command, result });
       return result;
     };

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, expect, it } from "vitest";
 
-import { verificationServerEnvironment } from "../scripts/control-omb.ts";
+import { verificationServerEnvironment } from "../scripts/control-odb.ts";
 import { writeGenerationFile } from "./registry-generation.ts";
 import { REGISTRY_RECOVERY_ENV } from "./registry-recovery-env.ts";
 import { readRegistryStop, REGISTRY_STOP_EXIT_CODE } from "./registry-stop.ts";
@@ -50,7 +50,7 @@ async function boot(home: string, request?: string) {
 const aside = (home: string) => readdirSync(home).filter((name) => name.includes(".aside-"));
 
 it("the desktop's one restart with a choice reaches a running server; the same value afterwards, or without a stop, does nothing", async () => {
-  const home = mkdtempSync(join(tmpdir(), "omb-c2-env-e2e-"));
+  const home = mkdtempSync(join(tmpdir(), "odb-c2-env-e2e-"));
   homes.push(home);
   mkdirSync(join(home, "tmp"), { recursive: true });
   writeFileSync(join(home, "config.json"), JSON.stringify({ instances: { claude: { driver: "claudeAgent", displayName: "Verification fixture", config: { cli: FAKE_CLI } } } }));

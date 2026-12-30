@@ -1,7 +1,7 @@
 # Deterministic automations
 
 Use code for decisions that have exact rules. Use the AI only when the result
-needs judgment. OMB supports three ways to start the same sandboxed routine
+needs judgment. ODB supports three ways to start the same sandboxed routine
 script: a timed schedule, an event, or a deterministic wait delivering an event.
 Scripts use the existing app, shell, browser and public-fetch permissions.
 They cannot grant themselves access or modify other automations.
@@ -31,7 +31,7 @@ Deleted, inaccessible or interrupted/unprovable requests stop the wait.
 Already-satisfied requests return immediately, without creating a polling loop.
 
 Internal thread changes wake the wait. Between changes there are no model
-calls or periodic request reads. On restart OMB reconciles saved waits with
+calls or periodic request reads. On restart ODB reconciles saved waits with
 persisted request facts. Notification and continuation retries retain the wait
 ID. Source and target visibility are checked separately. A thread cannot wait
 on itself. Existing limits apply: 10 waits per bot, 50 per workspace, and a

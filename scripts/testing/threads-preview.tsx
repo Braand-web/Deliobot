@@ -5,7 +5,7 @@ import { ADVANCED_MODE_KEY, setAdvancedMode } from "../../src/lib/interface-mode
 import { languageChoice, setLanguageChoice } from "../../src/lib/language-preference";
 import { markSimpleModePromptSeen } from "../../src/lib/simple-mode-prompt";
 import { CLOUD_OFFER_NOTICE, STAR_NOTICE } from "../../src/lib/notices";
-import { applySkinChoice, readSkinChoice } from "../../src/lib/skins";
+import { applySkin, applySkinChoice, readSkinChoice } from "../../src/lib/skins";
 import "../../src/styles.css";
 
 // This entry point is served only by the disposable verification launcher.
@@ -34,6 +34,8 @@ if (cloudOffer) {
   installDesktopStandIn(cloudOffer === "seen" ? [CLOUD_OFFER_NOTICE] : []);
 }
 applySkinChoice(readSkinChoice());
+// For a test's screenshots in each theme: a bundled page (ODB_PREVIEW_BUNDLE) serves no source module to import.
+Object.assign(window, { __odbApplySkin: applySkin });
 createRoot(document.getElementById("root")!).render(<App />);
 
 function installDesktopStandIn(seen: string[]) {

@@ -38,7 +38,7 @@ let bot: string;
 let scratch: string;
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), "omb-skill-orphans-"));
+  scratch = mkdtempSync(join(tmpdir(), "odb-skill-orphans-"));
   bot = `orphan-bot-${Math.random().toString(36).slice(2, 10)}`;
 });
 

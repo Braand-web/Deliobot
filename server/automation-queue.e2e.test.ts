@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { expect, it } from "vitest";
 
-import { launchVerificationServer } from "../scripts/control-omb.ts";
+import { launchVerificationServer } from "../scripts/control-odb.ts";
 
 const python = process.platform === "win32" ? "python" : "python3";
 const scripts = fileURLToPath(new URL("../integrations/automation-worker/", import.meta.url));
@@ -16,7 +16,7 @@ const scripts = fileURLToPath(new URL("../integrations/automation-worker/", impo
 it("delivers original JSON to a pinned Python worker and holds ambiguous results without a model", async () => {
   const fixture = await launchVerificationServer();
   const { url, logPath, dataDir } = fixture.info;
-  const dir = mkdtempSync(join(tmpdir(), "omb-worker-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-worker-"));
   const root = url + "/api/automation-queues";
   const post = (path: string, body: string, credential?: string, key?: string) => fetch(path, {
     method: "POST", body, headers: { "Content-Type": "application/json", ...(credential && { Authorization: "Bearer " + credential }),

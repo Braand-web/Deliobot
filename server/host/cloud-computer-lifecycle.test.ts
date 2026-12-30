@@ -20,7 +20,7 @@ describe("the one owner of a cloud computer's wakes and lifetime", () => {
     renew: async (boxId) => { renewed.push(boxId); return answer(); }, deadline: () => null, ...over });
   beforeEach(() => {
     at = Date.parse("2026-12-16T05:00:00Z"); logs = []; renewed = []; ids.clear(); ids.set("bot-a", BOX);
-    file = join(mkdtempSync(join(tmpdir(), "omb-lifecycle-")), "cloud-computer-lifecycle.json");
+    file = join(mkdtempSync(join(tmpdir(), "odb-lifecycle-")), "cloud-computer-lifecycle.json");
     answer = () => new Response(JSON.stringify({ ok: true, box: { id: BOX } }), { status: 200 });
   });
 

@@ -77,7 +77,7 @@ describe("/api/me on a self-hosted server", () => {
 describe("/api/me for a member of a self-hosted server", () => {
   const OWNER = "boss@example.test";
   const setup = () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-me-route-own-")); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), "odb-me-route-own-")); dirs.push(dir);
     const store = createPersonNames(dir);
     const host = createCloudTeamHost({
       team: null, dataDir: dir, store: { groupByThread: () => undefined }, starters: new Map(), markers: new Set(["nobody"]),
@@ -155,7 +155,7 @@ describe("/api/me on a Team Cloud", () => {
   const team = { id: "team-acme-1", name: "Acme" };
   const NO_WELCOME = { invitedBy: null, welcomedAt: null, hints: [] };
   const setup = () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-me-route-team-")); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), "odb-me-route-team-")); dirs.push(dir);
     const host = createCloudTeamHost({ team, dataDir: dir, store: { groupByThread: () => undefined }, starters: new Map(), markers: new Set(["nobody"]) });
     return createMeRoutes({
       team: team as MeRouteDeps["team"], session: (auth) => (auth.kind === "session" ? auth.session : null), changed: vi.fn(), names: null,

@@ -9,7 +9,7 @@ let root = "";
 let home = "";
 let project = "";
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "omb-ask-rules-"));
+  root = mkdtempSync(join(tmpdir(), "odb-ask-rules-"));
   home = join(root, "home");
   project = join(root, "work", "project");
   mkdirSync(join(home, ".claude"), { recursive: true });
@@ -25,33 +25,33 @@ describe("unusableBuiltIns", () => {
   });
 
   it("keeps AskUserQuestion when the instance's own disallowedTools may cover ask_user, so a turn keeps one question tool", () => {
-    for (const rule of ["mcp__ogb", "mcp__ogb__*", "mcp__ogb__ask_user", "mcp__ogb__ask_*", "mcp__*", "*", "mcp__*__ask_user", "Bash,mcp__ogb__ask_user", "Read mcp__ogb", "mcp__ogb__ask_user(*)", "mcp__ogb__ask_user(anything at all)"]) {
+    for (const rule of ["mcp__odb", "mcp__odb__*", "mcp__odb__ask_user", "mcp__odb__ask_*", "mcp__*", "*", "mcp__*__ask_user", "Bash,mcp__odb__ask_user", "Read mcp__odb", "mcp__odb__ask_user(*)", "mcp__odb__ask_user(anything at all)"]) {
       expect(unusableBuiltIns({ ...turn(), configured: [rule] }), rule).not.toContain("AskUserQuestion");
     }
-    for (const rule of ["Bash", "mcp__agents__*", "mcp__ogbx__ask_user", "Bash(rm:*)", "mcp__ogb__other", "Bash(echo * suffix)", "Bash(echo *), Read"]) {
+    for (const rule of ["Bash", "mcp__agents__*", "mcp__ogbx__ask_user", "Bash(rm:*)", "mcp__odb__other", "Bash(echo * suffix)", "Bash(echo *), Read"]) {
       expect(unusableBuiltIns({ ...turn(), configured: [rule] }), rule).toContain("AskUserQuestion");
     }
   });
 
   it("reads a rule's specifier as one piece, as the CLI splits a list only outside parentheses", () => {
     expect(mayDenyAskUser(["Bash(echo * suffix)"])).toBe(false);
-    expect(mayDenyAskUser(["Bash(echo *) mcp__ogb__ask_user(x)"])).toBe(true);
-    expect(mayDenyAskUser(["mcp__ogb__ask_user(unclosed"])).toBe(true);
-    expect(mayDenyAskUser(["!mcp__ogb__ask_user"])).toBe(true);
+    expect(mayDenyAskUser(["Bash(echo *) mcp__odb__ask_user(x)"])).toBe(true);
+    expect(mayDenyAskUser(["mcp__odb__ask_user(unclosed"])).toBe(true);
+    expect(mayDenyAskUser(["!mcp__odb__ask_user"])).toBe(true);
   });
 
   it("keeps AskUserQuestion when any settings layer the turn could read denies ask_user", () => {
     for (const file of [join(project, ".claude", "settings.json"), join(project, ".claude", "settings.local.json"), join(root, "work", ".claude", "settings.json"), join(home, ".claude", "settings.json"), join(root, "managed-settings.json")]) {
       mkdirSync(join(file, ".."), { recursive: true });
-      writeFileSync(file, JSON.stringify({ permissions: { deny: ["mcp__ogb__ask_user"] } }));
+      writeFileSync(file, JSON.stringify({ permissions: { deny: ["mcp__odb__ask_user"] } }));
       expect(unusableBuiltIns(turn()), file).not.toContain("AskUserQuestion");
       rmSync(file);
     }
     mkdirSync(join(root, "managed-settings.d"));
-    writeFileSync(join(root, "managed-settings.d", "10-team.json"), JSON.stringify({ permissions: { deny: ["mcp__ogb"] } }));
+    writeFileSync(join(root, "managed-settings.d", "10-team.json"), JSON.stringify({ permissions: { deny: ["mcp__odb"] } }));
     expect(unusableBuiltIns(turn())).not.toContain("AskUserQuestion");
     rmSync(join(root, "managed-settings.d"), { recursive: true });
-    writeFileSync(join(project, ".claude", "settings.json"), JSON.stringify({ permissions: { deny: ["Bash(echo * suffix)"], allow: ["mcp__ogb__ask_user"] } }));
+    writeFileSync(join(project, ".claude", "settings.json"), JSON.stringify({ permissions: { deny: ["Bash(echo * suffix)"], allow: ["mcp__odb__ask_user"] } }));
     expect(unusableBuiltIns(turn())).toContain("AskUserQuestion");
   });
 

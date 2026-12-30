@@ -62,6 +62,9 @@ export class LocalVmWorld extends BaseWorld {
       ODB_WEBHOOK_PORT: String(port + 1),
       ODB_STATIC_DIR: ui,
       ODB_TEST_VM_STATE: this.stateFile,
+      // How long a screen call waits for a computer in use before it is refused.
+      ODB_COMPUTER_CALL_WAIT_MS: "2000",
+      ...(process.env.NODE_COMPILE_CACHE ? { NODE_COMPILE_CACHE: process.env.NODE_COMPILE_CACHE } : {}),
       ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
     };
     const child = this.child = spawn(process.execPath, ["--import", hooks, join(ROOT, "server", "index.ts")], {

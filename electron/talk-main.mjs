@@ -99,7 +99,7 @@ export function installTalk({ dialog, ipcMain, localOnly, localOrHome, BrowserWi
       const request = (route, init) => (packaged ? localRequest(route, init) : fetch(new URL(route, devUrl), init));
       const helperPath = pointerHelper ?? pointerHelperPath({ packaged, resourcesPath, build: developmentPointerHelper });
       // Development only, with holds simulated: recordings are copies of an audio file and the mic is never opened.
-      const mic = !packaged && process.env.OMB_POINT_SIMULATED === "1" && process.env.OMB_POINT_VOICE_FILE ? fileRecorder(process.env.OMB_POINT_VOICE_FILE, speech) : speech;
+      const mic = !packaged && process.env.ODB_POINT_SIMULATED === "1" && process.env.ODB_POINT_VOICE_FILE ? fileRecorder(process.env.ODB_POINT_VOICE_FILE, speech) : speech;
       if (platform === "darwin" && userData) {
         const canLoad = pointerSupported(systemVersion());
         const voiceHelper = createPointerHelper({ spawn, binary: helperPath, args: ["--voice-only"], log,

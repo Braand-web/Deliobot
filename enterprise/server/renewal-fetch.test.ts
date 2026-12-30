@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { makeTestTls, type TestTls } from "../../server/testing/test-tls.ts";
 import { postLicence, publicAddress, readAnswer, renewalUrl } from "./renewal-fetch.ts";
 
-const LICENCE = "omb1.e30.c2ln";
+const LICENCE = "odb1.e30.c2ln";
 
 describe("where a renewal may connect", () => {
   it("public addresses only", () => {
@@ -40,7 +40,7 @@ describe("where a renewal may connect", () => {
 describe("reading the answer", () => {
   it("a refusal only when the endpoint says so; anything else is unreachable", () => {
     expect(readAnswer('{"status":"current"}')).toEqual({ kind: "answered", answer: { status: "current" } });
-    expect(readAnswer('{"status":"newer","licence":"omb1.a.b"}')).toEqual({ kind: "answered", answer: { status: "newer", licence: "omb1.a.b" } });
+    expect(readAnswer('{"status":"newer","licence":"odb1.a.b"}')).toEqual({ kind: "answered", answer: { status: "newer", licence: "odb1.a.b" } });
     expect(readAnswer('{"status":"refused","reason":"blocked"}')).toEqual({ kind: "answered", answer: { status: "refused", reason: "blocked" } });
     for (const text of ["", "<html>", "[]", "null", '{"status":"refused"}', '{"status":"refused","reason":"Not Found!"}', '{"status":"newer"}', '{"status":"ok"}', '{"error":"Not found."}']) {
       expect(readAnswer(text).kind, text).toBe("unreachable");
@@ -58,7 +58,7 @@ const seen: { method?: string; url?: string; headers: IncomingMessage["headers"]
 let respond: (req: IncomingMessage, res: ServerResponse) => void = (_req, res) => res.end();
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "omb-renewal-tls-"));
+  dir = mkdtempSync(join(tmpdir(), "odb-renewal-tls-"));
   tls = makeTestTls(dir);
   if (!tls) return;
   server = createServer({ key: tls.key, cert: tls.cert }, (req, res) => {
@@ -79,8 +79,8 @@ describe.skipIf(!makeTestTls)("over https", () => {
   it("sends the licence and nothing else, and reads the answer", async (context) => {
     if (!tls) return context.skip();
     seen.length = 0;
-    respond = (_req, res) => { res.setHeader("content-type", "application/json"); res.end('{"status":"newer","licence":"omb1.new.sig"}'); };
-    expect(await postLicence(`${base}/api/cloud/licence/refresh`, LICENCE, local())).toMatchObject({ kind: "answered", answer: { status: "newer", licence: "omb1.new.sig" }, serverDate: expect.any(Number) });
+    respond = (_req, res) => { res.setHeader("content-type", "application/json"); res.end('{"status":"newer","licence":"odb1.new.sig"}'); };
+    expect(await postLicence(`${base}/api/cloud/licence/refresh`, LICENCE, local())).toMatchObject({ kind: "answered", answer: { status: "newer", licence: "odb1.new.sig" }, serverDate: expect.any(Number) });
     expect(seen).toHaveLength(1);
     expect(seen[0]).toMatchObject({ method: "POST", url: "/api/cloud/licence/refresh", body: LICENCE });
     // No user agent, cookie or anything about this server: the headers a POST of text needs, and no more.

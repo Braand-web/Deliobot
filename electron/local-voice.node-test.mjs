@@ -37,7 +37,7 @@ test("a mic with a model in use shows the system's live words, then the model's 
     const { owner, options } = h.started[0];
     assert.equal(options.recordOnly, undefined, "the system recognizer runs beside the recording");
     assert.equal(options.onDeviceOnly, true, "but only on this Mac");
-    assert.match(options.record, /omb-point-4242-voice-.*[\\/]voice-1\.pcm$/);
+    assert.match(options.record, /odb-point-4242-voice-.*[\\/]voice-1\.pcm$/);
     assert.deepEqual(h.sent[0], { type: "voice-load", engine: "parakeet", model: "parakeet-v3", folder: "/models/parakeet-v3" });
     owner.transcript({ partial: true, text: "helo wrld" });
     h.voice.finish(h.win);
@@ -110,9 +110,9 @@ test("Settings says an Intel Mac cannot run a local model, and changes nothing t
 test("recording folders of a run that is gone are swept; a live run's and other folders are left", () => {
   const dir = mkdtempSync(join(tmpdir(), "voice-sweep-"));
   try {
-    for (const name of ["omb-point-11-voice-a", "omb-point-22-voice-b", "omb-point-33-pictures", "other"]) mkdirSync(join(dir, name));
+    for (const name of ["odb-point-11-voice-a", "odb-point-22-voice-b", "odb-point-33-pictures", "other"]) mkdirSync(join(dir, name));
     sweepVoiceFolders(dir, { alive: (pid) => pid === 22, own: 44 });
-    assert.deepEqual(readdirSync(dir).sort(), ["omb-point-22-voice-b", "omb-point-33-pictures", "other"]);
+    assert.deepEqual(readdirSync(dir).sort(), ["odb-point-22-voice-b", "odb-point-33-pictures", "other"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -87,7 +87,7 @@ describe("skills library store", () => {
   });
 
   it("persists block-scalar descriptions and metadata.version, preferring package.release when present", () => {
-    const root = mkdtempSync(join(tmpdir(), "omb-skills-library-"));
+    const root = mkdtempSync(join(tmpdir(), "odb-skills-library-"));
     const blockMd = [
       "---",
       "name: block-versioned",

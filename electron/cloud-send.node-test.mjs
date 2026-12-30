@@ -208,7 +208,7 @@ test("an owner session is made only at the person's own Cloud, and nothing is se
 
 test("a download given its own signal stops with it, and still within its time", async () => {
   const signals = [], dispatchers = [];
-  const fetchImpl = async (url, init) => { signals.push(init.signal); dispatchers.push(init.dispatcher ?? null); return new Response(JSON.stringify({ token: "omb_sess_fake" }), { status: 200 }); };
+  const fetchImpl = async (url, init) => { signals.push(init.signal); dispatchers.push(init.dispatcher ?? null); return new Response(JSON.stringify({ token: "odb_sess_fake" }), { status: 200 }); };
   const session = await openOwnerSession({ origin: CLOUD, grant: async () => ({ origin: CLOUD, code: "C" }) }, fetchImpl);
   const stop = new AbortController();
   await session.fetch("/api/workspace-backup/download/a", { timeoutMs: 3_600_000, signal: stop.signal });

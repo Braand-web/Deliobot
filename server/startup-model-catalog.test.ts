@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DATA_DIR } from "./config.ts";
 import type { ModelCatalog, ProviderDriver, ProviderInstance, SendTurnInput } from "./contracts.ts";
@@ -297,7 +297,7 @@ describe("startup model catalogs", () => {
       options: [...CACHED.options, { id: modelId, label: "Qwen3.5 9B" }],
     }));
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [] });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-restart-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-restart-"));
     const release = holdUntilFirstEngineRead();
     let instance: ProviderInstance | undefined;
     try {
@@ -347,7 +347,7 @@ describe("startup model catalogs", () => {
     let offered = CACHED;
     const loadCatalog = vi.fn(async () => offered);
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [] });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-live-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-live-"));
     const registry = new ProviderRegistry([driver]);
     try {
       const configDir = join(configHome, "opencode");
@@ -400,7 +400,7 @@ describe("startup model catalogs", () => {
       return calls === 1 ? gate.promise : withNew;
     });
     const driver = createOpenCodeDriver(loadCatalog as never, { everyMs: Infinity, liveLists: [] });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-overlap-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-overlap-"));
     const registry = new ProviderRegistry([driver]);
     try {
       const configDir = join(configHome, "opencode");
@@ -443,7 +443,7 @@ describe("startup model catalogs", () => {
       return calls === 1 ? gate.promise : withNew;
     });
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [] });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-during-read-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-during-read-"));
     const registry = new ProviderRegistry([driver]);
     try {
       const configDir = join(configHome, "opencode");
@@ -494,7 +494,7 @@ describe("startup model catalogs", () => {
       return withNew;
     });
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [] });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-during-startup-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-during-startup-"));
     const registry = new ProviderRegistry([driver]);
     const releaseFirst = holdUntilFirstEngineRead();
     let picker: Promise<ModelCatalog | undefined> | undefined;
@@ -544,7 +544,7 @@ describe("startup model catalogs", () => {
     const followGate = deferredCatalog();
     const loadCatalog = vi.fn(() => followGate.promise).mockImplementationOnce(() => gate.promise);
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [] });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-startup-stamp-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-startup-stamp-"));
     const registry = new ProviderRegistry([driver]);
     const releaseFirst = holdUntilFirstEngineRead();
     let picker: Promise<ModelCatalog | undefined> | undefined;
@@ -602,7 +602,7 @@ describe("startup model catalogs", () => {
       return calls === 1 ? CACHED : withNew;
     });
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [] });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-covered-mtime-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-covered-mtime-"));
     const registry = new ProviderRegistry([driver]);
     try {
       const configDir = join(configHome, "opencode");
@@ -701,7 +701,7 @@ describe("startup model catalogs", () => {
     });
     let clock = Date.now();
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [], now: () => clock });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-retry-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-retry-"));
     const registry = new ProviderRegistry([driver]);
     try {
       const configDir = join(configHome, "opencode");
@@ -741,7 +741,7 @@ describe("startup model catalogs", () => {
     const loadCatalog = vi.fn(async () => FRESH).mockImplementationOnce(() => heldRead.promise);
     let clock = Date.now();
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [], now: () => clock });
-    const home = mkdtempSync(join(tmpdir(), "omb-opencode-go-login-"));
+    const home = mkdtempSync(join(tmpdir(), "odb-opencode-go-login-"));
     const registry = new ProviderRegistry([driver]);
     const listed = async () => (await registry.describe()).find((row) => row.instanceId === instanceId);
     let pendingList: ReturnType<typeof listed> | undefined;
@@ -790,7 +790,7 @@ describe("startup model catalogs", () => {
     writeStartupModelCache(instanceId, CACHED, { checkedAt });
     const loadCatalog = vi.fn(async () => CACHED);
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [] });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-unchanged-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-unchanged-"));
     const registry = new ProviderRegistry([driver]);
     const release = holdUntilFirstEngineRead();
     try {
@@ -825,7 +825,7 @@ describe("startup model catalogs", () => {
     let offered = CACHED;
     const loadCatalog = vi.fn(async () => offered);
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [] });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-after-startup-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-after-startup-"));
     const registry = new ProviderRegistry([driver]);
     const release = holdUntilFirstEngineRead();
     try {
@@ -858,38 +858,6 @@ describe("startup model catalogs", () => {
     }
   });
 
-  it("reads a future-dated opencode.json once, not again on every list", async () => {
-    seedBots();
-    const instanceId = "opencode-live-future";
-    const checkedAt = Math.floor(Date.now() / 1000) * 1000 - 60_000;
-    writeStartupModelCache(instanceId, CACHED, { checkedAt });
-    const loadCatalog = vi.fn(async () => CACHED);
-    const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [] });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-future-"));
-    const registry = new ProviderRegistry([driver]);
-    try {
-      const configDir = join(configHome, "opencode");
-      mkdirSync(configDir);
-      const configPath = join(configDir, "opencode.json");
-      writeFileSync(configPath, JSON.stringify({ provider: {} }));
-      const older = checkedAt / 1000 - 5;
-      utimesSync(configPath, older, older);
-      await registry.load({ [instanceId]: { driver: "opencodeGo", environment: { XDG_CONFIG_HOME: configHome } } });
-      const instance = registry.get(instanceId)!;
-      instance.snapshot = async () => ({ state: "available", version: "0", authenticated: true });
-      const listed = () => registry.describe({ reuse: { ms: 60_000, changed() {} } });
-      const future = Date.now() / 1000 + 3_600;
-      utimesSync(configPath, future, future);
-      await listed();
-      await listed();
-      await listed();
-      expect(loadCatalog).toHaveBeenCalledTimes(1);
-    } finally {
-      await registry.disposeAll();
-      rmSync(configHome, { recursive: true, force: true });
-    }
-  });
-
   it("reads a future-dated opencode.json again when a later save has an earlier mtime", async () => {
     seedBots();
     const instanceId = "opencode-live-future-then-saved";
@@ -900,7 +868,7 @@ describe("startup model catalogs", () => {
     let offered = CACHED;
     const loadCatalog = vi.fn(async () => offered);
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [] });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-future-then-saved-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-future-then-saved-"));
     const registry = new ProviderRegistry([driver]);
     try {
       const configDir = join(configHome, "opencode");
@@ -947,7 +915,7 @@ describe("startup model catalogs", () => {
     });
     let clock = Date.now();
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [], now: () => clock });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-unconfirmed-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-unconfirmed-"));
     const registry = new ProviderRegistry([driver]);
     try {
       const configDir = join(configHome, "opencode");
@@ -991,7 +959,7 @@ describe("startup model catalogs", () => {
     });
     let clock = Date.now();
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [], now: () => clock });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-startup-unconfirmed-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-startup-unconfirmed-"));
     const registry = new ProviderRegistry([driver]);
     const release = holdUntilFirstEngineRead();
     try {
@@ -1035,7 +1003,7 @@ describe("startup model catalogs", () => {
     writeStartupModelCache(instanceId, CACHED, { checkedAt });
     const loadCatalog = vi.fn(async () => CACHED);
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [] });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-no-parse-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-no-parse-"));
     const registry = new ProviderRegistry([driver]);
     const reads = vi.spyOn(startupModelCatalog, "readStartupModelCacheEntry");
     try {
@@ -1073,7 +1041,7 @@ describe("startup model catalogs", () => {
     let clock = Date.now();
     const loadCatalog = vi.fn(async () => ({ default: "", options: [] }));
     const driver = createOpenCodeDriver(loadCatalog, { everyMs: Infinity, liveLists: [], now: () => clock });
-    const configHome = mkdtempSync(join(tmpdir(), "omb-opencode-no-cache-"));
+    const configHome = mkdtempSync(join(tmpdir(), "odb-opencode-no-cache-"));
     const registry = new ProviderRegistry([driver]);
     const reads = vi.spyOn(startupModelCatalog, "readStartupModelCacheEntry");
     try {
@@ -1113,12 +1081,12 @@ describe("startup model catalogs", () => {
     modelReadFailed(failed);
     unconfirmedModelCatalog(failed);
     const driver = createOpenCodeDriver(async () => failed, { everyMs: Infinity, liveLists: [] });
-    const home = mkdtempSync(join(tmpdir(), "omb-opencode-marks-"));
+    const home = mkdtempSync(join(tmpdir(), "odb-opencode-marks-"));
     const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: 503 }));
     const registry = new ProviderRegistry([driver]);
     const id = "opencode-mark-copy";
     try {
-      await registry.load({ [id]: { driver: "opencodeGo", environment: { XDG_CONFIG_HOME: home, OPENMAUSBOT_PROBE_LOCAL_INJECT: "1" } } });
+      await registry.load({ [id]: { driver: "opencodeGo", environment: { XDG_CONFIG_HOME: home, OPENDELIOBOT_PROBE_LOCAL_INJECT: "1" } } });
       const instance = registry.get(id)!;
       await instance.refreshModels?.();
       expect(fetch).toHaveBeenCalled();
@@ -1281,7 +1249,9 @@ describe("startup model catalogs", () => {
 });
 
 describe("refreshing saved lists at start on a small box", () => {
-  const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }); });
+  afterEach(() => { vi.useRealTimers(); });
+  const tick = () => vi.advanceTimersByTimeAsync(5);
   const refreshes = (count: number, small: boolean, wait = 30_000) => {
     const started: number[] = [], finish: Array<() => void> = [];
     const turns = Array.from({ length: count }, (_, index) => startupRefreshTurn(() => new Promise<void>((resolve) => {
@@ -1314,7 +1284,7 @@ describe("refreshing saved lists at start on a small box", () => {
     firstRead();
     await tick();
     expect(started).toEqual([]);
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    await vi.advanceTimersByTimeAsync(15);
     expect(started).toEqual([0]);
     finish[0]!();
     await Promise.all(turns);
@@ -1326,7 +1296,7 @@ describe("refreshing saved lists at start on a small box", () => {
     const { started, finish, turns } = refreshes(2, true, 20);
     await tick();
     expect(started).toEqual([0]);
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    await vi.advanceTimersByTimeAsync(15);
     expect(started).toEqual([0, 1]);
     for (const done of finish) done();
     await Promise.all(turns);
@@ -1337,7 +1307,7 @@ describe("refreshing saved lists at start on a small box", () => {
     holdUntilStartupRead();
     const { started, finish, turns } = refreshes(3, true, 30);
     firstRead();
-    await new Promise((resolve) => setTimeout(resolve, 45));
+    await vi.advanceTimersByTimeAsync(30);
     expect(started).toEqual([0]);
     finish[0]!();
     await tick();

@@ -8,7 +8,7 @@ import { removeTempDir } from "../testing/cleanup.ts";
 import { CodexDriver } from "./codex.ts";
 
 const FAKE_CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "testing", "fake-codex-app-server.ts");
-const dir = mkdtempSync(join(tmpdir(), "omb-codex-plan-usage-"));
+const dir = mkdtempSync(join(tmpdir(), "odb-codex-plan-usage-"));
 afterAll(() => removeTempDir(dir));
 
 const LIMITS = { rateLimits: { limitId: "codex", primary: { usedPercent: 12, windowDurationMins: 300, resetsAt: 1_800_000_000 }, secondary: null, planType: "plus" }, rateLimitsByLimitId: null };

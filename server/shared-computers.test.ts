@@ -404,7 +404,7 @@ describe("owner partition (audit H1, H2)", () => {
     broker.close();
   });
   it("a computer whose session ended is no longer lent, though its desktop never said goodbye", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-lent-session-ended-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-lent-session-ended-"));
     const lent = new LentComputers(join(dir, "lent.json"));
     const live = new Set([alice.session, "owner2"]);
     const broker = new SharedComputers(id => live.has(id), lent);
@@ -427,7 +427,7 @@ describe("owner partition (audit H1, H2)", () => {
   });
   it("the person removes a computer of theirs that is away, never one online and never another person's", async () => {
     vi.useFakeTimers({ now: Date.now() });
-    const dir = mkdtempSync(join(tmpdir(), "omb-lent-forget-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-lent-forget-"));
     const broker = new SharedComputers(() => true, new LentComputers(join(dir, "lent.json")));
     const computer = registration({ computer: true });
     broker.register(computer, alice, secret);
@@ -461,7 +461,7 @@ describe("owner partition (audit H1, H2)", () => {
     rmSync(dir, { recursive: true, force: true });
   });
   it("a computer another live session still serves stays lent when one of its sessions ends", () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-lent-survivor-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-lent-survivor-"));
     const lent = new LentComputers(join(dir, "lent.json"));
     const live = new Set(["window-a", "window-b"]);
     const broker = new SharedComputers(id => live.has(id), lent);
@@ -755,7 +755,7 @@ describe("the computer the person types on", () => {
 describe("multi-computer chromeLender and linkable metadata", () => {
   it("chromeLender prefers the online Chrome-lending computer from the active typing session, and linkable exposes session and computerId", async () => {
     vi.useFakeTimers({ now: Date.now() });
-    const dir = mkdtempSync(join(tmpdir(), "omb-chrome-lender-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-chrome-lender-"));
     const broker = new SharedComputers(() => true, new LentComputers(join(dir, "lent.json")));
     const first = { ...registration(), name: "Work Mac", platform: "darwin" as const, chrome: true, internet: true, environments: ["env-work-1"] };
     const second = { ...registration(), name: "Home PC", platform: "win32" as const, chrome: true, internet: true };

@@ -28,7 +28,7 @@ import { moveFilesRoute } from "./cloud-send-files.ts";
 let dataDir: string;
 const path = "workspaces/b1/report.csv";
 beforeEach(() => {
-  dataDir = mkdtempSync(join(tmpdir(), "omb-move-writes-"));
+  dataDir = mkdtempSync(join(tmpdir(), "odb-move-writes-"));
   Object.assign(fault, { maxBytes: Infinity, stopAfter: Infinity, closed: 0 });
 });
 afterEach(() => rmSync(dataDir, { recursive: true, force: true }));

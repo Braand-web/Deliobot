@@ -7,7 +7,7 @@ the desktop or opens the microphone.
 
 ```sh
 pnpm exec vitest run src/components/point/PointPopup.test.ts src/components/point/PointPopup.lifecycle.test.ts src/lib/browser-picks.capture.test.ts src/lib/browser-picks.recording.test.ts src/lib/point-chat.test.ts src/lib/point-delivery.test.ts src/lib/point-picture.test.ts server/pointed-screen.test.ts server/pointed-demonstration.test.ts server/routes/bot-messages-apps.test.ts server/routes/tasks-quiet.test.ts electron/point-protocol.test.mjs
-OMB_VITEST_E2E=all OMB_VITEST_SKIP='' pnpm exec vitest run scripts/testing/point-and-tell.e2e.test.ts
+ODB_VITEST_E2E=all ODB_VITEST_SKIP='' pnpm exec vitest run scripts/testing/point-and-tell.e2e.test.ts
 node --test electron/point-main.node-test.mjs electron/point-route.node-test.mjs electron/point-voice.node-test.mjs electron/point-recording.node-test.mjs
 swift test --package-path native/pointer
 node --experimental-strip-types scripts/verify-point-and-tell.ts
@@ -57,7 +57,7 @@ return, selects Around selection, sends, and checks the bot reply and release of
 consumed pictures. The server's recorded prompt must contain the crop coordinates.
 A decoded production crop must measure 440 × 370 pixels from a 1440 × 900 picture.
 
-Evidence is written to `.omb-scratch/point-verification/`. The command prints the
+Evidence is written to `.odb-scratch/point-verification/`. The command prints the
 persistent server log path; the integration test writes its HTTP/transcript evidence
 beside its own fixture log before cleaning up its temporary data.
 

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOdb } from "../scripts/control-odb.ts";
 import { monthToDateSpend } from "./spend.ts";
 
 it("books a local OpenAI-compatible turn without counting its estimate as billed", async () => {
@@ -45,7 +45,7 @@ it("books a local OpenAI-compatible turn without counting its estimate as billed
     };
   }).catch(async (error: unknown) => { await closeProvider(); throw error; });
   try {
-    const control = (args: string[]) => runControlOmb([...args, "--url", fixture.info.url]) as Promise<any>;
+    const control = (args: string[]) => runControlOdb([...args, "--url", fixture.info.url]) as Promise<any>;
     const created = await control(["new-bot", "--name", "Local usage"]);
     await control(["set-model", "--bot", created.bot.id, "--instance", "local", "--model", "claude-sonnet-5"]);
     await control(["send", "--bot", created.bot.id, "--text", "Book this local turn"]);

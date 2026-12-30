@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { afterAll, expect, it } from "vitest";
 import { resolveAgentBrowserBinary } from "../../server/browser-engine.ts";
 import { waitForExit } from "../../server/testing/cleanup.ts";
-import { runControlOmb } from "../control-omb.ts";
-import { agentBrowser, sessionEnv, UI_TOOLS_DIR, type UiHandle } from "./control-omb-ui.ts";
+import { runControlOdb } from "../control-odb.ts";
+import { agentBrowser, sessionEnv, UI_TOOLS_DIR, type UiHandle } from "./control-odb-ui.ts";
 import { fixtureApi } from "./preview-fixture.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -16,7 +16,7 @@ afterAll(() => waitForExit(child, { signal: "SIGINT", graceMs: 30_000 }));
 
 (enabled ? it : it.skip)("schedules a room message from the real composer, preserves cancellation and displays both reference skins", async () => {
   let output = "", stderr = "";
-  child = spawn(process.execPath, ["--experimental-strip-types", resolve(root, "scripts/control-omb.ts"), "ui", "launch"], { cwd: root, env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+  child = spawn(process.execPath, ["--experimental-strip-types", resolve(root, "scripts/control-odb.ts"), "ui", "launch"], { cwd: root, env: process.env, stdio: ["ignore", "pipe", "pipe"] });
   child.stdout!.on("data", (chunk) => { output += String(chunk); });
   child.stderr!.on("data", (chunk) => { stderr += String(chunk); });
   let fixture: { ui: string; url: string; botId: string; logPath: string };
@@ -26,7 +26,7 @@ afterAll(() => waitForExit(child, { signal: "SIGINT", graceMs: 30_000 }));
   }, { timeout: 180_000 }).toBe(true);
   if (child!.exitCode !== null) throw new Error(stderr);
   const api = fixtureApi(fixture!.url, { headers: { origin: fixture!.url } });
-  const ui = (verb: string, ...args: string[]) => runControlOmb(["ui", verb, "--ui", fixture.ui, ...args]) as Promise<Record<string, any>>;
+  const ui = (verb: string, ...args: string[]) => runControlOdb(["ui", verb, "--ui", fixture.ui, ...args]) as Promise<Record<string, any>>;
   const evaluate = async (script: string) => (await ui("eval", "--js", script)).result;
   const browser = JSON.parse(readFileSync(fixture!.ui, "utf8")) as UiHandle;
   const { group } = await api("POST", "/api/groups", { name: "Schedule fixture", memberIds: [fixture!.botId], setup: { bulletin: "", defaultResponder: { kind: "everyone" } } });

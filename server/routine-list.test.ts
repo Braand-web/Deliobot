@@ -189,7 +189,7 @@ afterAll(() => {
 type Held = { routines: Routine[]; runs: RoutineRun[] };
 /** A manager holding these routines and runs, with a clock that counts its readings. Never started, so nothing runs. */
 function managerOf(held: Held) {
-  const dir = mkdtempSync(join(tmpdir(), "omb-routine-list-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-routine-list-"));
   dirs.push(dir);
   const clock = { read: 0 };
   const manager = new RoutineManager({
@@ -247,6 +247,19 @@ describe("RoutineManager's list and its one-routine and one-run look-ups", () =>
         const was = listed.find((run) => run.id === id);
         expect(manager.runById(id), `seed ${seed}, ${id}`).toStrictEqual(was);
         if (was) expect(held.runs).not.toContain(manager.runById(id));
+      }
+    }
+  });
+
+  it("gives the runs of some conversations exactly as the list of runs has them, copying no other run", () => {
+    for (const seed of [2, 9, 16, 50]) {
+      const runs = world(seed, { runs: 120 }).runs.map((run, at) => ({ ...run, ...(at % 3 ? {} : { sourceThreadId: `t${at % 7}` }), ...(at % 4 ? {} : { resultsThreadId: `t${at % 5}` }) }));
+      const { watched, visits } = counted(runs), { manager } = managerOf({ routines: [], runs: watched });
+      for (const asked of [["t1"], ["t2", "t5"], ["t0", "t1", "t2", "t3", "t4", "t5", "t6"], ["none"]]) {
+        const wanted = manager.listRuns().filter((run) => asked.includes(run.sourceThreadId ?? "-") || asked.includes(run.resultsThreadId ?? "-"));
+        visits.count = 0;
+        expect(manager.runsOfThreads(new Set(asked))).toStrictEqual(wanted);
+        expect(visits.count).toBe(wanted.length);
       }
     }
   });
@@ -337,10 +350,10 @@ describe("places that want one routine or one run no longer ask for the whole li
       const writers: Array<[string, string]> = [];
       const host = createTeamRoutines({
         team: true, privateTo: (threadId) => (threadId.endsWith("7") ? "p_left" : null), task: () => undefined, routines: () => routines[which] as never,
-        authors: { forget: () => {}, wrote: (id, person) => { writers.push([id, person]); }, writer: () => undefined, remove: () => {} },
+        authors: { forget: () => {}, wrote: (id, person) => { writers.push([id, person]); }, writer: () => undefined, remove: () => {}, persist: () => {} },
         withWriter: (_writer, work) => work(), tasks: () => [], openChat: () => undefined, threadRefusal: () => null,
       });
-      for (const id of ids.slice(0, 100)) host.leaving.handRoutine(id, "p_left", null);
+      for (const id of ids.slice(0, 100)) host.leaving.handRoutine(id, "p_left");
       for (const id of ids.slice(100)) host.leaving.deleteRoutine(id);
       const hidden = ids.map((id) => host.hiddenTrigger({ kind: "schedule", proposal: { routineId: id } }, "t-here"));
       return { writers, hidden, removed: routines.removed, updated: routines.updated };
@@ -374,7 +387,7 @@ describe("places that want one routine or one run no longer ask for the whole li
 
   it("what a move would carry: the runs are listed once for all the routines, with the same items", () => {
     const deps = (routines: ReturnType<typeof countingManager>) => ({
-      dataDir: join(tmpdir(), "omb-routine-list-no-such-data"), routines: () => routines.manager, calls: () => null, webhooks: () => null, appEvents: () => null, claudeCodeSkills: () => [],
+      dataDir: join(tmpdir(), "odb-routine-list-no-such-data"), routines: () => routines.manager, calls: () => null, webhooks: () => null, appEvents: () => null, claudeCodeSkills: () => [],
     }) as unknown as MoveKindsDeps;
     // Some finished runs came from a webhook: those never count among a routine's own.
     const mixed: Held = { routines: held.routines, runs: held.runs.map((run, at) => (at % 9 === 0 ? { ...run, triggerSource: "webhook" } as RoutineRun : run)) };

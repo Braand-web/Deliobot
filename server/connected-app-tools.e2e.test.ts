@@ -194,7 +194,7 @@ it("a bot's Google Drive upload of a file in its working folder reaches Composio
 it("a file the person attached in chat reaches Composio as an uploaded file, until another conversation names it too", async () => {
   const apps = await startFakeConnectedApps();
   apps.connected = { googledrive: true };
-  const scratch = mkdtempSync(join(tmpdir(), "omb-app-tools-"));
+  const scratch = mkdtempSync(join(tmpdir(), "odb-app-tools-"));
   const gate = join(scratch, "finish");
   const fixture = await launchVerificationServer({
     ...process.env, ODB_COMPOSIO_BROKER_URL: apps.url, ODB_COMPOSIO_BROKER_TOKEN: apps.token, FAKE_CLAUDE_MODE: "slow", FAKE_CLAUDE_SLOW_FINISH_GATE: gate,
@@ -242,7 +242,7 @@ it("a file the person attached in chat reaches Composio as an uploaded file, unt
 it("a file someone else attached and has not sent yet does not go out on a tag another person types", async () => {
   const apps = await startFakeConnectedApps();
   apps.connected = { googledrive: true };
-  const scratch = mkdtempSync(join(tmpdir(), "omb-app-tools-"));
+  const scratch = mkdtempSync(join(tmpdir(), "odb-app-tools-"));
   const gate = join(scratch, "finish");
   const fixture = await launchVerificationServer({
     ...process.env, ODB_COMPOSIO_BROKER_URL: apps.url, ODB_COMPOSIO_BROKER_TOKEN: apps.token, FAKE_CLAUDE_MODE: "slow", FAKE_CLAUDE_SLOW_FINISH_GATE: gate,

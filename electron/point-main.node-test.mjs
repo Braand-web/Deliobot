@@ -123,7 +123,7 @@ test("a helper that cannot be found or built is asked for again later", async ()
 });
 
 function harness({ paired = null, cloudPage = null, flag = true, available = true, trusted = false, localVoice = null, speech = null } = {}) {
-  const h = { requests: [], windows: [], opened: 0, logs: [], links: [], external: [], screenPane: 0, menus: 0, trusted, available, flag, tmp: mkdtempSync(path.join(os.tmpdir(), "omb-point-harness-")) };
+  const h = { requests: [], windows: [], opened: 0, logs: [], links: [], external: [], screenPane: 0, menus: 0, trusted, available, flag, tmp: mkdtempSync(path.join(os.tmpdir(), "odb-point-harness-")) };
   const { spawn, spawned } = fakeSpawn();
   const clock = fakeTimers();
   h.spawned = spawned;

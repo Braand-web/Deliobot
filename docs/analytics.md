@@ -32,6 +32,9 @@ sent.
 snapshot, none of the snapshot's requests, and none of the desktop app's own events. Turning it off in the desktop app
 also deletes the install's id; turning it on again makes a new one.
 
+The GitHub Copilot engine runs GitHub's Copilot CLI, which sends usage events to GitHub under your account and your
+company's rules. Delio tells GitHub its name and version, with those events and with each request to Copilot.
+
 The desktop app keeps the switch for this computer's page itself, so it holds whichever port the app serves that page on
 (it moves to another when its usual one is taken). It is read before anything loads, and before any email is tied to
 your events. A switch turned off only in the page's storage, before the app kept it, does not hold on another port until

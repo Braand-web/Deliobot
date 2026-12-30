@@ -30,7 +30,7 @@ describe.skipIf(process.platform === "win32")("legacy SSE through the credential
 
   async function start(options: FakeHttpMcpOptions, headers: Record<string, string> = {}) {
     server = await startFakeHttpMcp({ transport: "sse", exactPath: true, ...options });
-    dir = mkdtempSync(join(tmpdir(), "omb-broker-sse-"));
+    dir = mkdtempSync(join(tmpdir(), "odb-broker-sse-"));
     credentials = await openCredentialBroker({ socketPath: join(dir, "b.sock") });
     bridge = await openBridge({ port: 0, socket: credentials.socketPath });
     const broker: BoxBroker = { port: (bridge.address() as AddressInfo).port, mintForThread: credentials.mintForThread,

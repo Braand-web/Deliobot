@@ -28,7 +28,7 @@ function wait(id: string, threadId: string, label: string, expiresAt: number): W
 }
 
 function setup(over: Partial<BotPendingDeps> = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "omb-bot-pending-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-bot-pending-"));
   dirs.push(dir);
   const checkBacks = createCheckBacks({ dataDir: dir, now: () => T0, alive: () => true, busy: () => false, line: () => undefined, start: async () => {}, log: () => {} });
   const origin = { kind: "user", request: "watch CI" } as const;

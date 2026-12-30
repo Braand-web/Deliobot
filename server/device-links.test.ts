@@ -27,7 +27,7 @@ afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) awai
 async function cloud(options: { sleeping?: () => boolean; sleep?: AbortController } = {}) {
   const live = new Set(["owner", "other"]);
   const links = new DeviceLinks({ pingMs: 100 });
-  const dir = mkdtempSync(join(tmpdir(), "omb-device-links-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-device-links-"));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
   const lent = new LentComputers(join(dir, "lent-computers.json"));
   const computers = new SharedComputers((id) => live.has(id), lent, links);

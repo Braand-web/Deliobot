@@ -64,7 +64,7 @@ describe("a member of a self-hosted server keeps a profile of their own", () => 
   const joKey = personKey(JO);
 
   function selfHosted(names = new Map<string, string>()) {
-    const dir = mkdtempSync(join(tmpdir(), "omb-self-hosted-profile-")); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), "odb-self-hosted-profile-")); dirs.push(dir);
     const starters = new Map([["jo-chat", joKey], ["ray-chat", personKey(RAY)], ["boss-chat", personKey(BOSS)], ["room-chat", joKey], ["nobody-chat", "nobody"], ["device-chat", personKey(DEVICE)]]);
     return createCloudTeamHost({
       team: null, dataDir: dir,
@@ -159,7 +159,7 @@ describe("a member of a self-hosted server keeps a profile of their own", () => 
   it("keeps the sign-in list's one admin the owner when they sign in with another address than the profile's", () => {
     // An existing server: its owner signs in as its one admin with a work address, and typed a personal one into the
     // profile. After an update they keep the server's one profile, in Settings and in every conversation they start.
-    const dir = mkdtempSync(join(tmpdir(), "omb-sole-admin-")); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), "odb-sole-admin-")); dirs.push(dir);
     const ME = { id: "s-me", email: "Me@Work.test" };
     const meKey = personKey({ id: "", email: "me@work.test" });
     let soleAdmin: string | undefined = "me@work.test";
@@ -193,7 +193,7 @@ describe("a member of a self-hosted server keeps a profile of their own", () => 
   });
 
   it("asks who the owner is rather than inferring it, so a record left behind cannot reclassify a conversation", () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-owner-moved-")); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), "odb-owner-moved-")); dirs.push(dir);
     // The address the server's profile names, read afresh on every answer: the owner may type one in later, or move it.
     let owner = OWNER;
     const host = createCloudTeamHost({
@@ -229,7 +229,7 @@ describe("a member of a self-hosted server keeps a profile of their own", () => 
   });
 
   it("keeps every conversation and memory layer the server's while its profile names no address", () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-no-owner-")); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), "odb-no-owner-")); dirs.push(dir);
     const server = { aboutMe: "OWNER-ONLY: the owner lives in Kuala Lumpur." };
     const host = createCloudTeamHost({
       team: null, dataDir: dir, store: { groupByThread: () => undefined },
@@ -244,7 +244,7 @@ describe("a member of a self-hosted server keeps a profile of their own", () => 
   });
 
   it("records a device of the server's own before the profile names an address, so a later address keeps it", () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-device-before-owner-")); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), "odb-device-before-owner-")); dirs.push(dir);
     // The record, as host/person-names.ts keeps it: a key seen with a live no-email session, kept after it is revoked.
     const recorded = new Set<string>();
     let live = [personKey(DEVICE)];
@@ -275,7 +275,7 @@ describe("a member of a self-hosted server keeps a profile of their own", () => 
   });
 
   it("changes nothing on a server that keeps no per-person profiles", () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-plain-")); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), "odb-plain-")); dirs.push(dir);
     const plain = createCloudTeamHost({
       team: null, dataDir: dir, store: { groupByThread: () => undefined },
       starters: new Map([["jo-chat", joKey]]), markers: new Set(["nobody"]),
@@ -289,7 +289,7 @@ describe("a member of a self-hosted server keeps a profile of their own", () => 
   });
 
   it("on a Team Cloud nothing here answers, and learnAbout still counts 0 for a layer that is nobody's", () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-team-")); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), "odb-team-")); dirs.push(dir);
     const team = createCloudTeamHost({
       team: { id: "team-acme-1", name: "Acme" }, dataDir: dir, store: { groupByThread: () => undefined },
       starters: new Map([["jo-chat", joKey]]), markers: new Set(["nobody"]),
@@ -312,7 +312,7 @@ describe("whose About me a self-hosted turn gets, by the person it acts for", ()
   type Window = { unnamed: boolean; writers: ReadonlyArray<string | null> };
 
   function setup(windows = new Map<string, Window>(), team: { id: string; name: string } | null = null) {
-    const dir = mkdtempSync(join(tmpdir(), "omb-profile-actor-")); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), "odb-profile-actor-")); dirs.push(dir);
     const host = createCloudTeamHost({
       team, dataDir: dir,
       store: { groupByThread: (threadId) => (threadId === "room-chat" ? { id: "launch" } : undefined) },

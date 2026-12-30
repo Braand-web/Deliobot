@@ -249,6 +249,29 @@ describe.skipIf(process.platform === "win32")("updating the app's engine copies"
     expect(lines).toEqual(["Engine update: Fake Engine 1.19.4 → 2.2.5"]);
   });
 
+  it("updates a copy its driver refuses to run at once, whatever turns run on other engines", async () => {
+    await installNpmEngine("fake-engine", { baseDir: base, cli: "fakebin", version: "1.0.106" });
+    turn = true;
+    const refused = updater([plan({ minimum: "1.19.4", refusesOlder: true })]);
+    expect(refused.dueAt()).toBeLessThanOrEqual(Date.now());
+    // What still runs from its folder is waited for.
+    live = [["/usr/bin/env", "node", join(enginesBinDir(base), "fakebin"), "login"]];
+    await refused.check();
+    expect(npmCopyVersion("fake-engine", base)).toBe("1.0.106");
+    live = [];
+    await refused.check();
+    expect(npmCopyVersion("fake-engine", base)).toBe("2.2.5");
+  });
+
+  it("updates a copy its driver still runs only after the start, once no turn runs", async () => {
+    await installNpmEngine("fake-engine", { baseDir: base, cli: "fakebin", version: "1.19.4" });
+    turn = true;
+    const engines = updater([plan({ minimum: "1.19.4", refusesOlder: true })]);
+    expect(engines.dueAt()).toBeGreaterThan(Date.now() + ENGINE_UPDATE_START_DELAY_MS - 60_000);
+    await engines.check();
+    expect(npmCopyVersion("fake-engine", base)).toBe("1.19.4");
+  });
+
   it("keeps the old copy when the new one does not start, and tries again later", async () => {
     await installNpmEngine("fake-engine", { baseDir: base, cli: "fakebin", version: "1.19.4" });
     process.env.FAKE_NPM_MODE = "broken";
@@ -363,7 +386,7 @@ describe.skipIf(process.platform === "win32")("updating the app's engine copies"
 
 describe("a runtime the app manages itself", () => {
   it("shows on Update all from the runtime's own versions: current, behind, updating, updated, failed, and none when the app installed none", async () => {
-    const scratch = mkdtempSync(join(tmpdir(), "omb-engine-updates-"));
+    const scratch = mkdtempSync(join(tmpdir(), "odb-engine-updates-"));
     try {
       let versions: { current: string; latest: string | null } | null = null;
       let older: string | null = null;

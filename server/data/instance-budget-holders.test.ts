@@ -9,7 +9,7 @@ import { afterAll, expect, it } from "vitest";
 import { createDataEngine, type DataEngineOptions } from "./engine.ts";
 import { DataFailure, type DataEngine } from "./types.ts";
 
-const root = mkdtempSync(join(tmpdir(), "omb-data-holders-"));
+const root = mkdtempSync(join(tmpdir(), "odb-data-holders-"));
 const engines: DataEngine[] = [];
 const bot = { connection: "bot" as const };
 

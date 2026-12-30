@@ -1,5 +1,5 @@
 export const MCP_SIGN_IN_KEY_CREDENTIAL: "mcpSignInKey";
-export const MCP_SIGN_IN_KEY_ENV: "OMB_MCP_SIGN_IN_KEY";
+export const MCP_SIGN_IN_KEY_ENV: "ODB_MCP_SIGN_IN_KEY";
 export function createMcpSignInKey(options: {
   packaged: boolean;
   available: () => Promise<boolean>;

@@ -1,6 +1,6 @@
 // Background requests never wake a sleeping Cloud. Every request this app's main process sends through its session
 // (Files, lending, the rail's inbox counts, the window's looks at its home, the bots-in-two-places link, ...) goes
-// through `quietFetch`: one marked background (`x-omb-background: 1`, cloud-power.mjs BACKGROUND_HEADERS) to a Cloud whose
+// through `quietFetch`: one marked background (`x-odb-background: 1`, cloud-power.mjs BACKGROUND_HEADERS) to a Cloud whose
 // plan sleeps is sent only when that Cloud is known awake (cloud-power.mjs `confirmedAwake`: a fresh word from the Admin,
 // or the Cloud itself answering or holding a call open just now). A Cloud the Admin says is asleep gets its own "going to
 // sleep" answer without being reached, which every caller already treats as "stay quiet"; one whose word can't be
@@ -11,9 +11,9 @@
 // Nothing is kept of a request but its origin, for the moments it was open or last answered.
 import { CONFIRM_FRESH_MS, asleepAnswer, asleepResponse, confirmedAwake, unconfirmedResponse } from "./cloud-power.mjs";
 
-const BACKGROUND = "x-omb-background";
+const BACKGROUND = "x-odb-background";
 
-/** The request's `x-omb-background` header, whatever shape its headers come in. */
+/** The request's `x-odb-background` header, whatever shape its headers come in. */
 export function markedBackground(input, init) {
   const headers = init?.headers ?? (typeof input === "object" && input && "headers" in input ? input.headers : null);
   if (!headers) return false;

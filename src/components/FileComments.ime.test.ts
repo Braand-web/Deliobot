@@ -37,7 +37,7 @@ afterEach(async () => {
 });
 
 async function mountWithDraft(onParentKeyDown = vi.fn()) {
-  storeDraftPart("omb-file-comment-drafts", "t1\u0000/w/plan.md", { draft: DRAFT, note: "ni" });
+  storeDraftPart("odb-file-comment-drafts", "t1\u0000/w/plan.md", { draft: DRAFT, note: "ni" });
   await act(async () => {
     root.render(
       createElement(

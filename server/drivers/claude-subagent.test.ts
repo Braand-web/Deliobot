@@ -13,7 +13,7 @@ import { flushNativeLog } from "./native.ts";
 
 async function replay(frames: { before: unknown[]; after: unknown[] }, check: (events: ReturnType<typeof recordEvents>["events"], log: string) => void) {
   ensureDirs();
-  const scratch = mkdtempSync(join(tmpdir(), "omb-child-frames-")), path = join(scratch, "frames.json");
+  const scratch = mkdtempSync(join(tmpdir(), "odb-child-frames-")), path = join(scratch, "frames.json");
   writeFileSync(path, JSON.stringify(frames));
   const instance = await ClaudeDriver.create({ instanceId: "claude-child-fixture", displayName: "Fixture", enabled: true,
     config: { cli: fileURLToPath(new URL("../testing/fake-claude-cli.ts", import.meta.url)), permissionMode: "acceptEdits" },
@@ -23,7 +23,7 @@ async function replay(frames: { before: unknown[]; after: unknown[] }, check: (e
     await instance.adapter.sendTurn({ threadId, text: "Answer briefly." });
     await recorder.until(event => event.type === "turn.completed");
     let log = "";
-    await expect.poll(async () => { flushNativeLog(threadId); log = readFileSync(join(NATIVE_DIR, `${threadId}.ndjson`), "utf8"); return log.includes(LATE_CHILD_REPORT); }).toBe(true);
+    await expect.poll(async () => { await flushNativeLog(threadId); log = readFileSync(join(NATIVE_DIR, `${threadId}.ndjson`), "utf8"); return log.includes(LATE_CHILD_REPORT); }).toBe(true);
     check(recorder.events, log);
   } finally { recorder.stop(); await instance.dispose(); await removeTempDir(scratch); }
 }

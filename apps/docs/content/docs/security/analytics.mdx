@@ -1,7 +1,7 @@
 ---
 title: Usage analytics
 description: Every event and property the optional product analytics can send, how to turn it off, and what is never sent.
-icon: ChartColumn
+
 ---
 
 Delio can send anonymous product analytics to PostHog (US cloud, `us.i.posthog.com`), so its maintainers can see
@@ -35,6 +35,9 @@ sent.
 **Settings → General → Usage analytics.** When it is off, nothing loads and nothing is sent: no events, no daily
 snapshot, none of the snapshot's requests, and none of the desktop app's own events. Turning it off in the desktop app
 also deletes the install's id; turning it on again makes a new one.
+
+The GitHub Copilot engine runs GitHub's Copilot CLI, which sends usage events to GitHub under your account and your
+company's rules. Delio tells GitHub its name and version, with those events and with each request to Copilot.
 
 The desktop app keeps the switch for this computer's page itself, so it holds whichever port the app serves that page on
 (it moves to another when its usual one is taken). It is read before anything loads, and before any email is tied to

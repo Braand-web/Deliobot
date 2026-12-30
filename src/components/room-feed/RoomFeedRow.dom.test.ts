@@ -70,7 +70,7 @@ describe("a room feed row", () => {
 
   it("leaves out a quote the reply's clip cut short instead of showing its code", () => {
     render(row({ replies: 1, lastReplyAt: NOW - 60_000, repliers: [{ person: { name: "Ana" } }], latest: [
-      { text: "See this\n<!--omb-citation-v1:eyJraW5kIjoiY2l0YXRp", clipped: true, speaker: { person: { name: "Ana" } }, at: NOW - 60_000 },
+      { text: "See this\n<!--odb-citation-v1:eyJraW5kIjoiY2l0YXRp", clipped: true, speaker: { person: { name: "Ana" } }, at: NOW - 60_000 },
     ] }));
     expect(item().querySelector("[data-feed-latest] li")!.lastElementChild?.textContent).toBe("Ana See this…");
   });

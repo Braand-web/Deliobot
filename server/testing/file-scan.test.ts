@@ -7,7 +7,7 @@ import { filesHolding, filesText, scanFiles } from "./file-scan.ts";
 
 const roots: string[] = [];
 const root = () => {
-  const dir = mkdtempSync(join(tmpdir(), "omb-file-scan-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-file-scan-"));
   roots.push(dir);
   return dir;
 };

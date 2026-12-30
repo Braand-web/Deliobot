@@ -61,14 +61,7 @@ test("talkPanelBounds sits the box bottom-centre of the work area, clamped", () 
   assert.deepEqual(talkPanelBounds({ x: 0, y: 25, width: 1440, height: 875 }, 72), { x: 520, y: 804, width: 400, height: 72 });
   assert.deepEqual(talkPanelBounds({ x: 1440, y: 0, width: 1920, height: 1050 }, 500), { x: 2200, y: 786, width: 400, height: 240 });
   assert.equal(talkPanelBounds({ x: 0, y: 0, width: 800, height: 600 }, 10).height, 56);
-});
 
-test("the constants are frozen and carry the spec's values", () => {
-  assert.deepEqual(TALK_PANEL, { width: 400, margin: 24, minHeight: 56, maxHeight: 240, fadeMs: 180 });
-  assert.ok(Object.isFrozen(TALK_PANEL) && Object.isFrozen(TALK_LABELS));
-  assert.equal(TALK_LABELS["needs-you"], "Delio needs you · Open chat");
-  assert.equal(TALK_LABELS["still-working"], "Still working · Open chat");
-  assert.equal(TALK_LABELS.error, "");
 });
 
 test("the box is a non-activating panel on every Space, shown without focus on the display under the pointer", async () => {

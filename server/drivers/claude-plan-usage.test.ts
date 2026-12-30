@@ -9,7 +9,7 @@ import { ClaudeDriver } from "./claude.ts";
 import { readClaudePlanUsage } from "./claude-sign-in.ts";
 
 const FAKE_CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "testing", "fake-claude-cli.ts");
-const dir = mkdtempSync(join(tmpdir(), "omb-claude-plan-usage-"));
+const dir = mkdtempSync(join(tmpdir(), "odb-claude-plan-usage-"));
 afterAll(() => removeTempDir(dir));
 afterEach(() => { vi.unstubAllEnvs(); });
 

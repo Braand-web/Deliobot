@@ -145,7 +145,7 @@ export class DualRegistry extends JsonRegistry {
         } catch (error) {
           // In a later turn there is no save to fail: the test setup fails the test from this list, and a fixture server
           // logs it.
-          ((globalThis as { ombThreadRowsCheckFailures?: string[] }).ombThreadRowsCheckFailures ??= []).push((error as Error).message);
+          ((globalThis as { odbThreadRowsCheckFailures?: string[] }).odbThreadRowsCheckFailures ??= []).push((error as Error).message);
           console.error((error as Error).message);
         }
       }
@@ -355,7 +355,7 @@ export function threadRowsHealth(): ThreadRowsHealth | null {
 }
 
 // The test setup lets go of registry.db after each test (Windows will not remove a folder holding an open database).
-if (process.env.VITEST !== undefined) (globalThis as { ombCloseThreadRows?: () => void }).ombCloseThreadRows = closeThreadRows;
+if (process.env.VITEST !== undefined) (globalThis as { odbCloseThreadRows?: () => void }).odbCloseThreadRows = closeThreadRows;
 
 /** The newest Store's shadow rows registry, or null when rows are off or flipped (tests, the doctor). */
 export const activeThreadRows = (): DualRegistry | null => active?.registry ?? null;

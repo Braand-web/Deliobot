@@ -84,7 +84,7 @@ describe.skipIf(process.platform === "win32")("a legacy SSE endpoint on another 
       req.on("end", () => onPost ? onPost(res, elsewhere.origin) : res.writeHead(202).end());
     });
     servers.push(mcp.server);
-    dir = mkdtempSync(join(tmpdir(), "omb-broker-sse-origin-"));
+    dir = mkdtempSync(join(tmpdir(), "odb-broker-sse-origin-"));
     broker = await openCredentialBroker({ socketPath: join(dir, "b.sock") });
     const minted = broker.mintForProcess({ grants: { orders: { upstream: `${mcp.origin}/sse`, headers: { authorization: KEY }, mcpServer: "orders", mcpSse: true } } });
     return { socketPath: broker.socketPath, base: `/b/${minted.token}/orders`, mcpOrigin: mcp.origin, otherOrigin: elsewhere.origin };

@@ -12,7 +12,7 @@ const cleanups: Array<() => void> = [];
 afterEach(() => { while (cleanups.length) cleanups.pop()!(); });
 
 function fixture() {
-  const dir = mkdtempSync(join(tmpdir(), "omb-queue-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-queue-"));
   const path = join(dir, "automation-queues.db");
   let now = Date.now();
   const store = createAutomationQueues(path, () => now);

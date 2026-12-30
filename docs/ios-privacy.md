@@ -71,7 +71,7 @@ account. A user may separately sign in on the desktop to enable the optional
   limited to 10 MiB, documents to 25 MiB, and one message to four items and
   50 MiB total. Attachment storage defaults to 4 GiB on a local or self-hosted
   computer and 8 GiB on personal and team Cloud services. A server operator can
-  override either default by setting `OMB_ATTACHMENTS_MAX_BYTES` to a positive
+  override either default by setting `ODB_ATTACHMENTS_MAX_BYTES` to a positive
   whole number of bytes. The service refuses uploads that would exceed the
   limit and keeps files referenced by older conversations. The storage total
   shown in Settings includes retained originals. The upload check excludes

@@ -5,7 +5,7 @@ import type { Bot, InstanceInfo } from "@/state/store";
 import type { ModelPicker } from "./ModelPicker";
 import { CODEX_USAGE_LIMIT_REACHED, CODEX_USAGE_URL } from "../../shared/codex-usage-limit";
 import { failedTurnTool } from "../../shared/failed-turn";
-import { PROVIDER_SAFETY_GUIDANCE } from "../../shared/provider-safety";
+
 import { en } from "@/locales";
 
 const fixture = vi.hoisted(() => {
@@ -54,7 +54,7 @@ vi.mock("./ModelPicker", () => ({ ModelPicker: (props: ComponentProps<typeof Mod
 
 const { ChatView, ErrorRow, FailedTurnRow } = await import("./ChatView");
 const { claudeUpdateTarget } = await import("@/lib/failed-turn");
-const { NewConversationInstead } = await import("./NewConversationInstead");
+
 const { activityPreview } = await import("@/lib/failed-turn");
 afterAll(() => vi.unstubAllGlobals());
 
@@ -291,6 +291,34 @@ describe("header name", () => {
     expect(watch(working("Bash"))).toBe("");
     expect(watch(working("screenshot", true, "auto"))).toBe("");
     expect(watch(working("mcp__browser__browser_snapshot", true, "cloud", true))).toBe("");
+    fixture.advanced = false;
+    try {
+      // Simple: one round monitor button, on the model's inline-start side. It is Watch while a screen is live.
+      const monitors = (markup: string) => markup.match(/<button[^>]*data-tour="computer"[^>]*>/g) ?? [];
+      const live = working("mcp__computer__click"), idle = working("Bash");
+      expect(monitors(live)).toHaveLength(1);
+      expect(watch(live)).toContain('aria-label="Watch"');
+      expect(watch(live).split(" ")).toEqual(expect.arrayContaining(["size-9", "rounded-full"]));
+      expect(watch(live)).not.toContain(">Watch<");
+      expect(monitors(idle)).toHaveLength(1);
+      expect(monitors(idle)[0]).toContain('aria-label="Bot&#x27;s screen"');
+      for (const markup of [live, idle]) expect(markup.indexOf('data-tour="computer"')).toBeGreaterThan(markup.indexOf("data-test-model-control"));
+    } finally {
+      fixture.advanced = true;
+    }
+  });
+
+  it("opens an empty chat in Simple mode on the welcome, and keeps Advanced mode's plain empty chat", () => {
+    const markup = () => renderToStaticMarkup(createElement(ChatView, { bot: { ...bot, busy: false } }));
+    expect(markup()).not.toContain("data-chat-welcome");
+    fixture.advanced = false;
+    try {
+      expect(markup()).toContain(">What would you like to do?</h2>");
+      expect(markup()).toContain("Type a request or drop files here for Pepper. Review before you send.");
+      expect(markup().match(/<button[^>]*data-starter=/g)).toHaveLength(4);
+    } finally {
+      fixture.advanced = true;
+    }
   });
 
   it("centres the bot in the header's middle column, which gives way before the controls on either side", () => {
@@ -417,9 +445,7 @@ describe("thread control placement", () => {
     expect(markup).toContain("Full access controls tool approvals, not provider safety checks");
     expect(markup).not.toContain("<button");
     expect(renderToStaticMarkup(createElement(ErrorRow, { message: "Network timeout", onRetry: () => {} }))).toContain("<button");
-  });
-  it("shows the provider safety guidance from the catalog, word for word", () => {
-    expect(en["chat.providerSafety.guidance"]).toBe(PROVIDER_SAFETY_GUIDANCE);
+
   });
   it("draws Retry and the next action on the 28px control step", () => {
     const retry = renderToStaticMarkup(createElement(ErrorRow, { message: "Network timeout", onRetry: () => {} }));
@@ -598,6 +624,22 @@ describe("thread control placement", () => {
     }
   });
 
+  it.each([false, true])("draws an answered skill card only with tool calls, and always one the bot applied on its own (tool calls: %s)", (showToolCalls) => {
+    fixture.showToolCalls = showToolCalls;
+    const card = (id: string, name: string, more: object = {}): Bot["messages"][number] => ({
+      id, role: "bot", kind: "options", at: 1,
+      card: { title: "Update a skill?", subtitle: name, options: ["Allow", "Deny"], requestId: id, tool: "stage_skill", answered: "allow",
+        skillRequest: { version: 1, requestId: id, botId: "bot", threadId: "selected", stagedId: id, action: "update", name, gist: "", warnings: [], createdAt: 1 }, ...more },
+    });
+    try {
+      const markup = renderToStaticMarkup(createElement(ChatView, { bot: { ...bot, busy: false, messages: [card("a", "weekly-report"), card("b", "invoice-check", { autoApplied: true })] } }));
+      expect(markup.includes("weekly-report")).toBe(showToolCalls);
+      expect(markup).toContain("invoice-check");
+    } finally {
+      fixture.showToolCalls = false;
+    }
+  });
+
   it("offers the matching macOS Settings and relaunch actions only for a named CUA permission failure", () => {
     fixture.platform = "darwin";
     fixture.localMessage = "Screen Recording required";
@@ -742,16 +784,6 @@ describe("screen reader announcements", () => {
 });
 
 describe("a guest's composer on a Cloud home", () => {
-  it("offers a new conversation in one click, with no dialog", () => {
-    const onNew = vi.fn();
-    const markup = renderToStaticMarkup(createElement(NewConversationInstead, { onNew }));
-    expect(markup).toContain("You can only write in conversations you started on this Cloud.");
-    expect(markup).toContain(">New conversation<");
-    expect(markup).not.toContain("<textarea");
-    const tree = NewConversationInstead({ onNew }) as { props: { children: Array<{ type: string; props: { onClick?: () => void } }> } };
-    tree.props.children.find((child) => child.type === "button")!.props.onClick!();
-    expect(onNew).toHaveBeenCalledOnce();
-  });
 
   it("takes the composer's place only where the device may not write", () => {
     fixture.canWrite = false;

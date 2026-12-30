@@ -34,7 +34,7 @@ cancelled draft and captures Midnight and Daylight at 1440 px and 390 px. It
 prints its screenshot paths and closes only its own browser and server.
 
 ```sh
-OMB_UI_E2E=1 pnpm exec vitest run scripts/testing/room-message-routines-ui.e2e.test.ts
+ODB_UI_E2E=1 pnpm exec vitest run scripts/testing/room-message-routines-ui.e2e.test.ts
 ```
 
 If Chrome for Testing is not installed, the launcher downloads it first. Set

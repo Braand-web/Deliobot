@@ -23,7 +23,7 @@ function signer() {
   /** Signed as given, without the issuer's checks: what a buggy issuer could sign. */
   const raw = (claims: Record<string, unknown>) => {
     const part = Buffer.from(JSON.stringify({ ...base, ...claims }), "utf8").toString("base64url");
-    return `omb1.${part}.${sign(null, Buffer.from(part, "utf8"), privateKey).toString("base64url")}`;
+    return `odb1.${part}.${sign(null, Buffer.from(part, "utf8"), privateKey).toString("base64url")}`;
   };
   return { x, raw, issue: (claims: Partial<LicenseClaims> = {}) => issueLicenseKey({ v: 1, customer: "Example Ltd", features: ["whitelabel"], issued: "2027-01-01", expires: "2027-02-04",
     plan: "sdk-company", sub: "sub_1", server: "srv_1", iat: 1_000, tenants: 25, graceDays: 0, refresh: REFRESH, ...claims }, jwk) };

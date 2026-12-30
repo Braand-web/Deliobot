@@ -230,7 +230,7 @@ const renameSkillMd = (name: string, body = "Do the thing.") =>
   `---\nname: ${name}\ndescription: Reviews a PR the way this team reviews PRs.\ntags: review, ops\n---\n\n# ${name}\n\n${body}\n`;
 
 const scratchRoot = () => {
-  const root = mkdtempSync(join(tmpdir(), "omb-skill-rename-"));
+  const root = mkdtempSync(join(tmpdir(), "odb-skill-rename-"));
   return { root, dataDir: join(root, "data") };
 };
 
@@ -544,7 +544,7 @@ describe("renaming a library skill", () => {
     expect(existsSync(librarySkillDirectory(root, "new-name"))).toBe(false);
   });
   it.skipIf(process.platform === "win32").each(["index rollback", "opt-out migration"])("keeps an every-bot skill hidden from a bot whose %s failed", (failure) => {
-    const dataDir = mkdtempSync(join(tmpdir(), "omb-skill-rename-exposure-"));
+    const dataDir = mkdtempSync(join(tmpdir(), "odb-skill-rename-exposure-"));
     const root = skillsLibraryRoot(dataDir);
     const installed = installLibrarySkill({ name: "old-name", instructions: renameSkillMd("old-name"), source: "learn:test", reviewState: "approved", root });
     if ("error" in installed) throw new Error(installed.error);

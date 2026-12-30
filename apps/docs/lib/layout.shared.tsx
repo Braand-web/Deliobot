@@ -10,9 +10,16 @@ export function baseOptions(): BaseLayoutProps {
       transparentMode: 'none',
     },
     links: [
-      { text: 'Website', url: 'https://opendeliobot.com', external: true },
+
       { text: 'Changelog', url: '/docs/changelog' },
-      { type: 'button', text: 'Download', url: 'https://github.com/Braand-web/Deliobot/releases/latest', external: true },
+      {
+        type: 'custom',
+        children: (
+          <a href="https://deliobot.fun/download" className="inline-flex h-8 items-center rounded-full bg-fd-primary px-3.5 text-[0.84rem] font-medium text-fd-primary-foreground transition-opacity hover:opacity-85">
+            Download
+          </a>
+        ),
+      },
     ],
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
   };

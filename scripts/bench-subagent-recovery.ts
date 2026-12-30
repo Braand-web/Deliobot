@@ -6,7 +6,7 @@ import type { Message } from "../server/store.ts";
 
 const count = Number(process.argv[2] ?? 100_000);
 if (!Number.isSafeInteger(count) || count < 1) throw new Error("message count must be a positive integer");
-const directory = mkdtempSync(join(tmpdir(), "omb-subagent-recovery-bench-"));
+const directory = mkdtempSync(join(tmpdir(), "odb-subagent-recovery-bench-"));
 const previousDataDir = process.env.ODB_DATA_DIR;
 process.env.ODB_DATA_DIR = directory;
 const db = await import("../server/message-db.ts");

@@ -16,7 +16,7 @@ const state = (reason: string) => ({ cleared: { count: 1, bytes: 2, entries: 3, 
 
 describe("the cache-sweep state file", () => {
   it("is written through the durable atomic save", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-cache-sweep-durable-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-cache-sweep-durable-"));
     dirs.push(dir);
     const save = vi.spyOn(atomic, "writeFileAtomic");
     await saveCacheSweepState(dir, state("r"), () => {});
@@ -29,7 +29,7 @@ describe("the cache-sweep state file", () => {
   });
 
   it("logs a failed save and keeps going", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-cache-sweep-durable-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-cache-sweep-durable-"));
     dirs.push(dir);
     vi.spyOn(atomic, "writeFileAtomic").mockImplementation(() => { throw new Error("disk gone"); });
     const lines: string[] = [];

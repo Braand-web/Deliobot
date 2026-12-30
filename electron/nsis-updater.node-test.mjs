@@ -197,8 +197,8 @@ test("the packaged NSIS check waits for exit without closing the app, even witho
   assert.deepEqual([compare, result, success], ["StrCmp", "$2", "0"]);
   assert.match(destination(exited), /CreateToolhelp32Snapshot/);
   assert.equal(destination(failed), "System::Free $0");
-  assert.deepEqual(instructions.filter(line => line.includes("omb_clear")), [
-    "StrCmp $5 18 omb_clear omb_close", "omb_clear:",
+  assert.deepEqual(instructions.filter(line => line.includes("odb_clear")), [
+    "StrCmp $5 18 odb_clear odb_close", "odb_clear:",
   ]);
   assert.match(script, /SetErrorLevel 1\s+Quit/);
   assert.doesNotMatch(script, /KILL_PROCESS|_CHECK_APP_RUNNING|TerminateProcess|taskkill|Stop-Process|WM_CLOSE|isUpdated/i);

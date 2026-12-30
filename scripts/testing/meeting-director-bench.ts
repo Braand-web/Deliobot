@@ -311,7 +311,7 @@ function preparedQuestions(room: DirectorMember[], questions: Question[], say: (
 }
 
 async function play(scenario: Scenario): Promise<{ log: string; failed: number; steps: number; firsts: number[] }> {
-  const cwd = mkdtempSync(join(tmpdir(), "omb-director-bench-"));
+  const cwd = mkdtempSync(join(tmpdir(), "odb-director-bench-"));
   const name = new Map(scenario.room.map((member) => [member.id, member.name]));
   const lines: BrainLine[] = [];
   const standing: Array<{ botId: string; title: string }> = [];

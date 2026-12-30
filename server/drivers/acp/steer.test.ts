@@ -248,7 +248,7 @@ describe("deliverAcpImageSteer", () => {
   };
 
   it("sends image bytes when the session advertises ACP image input", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-steer-image-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-steer-image-"));
     try {
       const path = join(dir, "shot.png");
       writeFileSync(path, "png-bytes");
@@ -262,13 +262,13 @@ describe("deliverAcpImageSteer", () => {
 
   it("refuses image bytes when the session does not advertise ACP image input", async () => {
     const { sent, session, support } = sessionFor({});
-    expect(await deliverAcpImageSteer(support, session, "look", [{ path: join(tmpdir(), "omb-steer-missing.png"), mime: "image/png" }])).toBe("refused");
+    expect(await deliverAcpImageSteer(support, session, "look", [{ path: join(tmpdir(), "odb-steer-missing.png"), mime: "image/png" }])).toBe("refused");
     expect(sent).toEqual([]);
   });
 
   it("refuses an unreadable image the session would have taken as bytes", async () => {
     const { sent, session, support } = sessionFor(advertised);
-    expect(await deliverAcpImageSteer(support, session, "look", [{ path: join(tmpdir(), "omb-steer-gone.png"), mime: "image/png" }])).toBe("refused");
+    expect(await deliverAcpImageSteer(support, session, "look", [{ path: join(tmpdir(), "odb-steer-gone.png"), mime: "image/png" }])).toBe("refused");
     expect(sent).toEqual([]);
   });
 
@@ -287,7 +287,7 @@ describe("deliverAcpImageSteer", () => {
   ])("refuses image bytes for a Grok 1.0 session with %s", async (_label, initResult) => {
     expect(grokAcceptsUnadvertisedImages(initResult)).toBe(true);
     const { sent, session, support } = sessionFor(initResult);
-    expect(await deliverAcpImageSteer(support, session, "look", [{ path: join(tmpdir(), "omb-steer-grok.png"), mime: "image/png" }])).toBe("refused");
+    expect(await deliverAcpImageSteer(support, session, "look", [{ path: join(tmpdir(), "odb-steer-grok.png"), mime: "image/png" }])).toBe("refused");
     expect(sent).toEqual([]);
   });
 });

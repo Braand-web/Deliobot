@@ -143,7 +143,7 @@ describe("antigravityAllowsAlone security matrix", () => {
   });
 
   const makeDir = () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-agy-approval-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-agy-approval-"));
     dirs.push(dir);
     return dir;
   };
@@ -405,7 +405,7 @@ describe.skipIf(WINDOWS)("Antigravity native CLI ACP auto approval E2E", () => {
   });
 
   function folder(): string {
-    const dir = mkdtempSync(join(tmpdir(), "omb-agy-auto-e2e-"));
+    const dir = mkdtempSync(join(tmpdir(), "odb-agy-auto-e2e-"));
     dirs.push(dir);
     return dir;
   }

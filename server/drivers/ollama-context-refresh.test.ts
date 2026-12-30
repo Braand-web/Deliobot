@@ -86,7 +86,7 @@ it.each([null, 4_096])("refreshes the injected model after its running context b
   await f.turn();
   expect(f.created).toHaveLength(1);
   expect(f.sent[2]).toEqual({ model: f.created[0]!.model, window: f.created[0]!.parameters.num_ctx });
-  expect(f.sent[2]!.model).toMatch(/-omb-\d+k$/);
+  expect(f.sent[2]!.model).toMatch(/-odb-\d+k$/);
 });
 
 it.each([

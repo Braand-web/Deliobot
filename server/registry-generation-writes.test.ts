@@ -16,7 +16,7 @@ import { generationLine, readGenerationFile, REGISTRY_GENERATION_FILE, writeGene
 
 let directory = "";
 beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), "omb-generation-writes-"));
+  directory = mkdtempSync(join(tmpdir(), "odb-generation-writes-"));
   Object.assign(fault, { maxWrite: Infinity, stopAfter: Infinity, calls: 0 });
 });
 afterEach(() => rmSync(directory, { recursive: true, force: true }));

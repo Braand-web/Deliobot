@@ -30,9 +30,9 @@ describe("credential env parity with server/credential-env.ts", () => {
 
   it("never shows the key MCP sign-ins are sealed with", () => {
     const key = Buffer.alloc(32, 5).toString("base64");
-    const dumped = redactSecretsInLine(`OMB_MCP_SIGN_IN_KEY=${key} and OMB_MCP_SIGN_IN_KEY: "${key}"`);
+    const dumped = redactSecretsInLine(`ODB_MCP_SIGN_IN_KEY=${key} and ODB_MCP_SIGN_IN_KEY: "${key}"`);
     expect(dumped).not.toContain(key);
-    expect(dumped).toContain("OMB_MCP_SIGN_IN_KEY=«redacted");
+    expect(dumped).toContain("ODB_MCP_SIGN_IN_KEY=«redacted");
   });
 });
 

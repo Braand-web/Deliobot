@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { launchVerificationServer, type VerificationServer } from "../scripts/control-omb.ts";
+import { launchVerificationServer, type VerificationServer } from "../scripts/control-odb.ts";
 
 const SKILL = (name: string) =>
   `---\nname: ${name}\ndescription: Orphan HTTP recovery test.\n---\n\n# ${name}\n\nFollow the checklist.\n`;

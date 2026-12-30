@@ -110,7 +110,7 @@ describe("hiding models from the picker", () => {
     await settle();
     expect(modelRow("Sonnet 5.5")).toBeUndefined();
     expect(menu()!.contains(focused())).toBe(true);
-    expect(JSON.parse(localStorage.getItem("omb-hidden-models") ?? "[]")).toEqual(["claude\nclaude-sonnet-5-5"]);
+    expect(JSON.parse(localStorage.getItem("odb-hidden-models") ?? "[]")).toEqual(["claude\nclaude-sonnet-5-5"]);
     const toggle = document.querySelector<HTMLButtonElement>("[data-simple-hidden-toggle]")!;
     expect(toggle.textContent).toContain("Hidden models (1)");
     flushSync(() => toggle.click());
@@ -188,7 +188,7 @@ describe("hiding models from the picker", () => {
       },
     };
     fixture.instances = [codex];
-    localStorage.setItem("omb-hidden-models", JSON.stringify(["codex\nlocal-1", "codex\nlocal-2"]));
+    localStorage.setItem("odb-hidden-models", JSON.stringify(["codex\nlocal-1", "codex\nlocal-2"]));
     forgetHiddenModelsForTest();
     render({ ...scout, modelSelection: { instanceId: "codex", model: "gpt-5.6" } });
     await open();
@@ -232,7 +232,7 @@ describe("hiding models from the picker", () => {
     flushSync(() => menu()!.querySelector<HTMLButtonElement>("[data-model-local-entry]")!.click());
     await settle();
     typeInto(menu()!.querySelector<HTMLInputElement>("[data-menu-search]")!, "zzzz");
-    localStorage.setItem("omb-hidden-models", JSON.stringify(custom.map((option) => `codex\n${option.id}`)));
+    localStorage.setItem("odb-hidden-models", JSON.stringify(custom.map((option) => `codex\n${option.id}`)));
     forgetHiddenModelsForTest();
     render(bot);
     await settle();

@@ -101,7 +101,7 @@ export function fakeRelay(origin: () => string, app: { clientId: string; clientS
     if (relay.down) { req.socket.destroy(); return true; }
     if (url.pathname === "/api/google-sign-in" && req.method === "GET") {
       relay.configAsks += 1;
-      const refused = refusal(req, "omb-google-sign-in-config-v1", "");
+      const refused = refusal(req, "odb-google-sign-in-config-v1", "");
       if (refused) return json(res, ...refused), true;
       json(res, 200, {
         ready: true, clientId: app!.clientId, redirectUri: `${origin()}/api/google-sign-in/callback`, issuer: origin(), returnTo,
@@ -112,7 +112,7 @@ export function fakeRelay(origin: () => string, app: { clientId: string; clientS
     }
     if (url.pathname === "/api/google-sign-in/start" && req.method === "POST") {
       const text = await read(req);
-      const refused = refusal(req, "omb-google-sign-in-start-v1", text);
+      const refused = refusal(req, "odb-google-sign-in-start-v1", text);
       if (refused) return json(res, ...refused), true;
       const body = JSON.parse(text) as { services?: string[]; returnTo?: unknown; state?: string; codeChallenge?: string; loginHint?: string; consent?: boolean };
       relay.starts.push(body);
@@ -141,7 +141,7 @@ export function fakeRelay(origin: () => string, app: { clientId: string; clientS
     }
     if (url.pathname === "/api/google-sign-in/token" && req.method === "POST") {
       const text = await read(req);
-      const refused = refusal(req, "omb-google-sign-in-token-v1", text);
+      const refused = refusal(req, "odb-google-sign-in-token-v1", text);
       if (refused) return json(res, ...refused), true;
       const form = new URLSearchParams(text);
       relay.tokenRequests.push(form);

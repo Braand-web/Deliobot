@@ -37,7 +37,7 @@ afterEach(async () => {
 });
 
 async function serve(team = false) {
-  const dir = mkdtempSync(join(tmpdir(), "omb-vault-masked-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-vault-masked-"));
   dirs.push(dir);
   const store = new VaultStore({ dataDir: dir });
   const readers = createVaultReaders({ team, audienceOf: () => "team", personOf: (auth) => auth.session.id });

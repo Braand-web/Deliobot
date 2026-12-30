@@ -1,16 +1,16 @@
 import { expect, it } from "vitest";
-import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOdb } from "../scripts/control-odb.ts";
 import { hostTimeout } from "./testing/host-timeout.ts";
 
 it("keeps a late tool result from changing an interrupted turn's activity", async () => {
   const fixture = await launchVerificationServer({ FAKE_CLAUDE_MODE: "interrupted-tool" });
   const { url } = fixture.info;
   try {
-    const { bot } = await runControlOmb(["new-bot", "--name", "Tool fixture", "--url", url]) as {
+    const { bot } = await runControlOdb(["new-bot", "--name", "Tool fixture", "--url", url]) as {
       bot: { id: string; activeTaskId: string };
     };
     const threadId = bot.activeTaskId;
-    const cli = (...args: string[]) => runControlOmb([...args, "--bot", bot.id, "--task", threadId, "--url", url]);
+    const cli = (...args: string[]) => runControlOdb([...args, "--bot", bot.id, "--task", threadId, "--url", url]);
     const toolRows = async () => {
       const response = await fetch(`${url}/api/threads/${threadId}/messages?limit=20`, { signal: AbortSignal.timeout(5_000) });
       expect(response.ok).toBe(true);

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { cliOutsideBoxMounts } from "./engine-roots.ts";
 
 describe("cliOutsideBoxMounts", () => {
-  const dataDir = join("/", "srv", "omb-data");
+  const dataDir = join("/", "srv", "odb-data");
   const inData = (...parts: string[]) => join(dataDir, ...parts);
 
   it("hides a data-folder path outside the mounted tool roots", () => {
@@ -26,7 +26,7 @@ describe("cliOutsideBoxMounts", () => {
       inData("tools", "standalone", "grok", "grok"),
       inData("tools", "standalone", "grok"),
       "/usr/bin/grok",
-      join("/", "srv", "omb-data-other", "tools", "grok", "grok"),
+      join("/", "srv", "odb-data-other", "tools", "grok", "grok"),
       "grok",
       "grok --fast",
     ]) expect(cliOutsideBoxMounts(cli, dataDir), cli).toBe(false);
@@ -43,12 +43,12 @@ describe("cliOutsideBoxMounts", () => {
   });
 
   it("judges the whole string when it names an existing file, like resolveCliSpawn", () => {
-    const root = mkdtempSync(join(tmpdir(), "omb-roots-"));
-    const dir = join(root, "omb-data");
-    const outside = join(root, "omb-data extra", "bin", "grok");
+    const root = mkdtempSync(join(tmpdir(), "odb-roots-"));
+    const dir = join(root, "odb-data");
+    const outside = join(root, "odb-data extra", "bin", "grok");
     mkdirSync(dirname(outside), { recursive: true });
     writeFileSync(outside, "");
-    // Tokenizing first would judge `<root>/omb-data` — inside the data folder — while the spawned file sits outside it.
+    // Tokenizing first would judge `<root>/odb-data` — inside the data folder — while the spawned file sits outside it.
     expect(cliOutsideBoxMounts(outside, dir)).toBe(false);
   });
 });

@@ -22,7 +22,7 @@ const MODEL = "omlx::qwen3-4b-instruct";
 
 describe("an injected local model's engine config", () => {
   it("writes Kimi's config.toml 0600, and tightens one an older run left broader", () => {
-    const root = temp("omb-kimi-config-");
+    const root = temp("odb-kimi-config-");
     const path = join(root, "config.toml");
     writeFileSync(path, "[ui]\nscreen_mode = \"minimal\"\n", { mode: 0o644 });
     const before = statSync(path).ino;
@@ -39,7 +39,7 @@ describe("an injected local model's engine config", () => {
   });
 
   it("writes the Grok config.toml 0600, and tightens one an older run left broader", () => {
-    const root = temp("omb-grok-config-");
+    const root = temp("odb-grok-config-");
     mkdirSync(root, { recursive: true });
     const path = join(root, "config.toml");
     writeFileSync(path, "[ui]\nscreen_mode = \"minimal\"\n", { mode: 0o644 });

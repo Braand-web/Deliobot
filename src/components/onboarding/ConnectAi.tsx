@@ -155,7 +155,10 @@ export function ConnectAi({ hosted = false, tested, onChoose }: { hosted?: boole
             />
           )}
           {openrouter && <OpenRouterOption open={open === openrouter.instanceId} onToggle={() => {
-            if (open !== "modelgo") step("chosen", { driverKind: "modelgo" });
+            if (open !== "modelgo") {
+              step("chosen", { driverKind: "modelgo" });
+              if (modelgo) onChoose?.(modelgo.instanceId);
+            }
             setOpen(open === openrouter.instanceId ? null : openrouter.instanceId);
           }}>
             <EngineSetup instance={openrouter} {...setupFor(openrouter)} className="mx-4 mb-3.5 border-0 bg-inset" />
@@ -163,7 +166,10 @@ export function ConnectAi({ hosted = false, tested, onChoose }: { hosted?: boole
           {otherRows.map((instance) => (
             <OtherWay key={instance.instanceId} instance={instance} open={open === instance.instanceId}
               onToggle={() => {
-                if (open !== instance.instanceId) step("chosen", { driverKind: instance.driverKind });
+                if (open !== instance.instanceId) {
+                  step("chosen", { driverKind: instance.driverKind });
+                  onChoose?.(instance.instanceId);
+                }
                 setOpen(open === instance.instanceId ? null : instance.instanceId);
               }} />
           ))}

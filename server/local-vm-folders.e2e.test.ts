@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
 import { z } from "zod";
-import { launchVerificationServer } from "../scripts/control-omb.ts";
+import { launchVerificationServer } from "../scripts/control-odb.ts";
 import { MANAGED_LABEL, perBotLocalVmTarget, TARGET_LABEL, WORKSPACE_LABEL } from "./container-computer.ts";
 import { removeTempDir } from "./testing/cleanup.ts";
 

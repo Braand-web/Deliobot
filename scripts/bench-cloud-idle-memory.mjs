@@ -109,7 +109,7 @@ if (process.argv[2] === "--child") {
   if (!ref) throw new Error("Usage: node scripts/bench-cloud-idle-memory.mjs <baseline-ref> [rounds=3]");
   const rounds = Number(process.argv[3] ?? 3);
   if (!Number.isSafeInteger(rounds) || rounds < 1) throw new Error("rounds must be a positive integer");
-  const directory = mkdtempSync(join(tmpdir(), "omb-cloud-idle-bench-"));
+  const directory = mkdtempSync(join(tmpdir(), "odb-cloud-idle-bench-"));
   try {
     const database = join(directory, "messages.db");
     const db = new DatabaseSync(database);
@@ -135,7 +135,7 @@ if (process.argv[2] === "--child") {
         for (const label of ["before", "after"]) {
           const modulePath = label === "before" ? baseline[scenario] : join(root, "server", name);
           const result = JSON.parse(execFileSync(process.execPath, ["--expose-gc", "--max-old-space-size=256", script, "--child", scenario, label, modulePath, database], {
-            cwd: root, env: { ...process.env, OMB_DATA_DIR: directory }, encoding: "utf8", timeout: 120_000, stdio: ["ignore", "pipe", "inherit"],
+            cwd: root, env: { ...process.env, ODB_DATA_DIR: directory }, encoding: "utf8", timeout: 120_000, stdio: ["ignore", "pipe", "inherit"],
           }));
           results.push(result);
           console.log(JSON.stringify({ round, ...result }));

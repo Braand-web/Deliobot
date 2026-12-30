@@ -610,13 +610,13 @@ describe("talking over a bot on a Mac that takes its voice out of the microphone
   it("stops listening and says why once another microphone is chosen during the meeting", async () => {
     show([]);
     speechStart.mockClear();
-    localStorage.setItem("omb-microphone", "usb-1");
+    localStorage.setItem("odb-microphone", "usb-1");
     try {
       show([reply]);
       await vi.waitFor(() => expect(stage()?.textContent).toContain("Set the microphone to System default in Settings"));
       expect(speechStart).not.toHaveBeenCalled();
       expect(speechStop).toHaveBeenCalled();
-    } finally { localStorage.removeItem("omb-microphone"); }
+    } finally { localStorage.removeItem("odb-microphone"); }
   });
 
   it("holds the bot at the first sound of a voice and gives up the floor once words come", async () => {

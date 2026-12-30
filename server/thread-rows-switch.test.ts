@@ -26,7 +26,7 @@ describe("the thread rows switch", () => {
     expect([threadRowsEnvOff({ ODB_THREAD_ROWS: " OFF " }), threadRowsEnvOff({ ODB_THREAD_ROWS: "shadow" }), threadRowsEnvOff({})]).toEqual([true, false, false]);
   });
   it("reads the flag from its disk cache at start, without the network, and refuses a malformed copy", () => {
-    const dataDir = mkdtempSync(join(tmpdir(), "omb-rows-flag-")); dirs.push(dataDir);
+    const dataDir = mkdtempSync(join(tmpdir(), "odb-rows-flag-")); dirs.push(dataDir);
     const store = () => new ThreadRowsFlagStore({ dataDir, env: {}, fetch: (() => { throw new Error("no network in this test"); }) as never, log: () => {} });
     expect(store().rowsOff("0.1.197")).toBe(false);
     mkdirSync(join(dataDir, "providers", "announcements"), { recursive: true });

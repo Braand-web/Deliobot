@@ -19,7 +19,7 @@ describe("droid model list at start", () => {
     // Saved by an earlier start this same build, a minute ago: before the person added a custom model.
     writeStartupModelCache(instanceId, DroidAgentDriver.models, { checkedAt: Date.now() - 60_000 });
 
-    const home = mkdtempSync(join(tmpdir(), "omb-droid-cache-"));
+    const home = mkdtempSync(join(tmpdir(), "odb-droid-cache-"));
     mkdirSync(join(home, ".factory"), { recursive: true });
     writeFileSync(
       join(home, ".factory", "settings.json"),
@@ -50,7 +50,7 @@ describe("droid model list at start", () => {
     const checkedAt = Date.now() - 60_000;
     writeStartupModelCache(instanceId, { ...DroidAgentDriver.models, options: [saved, ...DroidAgentDriver.models.options] }, { checkedAt });
 
-    const home = mkdtempSync(join(tmpdir(), "omb-droid-unchanged-"));
+    const home = mkdtempSync(join(tmpdir(), "odb-droid-unchanged-"));
     mkdirSync(join(home, ".factory"), { recursive: true });
     const settings = join(home, ".factory", "settings.json");
     writeFileSync(settings, JSON.stringify({ customModels: [{ id: "custom:opus-5-5", model: "claude-opus-5-5", displayName: "Opus 5.5" }] }));
@@ -80,7 +80,7 @@ describe("droid model list at start", () => {
     const custom = { id: "custom:opus-5-5", label: "Opus 5.5", custom: true as const };
     writeStartupModelCache(instanceId, { ...DroidAgentDriver.models, options: [custom, ...DroidAgentDriver.models.options] }, { checkedAt: Date.now() - 60_000 });
 
-    const home = mkdtempSync(join(tmpdir(), "omb-droid-malformed-"));
+    const home = mkdtempSync(join(tmpdir(), "odb-droid-malformed-"));
     mkdirSync(join(home, ".factory"), { recursive: true });
     // Half-saved while the person is editing it.
     writeFileSync(join(home, ".factory", "settings.json"), '{ "customModels": [');

@@ -4,7 +4,7 @@ import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
-import { launchVerificationServer, runControlOmb, verificationServerArgs, verificationServerEnvironment } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOdb, verificationServerArgs, verificationServerEnvironment } from "../scripts/control-odb.ts";
 import { waitForExit } from "./testing/cleanup.ts";
 
 const alive = (pid: number): boolean => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -20,7 +20,7 @@ it("after a restart, typing in a blank chat starts its engine from the bot's kep
     expect(response.ok, `${method} ${path}: ${response.status} ${JSON.stringify(value).slice(0, 300)}`).toBe(true);
     return value;
   };
-  const control = async (...args: string[]) => await runControlOmb([...args, "--url", url]) as any;
+  const control = async (...args: string[]) => await runControlOdb([...args, "--url", url]) as any;
   const launches = () => (existsSync(launchesFile) ? readFileSync(launchesFile, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [])
     .filter((launch: { argv: string[] }) => launch.argv.includes("--input-format")) as Array<{ pid: number; argv: string[] }>;
   const start = async () => {
@@ -58,6 +58,9 @@ it("after a restart, typing in a blank chat starts its engine from the bot's kep
     expect(landed.bot.threadId).toBe(threadId);
     await control("send", "--bot", bot.id, "--task", threadId, "--text", "FIRST_AFTER_RESTART");
     expect((await control("wait", "--bot", bot.id, "--task", threadId, "--timeout", "30")).status).toBe("settled");
+    await expect.poll(() => {
+      try { return readFileSync(join(dataDir, "native", `${threadId}.ndjson`), "utf8").includes('"took":"prestarted"'); } catch { return false; }
+    }, { timeout: 10_000 }).toBe(true);
     const native = readFileSync(join(dataDir, "native", `${threadId}.ndjson`), "utf8");
     expect(native, "the first message ran in the engine started while it was typed").toContain('"took":"prestarted"');
     const perf = (await api("GET", "/api/diagnostics/performance")).text as string;

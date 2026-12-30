@@ -4,15 +4,15 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { launchVerificationServer, runControlOmb, verificationServerArgs, verificationServerEnvironment } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOdb, verificationServerArgs, verificationServerEnvironment } from "../scripts/control-odb.ts";
 import type { WireBot } from "../shared/wire.ts";
 import { splitLaunchNote } from "./testing/launch-note.ts";
 
 it.skipIf(process.platform === "win32")("routes the operator's lookup to just the granted bot and room after restart", async () => {
-  const scratch = mkdtempSync(join(tmpdir(), "omb-context-turn-"));
+  const scratch = mkdtempSync(join(tmpdir(), "odb-context-turn-"));
   const prompts = join(scratch, "prompts.jsonl");
   const fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_PROMPTS: prompts });
-  const control = (...args: string[]) => runControlOmb([...args, "--url", fixture.info.url]);
+  const control = (...args: string[]) => runControlOdb([...args, "--url", fixture.info.url]);
   const api = async <T = unknown>(path: string, method = "GET", body?: unknown, status = 200): Promise<T> => {
     const response = await fetch(fixture.info.url + path, {
       method,

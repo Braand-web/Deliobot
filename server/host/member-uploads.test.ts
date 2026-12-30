@@ -54,7 +54,7 @@ describe("who may discard an uploaded file", () => {
 
 describe("capture upload ownership", () => {
   it("binds a capture to its uploading session while preserving member discard across sessions and restarts", () => {
-    const dataDir = mkdtempSync(join(tmpdir(), "omb-capture-"));
+    const dataDir = mkdtempSync(join(tmpdir(), "odb-capture-"));
     made.push(dataDir);
     const first = session("first");
     const second = session("second");
@@ -85,7 +85,7 @@ describe("capture upload ownership", () => {
 
 describe("whose chat message an uploaded file may go out on", () => {
   it("is its uploader's alone, after a restart too, and nobody's when there is no record", () => {
-    const dataDir = mkdtempSync(join(tmpdir(), "omb-upload-senders-"));
+    const dataDir = mkdtempSync(join(tmpdir(), "odb-upload-senders-"));
     made.push(dataDir);
     const asha = { sender: { id: "p_asha", name: "Asha" } }, ben = { sender: { id: "p_ben", name: "Ben" } }, unnamed = {};
     const store = join(dataDir, "attachments");
@@ -109,7 +109,7 @@ describe("whose chat message an uploaded file may go out on", () => {
 
 describe("an uploader record and the file it is about", () => {
   const setup = () => {
-    const dataDir = mkdtempSync(join(tmpdir(), "omb-upload-senders-"));
+    const dataDir = mkdtempSync(join(tmpdir(), "odb-upload-senders-"));
     made.push(dataDir);
     const store = join(dataDir, "attachments");
     mkdirSync(store);

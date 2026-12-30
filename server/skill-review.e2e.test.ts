@@ -21,7 +21,7 @@ function reviewApi(url: string) {
 }
 
 it("settles automatic skill review decisions without a turn waiting to resume", async () => {
-  const scratch = mkdtempSync(join(tmpdir(), "omb-routine-review-"));
+  const scratch = mkdtempSync(join(tmpdir(), "odb-routine-review-"));
   const routes = join(scratch, "routes.json");
   const fixture = await launchVerificationServer({
     ...process.env,

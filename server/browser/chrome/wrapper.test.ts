@@ -88,7 +88,7 @@ describe("the Windows launcher that has no console", () => {
   const settings: LauncherSettings = { chrome: "C:\\Users\\Ada 100%\\AppData\\Local\\Google\\Chrome\\Application\\chrome.exe", userAgent: windowsUa, screen: { width: 1536, height: 864 }, language: "en-IN" };
 
   it("is given Chrome and its flags in a file beside it, one a line, the user agent whole", () => {
-    const folder = mkdtempSync(join(tmpdir(), "omb-launcher-"));
+    const folder = mkdtempSync(join(tmpdir(), "odb-launcher-"));
     folders.push(folder);
     const path = windowsLauncherPath(folder);
     expect(isWindowsLauncher(basename(path))).toBe(true);
@@ -102,7 +102,7 @@ describe("the Windows launcher that has no console", () => {
   });
 
   it.runIf(process.platform === "win32")("is a windowed program that passes the engine's arguments through as they are, adds the flags and ends as Chrome does", async () => {
-    const folder = mkdtempSync(join(tmpdir(), "omb launcher "));
+    const folder = mkdtempSync(join(tmpdir(), "odb launcher "));
     folders.push(folder);
     const path = windowsLauncherPath(folder);
     await buildWindowsLauncher(path);

@@ -75,10 +75,10 @@ async function main() {
     add(pkg, mod.ok ? "ok" : "warn", mod.ok ? "installed" : "missing", mod.ok ? null : "Run `pnpm install` to restore dependencies.");
   }
 
-  const ombPort = Number(process.env.ODB_PORT) || 8799;
-  const portProbe = await probePort(ombPort);
+  const odbPort = Number(process.env.ODB_PORT) || 8799;
+  const portProbe = await probePort(odbPort);
   add(
-    `port:${ombPort}`,
+    `port:${odbPort}`,
     portProbe.free ? "ok" : "warn",
     portProbe.free ? "free on 127.0.0.1" : `in use (${portProbe.code})`,
     portProbe.free ? null : "Another Deliobot server may already be running; set ODB_PORT to run a second instance.",

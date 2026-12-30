@@ -163,7 +163,7 @@ export function createPointRecording({ helper, speech, voice = null, deliver, vo
   function start() {
     if (state !== "idle") return;
     let dir;
-    try { dir = mkdtempSync(path.join(tmpdir, `omb-point-${ownerPid}-rec-`)); } catch (error) { log(`recording has no folder: ${error?.message ?? error}`); return; }
+    try { dir = mkdtempSync(path.join(tmpdir, `odb-point-${ownerPid}-rec-`)); } catch (error) { log(`recording has no folder: ${error?.message ?? error}`); return; }
     current = { id: ++number, dir, timer: null, narration: null, finished: null, settling: false };
     state = "starting";
     if (!helper.send("record-start", { directory: dir, stop: stopWord() })) drop("the helper is not running");

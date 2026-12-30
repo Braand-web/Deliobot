@@ -97,7 +97,7 @@ describe("what a server remembers about computers lent to it", () => {
   });
 
   it("keeps a removed computer when its removal can't be saved, so the person can try again", () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-lent-unsaved-")); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), "odb-lent-unsaved-")); dirs.push(dir);
     const lent = new LentComputers(join(dir, "missing", "lent-computers.json"));
     const id = randomUUID();
     lent.connected("p_ada", { id, name: "ADA-LAPTOP", folders: 0, terminal: false, screen: true, session: "s1" });

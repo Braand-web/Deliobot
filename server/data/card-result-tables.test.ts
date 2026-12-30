@@ -11,7 +11,7 @@ const cleanup: Array<() => Promise<void>> = [];
 afterEach(async () => { for (const close of cleanup.splice(0)) await close(); });
 
 async function harness() {
-  const dir = mkdtempSync(join(tmpdir(), "omb-result-names-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-result-names-"));
   const engine = createDataEngine({ dataDir: join(dir, "data"), botFolder: (id) => join(dir, id) });
   cleanup.push(async () => { await engine.closeAll(); rmSync(dir, { recursive: true, force: true }); });
   const database = await engine.forBot("bot-1");

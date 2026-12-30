@@ -36,7 +36,7 @@ let server: Server;
 let base: string;
 
 beforeEach(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), "omb-plugin-"));
+  dataDir = mkdtempSync(join(tmpdir(), "odb-plugin-"));
   const bots = [{ id: "ada" }, { id: "bo" }];
   const store = { bots, bot: (id: string) => bots.find((bot) => bot.id === id) } as never;
   const routes = [createWorkspaceSkillsRoutes({ store, team: false, localAvailable: false, dataDir })];

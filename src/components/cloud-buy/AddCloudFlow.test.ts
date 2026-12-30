@@ -180,8 +180,8 @@ it("the Admin refusing to add (its cap) is the calm one-Cloud word; no Cloud of 
 it("the Team step says what adding it charges today, by the Admin's word for this account; an older Admin's says neither; other plans as before", async () => {
   const team = { tier: "team", label: "Team", amount: 4000 };
   // As main builds the sheet's view: the session (its Cloud, its list, and what adding a team plan starts) and the offer it has.
-  const viewOf = (addCloud: object | null, plans: object[]) => addCloudView({ status: "connected", account: { id: "acct-1" }, machine: { status: "ready", origin: "https://omb-u-1.fly.dev" },
-    clouds: [{ id: "c-home", name: "My Cloud", color: null, role: "owner", tier: "pro", status: "ready", origin: "https://omb-u-1.fly.dev", primary: true }], ...(addCloud ? { addCloud } : {}) },
+  const viewOf = (addCloud: object | null, plans: object[]) => addCloudView({ status: "connected", account: { id: "acct-1" }, machine: { status: "ready", origin: "https://odb-u-1.fly.dev" },
+    clouds: [{ id: "c-home", name: "My Cloud", color: null, role: "owner", tier: "pro", status: "ready", origin: "https://odb-u-1.fly.dev", primary: true }], ...(addCloud ? { addCloud } : {}) },
   { recommended: "pro", plans: plans as never });
   const step = async (next: AddCloudView, source: "app_team_menu" | null = "app_team_menu", tier = "team") => {
     if (root) { await act(async () => root?.unmount()); root = null; }

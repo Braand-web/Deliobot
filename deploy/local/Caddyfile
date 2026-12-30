@@ -4,7 +4,7 @@
 		reverse_proxy unix//run/opendeliobot/hooks.sock
 	}
 	# The embedded platform's admin route provisions tenants: not through this
-	# edge (the server refuses it here too, unless OMB_PLATFORM_ADMIN_ORIGIN).
+	# edge (the server refuses it here too, unless ODB_PLATFORM_ADMIN_ORIGIN).
 	@platform_admin path_regexp ^/api/bots/[^/]+/bot-api/platform/?$
 	handle @platform_admin {
 		respond 404

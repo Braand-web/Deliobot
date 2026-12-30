@@ -22,7 +22,7 @@ let reviews: boolean;
 const scout = { id: "b1", name: "Scout", color: "#000", section: "" };
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "omb-team-memory-requests-"));
+  dir = mkdtempSync(join(tmpdir(), "odb-team-memory-requests-"));
   memory = new TeamMemory(join(dir, "team-memory.json"));
   rows = [];
   decisions = [];

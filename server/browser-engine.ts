@@ -13,6 +13,7 @@ import { BROWSER_VIEWPORT, viewportArgs, type PageSize } from "./browser-page-si
 import { browserRuntimeEnv, ownsBrowserViewport } from "./browser-runtime.ts";
 import { spawnBotWork } from "./oom-score.ts";
 import { SIGN_IN_PROMPT } from "./system-prompt.ts";
+import type { BotBrowser } from "./browser/config.ts";
 import { devShmIsSmall } from "./browser/chrome/shm.ts";
 import { gateChromeSettings } from "./browser/egress/gate.ts";
 import {
@@ -70,9 +71,15 @@ export function browserProfilesRoot(dataDir = DATA_DIR): string {
 
 /** A saved session's own Chrome profile, kept between launches: agent-browser 0.37 otherwise starts each Chrome on a new
  * temporary profile that keeps only the cookies its restore file carries, never IndexedDB. */
-export function browserProfileDirectory(session: string, dataDir = DATA_DIR): string {
+export function browserProfileDirectory(session: string, dataDir = DATA_DIR, browser: BotBrowser = "auto"): string {
   if (!/^[A-Za-z0-9_.-]{1,96}$/.test(session)) throw new Error("Invalid browser session.");
-  return join(browserProfilesRoot(dataDir), createHash("sha256").update(session).digest("hex").slice(0, 32));
+  return join(browserProfilesRoot(dataDir), createHash("sha256").update(session).digest("hex").slice(0, 32) + (browser === "auto" ? "" : `-${browser}`));
+}
+
+/** The same session's profile in the browser that is not chosen now; null for a directory that is not one of these. */
+export function otherBrowserProfileDirectory(directory: string): string | null {
+  const [, own, brave] = /^(.*[\\/][0-9a-f]{32})(-brave)?$/u.exec(directory) ?? [];
+  return own ? (brave ? own : `${own}-brave`) : null;
 }
 
 /** agent-browser's saved-state dir: `~/.agent-browser[/namespaces/<name>/state]/sessions`. */
@@ -204,11 +211,13 @@ async function closeOnce(binaryPath: string, env: NodeJS.ProcessEnv, session: st
   return tree ? stopBrowserProcesses(tree) : false;
 }
 
-/** Starts a session's browser with its launch settings in `env`, or keeps the running one on its page: `open` without a URL. */
-export async function startBrowserSession(binaryPath: string, env: NodeJS.ProcessEnv, timeoutMs = 30_000): Promise<boolean> {
+/** Starts a session's browser with its launch settings in `env`, or keeps the running one on its page: `open` without a URL.
+ * Not once `current` is false: the launcher then starts another browser than the one `env`'s profile is for. */
+export async function startBrowserSession(binaryPath: string, env: NodeJS.ProcessEnv, { timeoutMs = 30_000, current }: { timeoutMs?: number; current?: () => boolean } = {}): Promise<boolean> {
   const session = env.AGENT_BROWSER_SESSION;
   if (!session || !/^[A-Za-z0-9_.-]{1,96}$/.test(session)) return false;
   await releaseBrowserProfile(env.AGENT_BROWSER_PROFILE, binaryPath, env.AGENT_BROWSER_EXECUTABLE_PATH);
+  if (current?.() === false) return false;
   return (await runBrowserCommand(binaryPath, env, ["open", "--json", "--no-webmcp"], Date.now() + timeoutMs)).ok;
 }
 
@@ -322,7 +331,7 @@ export async function prepareBrowserSessionState(
 }
 
 export type BrowserEngineStatus =
-  /** `managed`: the engine OMB installed (bundled or pinned), not one named by ODB_AGENT_BROWSER_PATH or found on PATH. */
+  /** `managed`: the engine ODB installed (bundled or pinned), not one named by ODB_AGENT_BROWSER_PATH or found on PATH. */
   | { kind: "ready"; binaryPath: string; version: string; managed: boolean; warning?: string }
   | { kind: "unavailable"; reason: string; installable: boolean };
 
@@ -619,8 +628,10 @@ export function agentBrowserIntegration(input: {
   /** The person's own Chrome: agent-browser auto-connects (DevToolsActivePort, then ports 9222/9229) or uses `cdpUrl`, which
    * comes only from workspace config, never the ambient environment. */
   attach?: { cdpUrl?: string };
-  /** The Chrome OMB prepared for the engine to start (server/browser/chrome/launcher.ts); unused when attaching. */
+  /** The Chrome ODB prepared for the engine to start (server/browser/chrome/launcher.ts); unused when attaching. */
   launcher?: Record<string, string>;
+  /** Another browser keeps a profile of its own: Chromium refuses or damages one a newer version has opened. */
+  browser?: BotBrowser;
   dataDir?: string;
   /** /dev/shm is too small for Chrome's shared memory; read from the host when absent. */
   smallShm?: boolean;
@@ -640,7 +651,7 @@ export function agentBrowserIntegration(input: {
   // Headless on a displayless Linux host; an explicit AGENT_BROWSER_HEADED=0 also brings back headless a daemon that kept a headed launch config.
   const displayless = (input.platform ?? process.platform) === "linux" && !sourceEnv.DISPLAY && !sourceEnv.WAYLAND_DISPLAY;
   if (input.attach) {
-    // The person's Chrome keeps its own sign-ins: restoring or saving would copy cookies between it and OMB's store.
+    // The person's Chrome keeps its own sign-ins: restoring or saving would copy cookies between it and ODB's store.
     if (input.attach.cdpUrl) env.AGENT_BROWSER_CDP = input.attach.cdpUrl;
     else env.AGENT_BROWSER_AUTO_CONNECT = "1";
     env.AGENT_BROWSER_RESTORE_SAVE = "never";
@@ -648,7 +659,7 @@ export function agentBrowserIntegration(input: {
     // A restore name, not a boolean; fixed-length because agent-browser matches name prefixes.
     env.AGENT_BROWSER_RESTORE = browserRestoreKey(input.session);
     env.AGENT_BROWSER_RESTORE_SAVE = input.persistent === false ? "never" : "auto";
-    if (input.persistent !== false) env.AGENT_BROWSER_PROFILE = browserProfileDirectory(input.session, input.dataDir);
+    if (input.persistent !== false) env.AGENT_BROWSER_PROFILE = browserProfileDirectory(input.session, input.dataDir, input.browser);
     if (input.headless !== false || displayless) {
       env.AGENT_BROWSER_HEADLESS = "1";
       env.AGENT_BROWSER_HEADED = "0";
@@ -759,7 +770,7 @@ export async function clearBrowserSessionState(
     catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
     const candidates = bases.map((base) => new RegExp(`^${base}-candidate-[0-9]+\\.json(?:\\.enc)?$`));
     for (const name of pendingFiles) if (candidates.some((candidate) => candidate.test(name))) remove(join(pendingDirectory, name));
-    rmSync(browserProfileDirectory(session, options.dataDir), { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+    for (const browser of ["auto", "brave"] as const) rmSync(browserProfileDirectory(session, options.dataDir, browser), { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
     preparedBrowserSessions.delete(join(directory, session));
     return true;
   } catch { return false; }

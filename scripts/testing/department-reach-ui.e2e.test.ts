@@ -16,13 +16,13 @@ import { SPOTLIGHTS } from "../../src/lib/first-conversation.ts";
 import { TOUR_STEPS } from "../../src/lib/guided-tour.ts";
 import { NOTICES } from "../../src/lib/notices.ts";
 import { launchCloudSendFixture, type CloudSendFixture, type CloudTeamFixture } from "./cloud-send-fixture.ts";
-import { agentBrowser, ENABLE_ADVANCED_UI, ensureUiBrowser, sessionEnv } from "./control-omb-ui.ts";
+import { agentBrowser, ENABLE_ADVANCED_UI, ensureUiBrowser, sessionEnv } from "./control-odb-ui.ts";
 import { mountPreview, REPO_ROOT } from "./preview-fixture.ts";
 
 const enabled = process.env.ODB_UI_E2E === "1";
 if (!enabled) console.info("skipping the department reach UI e2e: set ODB_UI_E2E=1");
 
-const SHOTS = process.env.ODB_DEPARTMENT_REACH_SHOTS || join(REPO_ROOT, ".omb-scratch", "department-reach");
+const SHOTS = process.env.ODB_DEPARTMENT_REACH_SHOTS || join(REPO_ROOT, ".odb-scratch", "department-reach");
 const OLIVE = { email: "olive.hartmann@acme.test", role: "owner" as const };
 const DISMISS = `(() => { [...document.querySelectorAll('[role="dialog"] button, dialog button')].find((button) => button.textContent.trim() === "Not now")?.click(); return true; })()`;
 const DIALOG = `document.querySelector('[role="dialog"][aria-labelledby="inter-dept-title"]')`;
@@ -45,7 +45,7 @@ async function openApp(token: string, session = "r0") {
   // agent-browser 0.37 refuses a socket path over 103 bytes, and it lives under this home.
   const home = join(fx.root, `b-${session}`);
   mkdirSync(join(home, "tmp"), { recursive: true });
-  const socketDir = process.env.AGENT_BROWSER_SOCKET_DIR || (process.platform === "win32" ? undefined : `/tmp/omb-reach-${process.pid}-${session}`);
+  const socketDir = process.env.AGENT_BROWSER_SOCKET_DIR || (process.platform === "win32" ? undefined : `/tmp/odb-reach-${process.pid}-${session}`);
   if (socketDir) mkdirSync(socketDir, { recursive: true });
   const env = { ...sessionEnv({ home, session, chrome: tools.chrome }), ...(socketDir ? { AGENT_BROWSER_SOCKET_DIR: socketDir } : {}) };
   const browser = (...args: string[]) => agentBrowser(tools.binary, env, args, 120_000);
@@ -59,7 +59,7 @@ async function openApp(token: string, session = "r0") {
     throw new Error(`${js} never held`, { cause });
   });
   const skin = async (name: string) => {
-    await evaluate(`import('/src/lib/skins.ts').then(({ applySkin }) => { applySkin(${JSON.stringify(name)}); return true; })`);
+    await evaluate(`document.documentElement.dataset.skin = ${JSON.stringify(name)}; true`);
     await new Promise((resolve) => setTimeout(resolve, 700));
   };
   return {
@@ -110,7 +110,7 @@ async function openApp(token: string, session = "r0") {
     olive = (await team.pair(OLIVE)).token!;
     firstReach = await reachNow();
     const onboarding = { completedAt: new Date().toISOString(), version: WELCOME_VERSION, hintsSeen: [...TOUR_STEPS.map((step) => step.id), ...SPOTLIGHTS, "cloud-welcome-done", "cloud-setup-hidden"] };
-    expect((await team.as(olive, "PATCH", "/api/config", { onboarding, language: "en" })).status).toBe(200);
+    expect((await team.as(olive, "PATCH", "/api/config", { onboarding, language: "en", features: { teamLayout: false } })).status).toBe(200);
     await team.as(olive, "PUT", "/api/me/welcome", { welcomed: true });
 
     // A department's Chief is one nobody owns, and every bot a member makes on a Team Cloud is that member's: the team's
@@ -196,7 +196,7 @@ async function openApp(token: string, session = "r0") {
       await app!.until(`!${DIALOG}.querySelector('[data-department-reach="${reach}"]').disabled`);
       await app!.evaluate(`${DIALOG}.querySelector('[data-department-reach="${reach}"]').click(); true`);
       await expect.poll(reachNow, { timeout: 20_000 }).toBe(reach);
-      const settled = ["open", "chiefs", "closed"].map((one) => one === reach ? `${one}*` : one).join(" ");
+      const settled = ["open", "chiefs", "closed", "coordinator"].map((one) => one === reach ? `${one}*` : one).join(" ");
       await expect.poll(shown, { timeout: 20_000, interval: 400 }).toBe(settled);
     };
     await pick("closed");

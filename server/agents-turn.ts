@@ -22,7 +22,7 @@ export interface AgentsConversation {
   /** `x`: a research credential is held (a treg key or a plan's); `research`: research works for it too; `appHosting`:
    * the plan's included app hosting reaches this server; `teammateSkills`: the server's setting, "off" leaving the
    * Chief's teammates action out. */
-  host: { skillAuthoring: boolean; skillBurger?: boolean; sharedComputers: boolean; cloudHome: boolean; team: boolean; voiceNotes: boolean; speech?: boolean; x: boolean; research: boolean; imageGeneration: boolean; mediaHub?: boolean; videoGeneration?: boolean; musicGeneration?: boolean; hindsight?: boolean; meetings?: boolean; roomMeeting?: boolean; createBots?: boolean; appHosting?: boolean; localVm: boolean; board?: boolean; teammateSkills?: TeammateSkillsMode };
+  host: { skillAuthoring: boolean; skillBurger?: boolean; sharedComputers: boolean; cloudHome: boolean; team: boolean; voiceNotes: boolean; speech?: boolean; x: boolean; research: boolean; imageGeneration: boolean; mediaHub?: boolean; videoGeneration?: boolean; musicGeneration?: boolean; hindsight?: boolean; callPhone?: boolean; meetings?: boolean; roomMeeting?: boolean; createBots?: boolean; appHosting?: boolean; localVm: boolean; board?: boolean; teammateSkills?: TeammateSkillsMode };
 }
 
 /** What one turn may do. Its bearer carries this to the harness, which checks it on every call. */
@@ -64,6 +64,7 @@ export function agentsServerEnv(conversation: AgentsConversation, turn: AgentsTu
     ODB_MUSIC_GENERATION: flag(host.musicGeneration === true),
     ODB_MEETINGS: flag(host.meetings === true && !conversation.room),
     ODB_CREATE_BOTS: flag(host.createBots === true),
+    ODB_CALL_PHONE: flag(host.callPhone === true && !conversation.room),
     ODB_APP_HOSTING: flag(host.appHosting === true),
     ODB_CODER: flag(bot.coder?.enabled !== false && Boolean(bot.cwd)),
     ODB_COMPUTER_SELECTION: flag(!conversation.room && bot.computer !== "off" && !conversation.teamComputer && !conversation.botDriven),

@@ -79,7 +79,7 @@ describe("a starred model", () => {
 
   it("carries a star saved on a thinking level over to its model, and leaves the level key", () => {
     const level = JSON.stringify(["gemini-4-neon", "high"]);
-    stored.set("omb-favorite-models", JSON.stringify([favoriteKey("antigravity", level)]));
+    stored.set("odb-favorite-models", JSON.stringify([favoriteKey("antigravity", level)]));
     forgetFavoriteModelsForTest();
     const built = menu([antigravity]);
     expect(built.favorites.map((entry) => entry.row.label)).toEqual(["Gemini 4 Neon"]);

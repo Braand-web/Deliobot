@@ -41,6 +41,8 @@ REPO="ghcr.io/braand-web/opendeliobot"
 PINNED="^ghcr\.io/braand-web/opendeliobot@sha256:[0-9a-f]{64}$"
 STABLE_URL=${ODB_STABLE_URL:-https://raw.githubusercontent.com/Braand-web/Deliobot/channels/stable.json}
 NEWEST_URL=${ODB_NEWEST_URL:-https://api.github.com/repos/Braand-web/Deliobot/releases/latest}
+# This repository's files, one folder per tag: where the installer takes the ones it places from.
+FILES_URL=${ODB_UPDATE_FILES_URL:-https://raw.githubusercontent.com/milind-soni/Deliobot}
 SERVICE=${ODB_UPDATE_SERVICE:-odb}
 # A healthy server answers within seconds of starting; two minutes leaves room for a slow first start after an update,
 # and is how long the server is down before a version that never answers is rolled back. ODB_UPDATE_WAIT_S for more.
@@ -74,6 +76,13 @@ LAST="$STATE/last"
 LOCK="$STATE/lock"
 LOG="$STATE/update.log"
 cd "$DIR" 2>/dev/null || { printf '%s\n' "There is no folder $DIR."; exit 4; }
+# How the messages name this script: a command that works as it is printed, in any folder.
+if [ -x update.sh ]; then SELF=$(printf '%q' "$PWD/update.sh")
+else
+  case "$0" in /*) SELF=$0 ;; *) SELF="$OLDPWD/$0" ;; esac
+  SELF="bash $(printf '%q' "$SELF") --dir $(printf '%q' "$PWD")"
+fi
+if [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ]; then SELF="sudo $SELF"; fi
 # The pin is read from .env, never from the shell that happens to run this.
 unset ODB_IMAGE
 # A rootless Podman install (deploy/podman/install.sh) runs the server as its user's own systemd service, from the Quadlet
@@ -258,7 +267,8 @@ file_owner() { stat -c %u "$1" 2>/dev/null || stat -f %u "$1" 2>/dev/null; }
 unsafe_path() {
   local path owner
   for path in "$STATE" "$JOURNAL" "$JOURNAL.tmp" "$LAST" "$LAST.tmp" "$LOCK" "$LOG" "$STATE/env.before" "$STATE/env.absent" \
-    "$STATE/compose.yaml.before" "$STATE/Caddyfile.before" .env .env.update.tmp compose.yaml compose.yaml.update.tmp Caddyfile Caddyfile.update.tmp; do
+    "$STATE/compose.yaml.before" "$STATE/Caddyfile.before" "$STATE/opendeliobot.before" .env .env.update.tmp compose.yaml compose.yaml.update.tmp \
+    Caddyfile Caddyfile.update.tmp opendeliobot.update.tmp; do
     if [ -L "$path" ]; then printf '%s is a link' "${path#"$DIR"/}"; return 0; fi
   done
   if [ -d "$STATE" ]; then
@@ -387,15 +397,16 @@ pin_image() { # writes ODB_IMAGE=<ref> into .env, keeping every other line and t
   printf 'ODB_IMAGE=%s\n' "$1" >>"$tmp" && mv "$tmp" .env
 }
 keep_env() {
-  rm -f "$STATE/env.before" "$STATE/env.absent" "$STATE/compose.yaml.before" "$STATE/Caddyfile.before"
+  rm -f "$STATE/env.before" "$STATE/env.absent" "$STATE/compose.yaml.before" "$STATE/Caddyfile.before" "$STATE/opendeliobot.before"
   if [ -f .env ]; then cp -p .env "$STATE/env.before" && chmod 600 "$STATE/env.before"; else : >"$STATE/env.absent"; fi
 }
-# The settings go back with the data, and with them the installer's files when this update moved them.
+# The settings go back with the data, and with them the installer's files when this update moved or renewed them.
 restore_env() {
   if [ -f "$STATE/env.before" ]; then cp -p "$STATE/env.before" "$DIR/.env.update.tmp" && mv "$DIR/.env.update.tmp" .env
   elif [ -f "$STATE/env.absent" ]; then rm -f .env; fi
   local file
-  for file in compose.yaml Caddyfile; do
+  for file in compose.yaml Caddyfile opendeliobot; do
+    if [ "$file" = opendeliobot ] && ! installer_command; then continue; fi
     if [ -f "$STATE/$file.before" ]; then cp -p "$STATE/$file.before" "$DIR/$file.update.tmp" && mv "$DIR/$file.update.tmp" "$file"; fi
   done
 }
@@ -405,6 +416,8 @@ restore_env() {
 # containers looked healthy. The installer rewrites its own two files at every run; an update does the same, with the
 # copies below, which are the installer's own (scripts/server-installer.test.ts keeps them equal).
 INSTALLER_MARK="# Written by Delio's installer (deploy/install.sh)"
+# The opendeliobot command beside the server, when it is the installer's: never a link, nor a file of the owner's own.
+installer_command() { [ -f opendeliobot ] && [ ! -L opendeliobot ] && grep -qF "$INSTALLER_MARK" opendeliobot; }
 old_installer_layout() { [ -f compose.yaml ] && grep -qF "$INSTALLER_MARK" compose.yaml && grep -q '^ *network_mode: "service:odb"' compose.yaml; }
 # A Compose file of this repository's (path B) with Caddy in the server's network: `git pull` brings the current one.
 old_repository_layout() { [ -f docker-compose.yml ] && grep -q '^ *network_mode: "service:odb"' docker-compose.yml; }
@@ -475,6 +488,8 @@ services:
       ODB_LICENSE_KEY:
       # Raises the most bots one workspace holds from 100, up to 10000, when .env sets it.
       ODB_MAX_WORKSPACE_BOTS:
+      # "service": programs on this server, bots' commands and this server's own opendeliobot command included, must sign in.
+      ODB_LOOPBACK_TRUST:
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q opendeliobot"]
       interval: 30s
@@ -662,15 +677,44 @@ doctor_repaired() {
   compose up -d --no-build --force-recreate >>"$LOG" 2>&1
 }
 
+# The installer's `opendeliobot` command beside the server becomes the new version's too, as another run of the installer
+# would make it. Its text is in the installer, taken here from the new version's tag in this repository. SECURITY: never
+# from the image: root runs this command on the machine itself, and an image decides only what runs in its container.
+renew_command() {
+  local tmp=opendeliobot.update.tmp
+  is_version "$J_version" && fetch "$FILES_URL/v$J_version/deploy/install.sh" && cp -p opendeliobot "$tmp" || return 1
+  # Whole or not at all: the text's last line is there, it is the installer's, and it is valid shell.
+  printf '%s\n' "$BODY" | LC_ALL=C awk -v start="<<'COMMAND'" '
+    inside && $0 == "COMMAND" { inside = 0; whole = 1 }
+    inside { print }
+    !whole && index($0, start) { inside = 1 }
+    END { exit !whole }
+  ' >"$tmp" && grep -qF "$INSTALLER_MARK" "$tmp" && sh -n "$tmp" 2>/dev/null || return 1
+  cmp -s "$tmp" opendeliobot && return 0
+  if ! cp -p opendeliobot "$STATE/opendeliobot.before" || ! mv "$tmp" opendeliobot; then
+    # A copy a full disk cut short is not one to go back to.
+    rm -f "$STATE/opendeliobot.before"
+    return 1
+  fi
+  say "The opendeliobot command on this server was renewed too."
+}
+
 finish() {
   cp "$JOURNAL" "$LAST.tmp" && mv "$LAST.tmp" "$LAST"
   rm -f "$JOURNAL"
   say "Updated from $(old_name) to $(new_name)."
+  if installer_command; then
+    # The update is done and stands, so Ctrl-C has nothing to undo here.
+    trap '' INT TERM
+    renew_command || say "Note: the opendeliobot command on this server could not be renewed, so it stays the one from before. Running the install command again renews it."
+    rm -f opendeliobot.update.tmp
+    trap interrupted INT TERM
+  fi
   if old_repository_layout; then
     say "Note: this docker-compose.yml runs Caddy in the server's network, so HTTPS goes down whenever the server restarts without Caddy (a crash, docker compose restart). git pull brings the current one, then: docker compose up -d"
   fi
   say "The data from before the update is kept in the $STORE volume $J_backup until the next update."
-  say "To go back to it: ./update.sh --rollback"
+  say "To go back to it: $SELF --rollback"
 }
 
 # Puts back the settings, the data and the image from before the update, then says what happened and exits. The journal
@@ -682,7 +726,7 @@ roll_back() { # why, exit code when the old version is back
   say "$why"
   say "Putting back the version and the data from before the update…"
   if ! stop_server; then
-    say "The server could not be stopped (see $LOG), so its data was left as it is. The update's journal is kept: run ./update.sh --rollback again once $STOP_HINT works."
+    say "The server could not be stopped (see $LOG), so its data was left as it is. The update's journal is kept: run $SELF --rollback again once $STOP_HINT works."
     exit 2
   fi
   if ! docker volume inspect "$J_backup" >/dev/null 2>&1; then
@@ -696,7 +740,7 @@ roll_back() { # why, exit code when the old version is back
   # The settings go back with the data, never before it: an old version is not started on data a newer one left.
   if ! put_back "$J_backup" "$J_data" "$helper_image" >>"$LOG" 2>&1; then
     say "The data could not be put back from the $STORE volume $J_backup (see $LOG). Neither was changed: the data is as $(new_name) left it, and the volume still holds the copy. The server is stopped."
-    say "Once the cause is fixed (often disk space), ./update.sh --rollback tries again. To run the server on the data as it is instead: $START_HINT (that starts $(new_name) again)."
+    say "Once the cause is fixed (often disk space), $SELF --rollback tries again. To run the server on the data as it is instead: $START_HINT (that starts $(new_name) again)."
     exit 2
   fi
   restore_env
@@ -748,7 +792,7 @@ earlier_update() {
     update:keep)
       cp "$JOURNAL" "$LAST.tmp" && mv "$LAST.tmp" "$LAST"
       rm -f "$JOURNAL"
-      say "Left as it is. The copy from before that update stays in the $STORE volume $J_backup; ./update.sh --rollback puts it back."
+      say "Left as it is. The copy from before that update stays in the $STORE volume $J_backup; $SELF --rollback puts it back."
       ;;
     *) refuse "Nothing was changed. The unfinished update stays recorded in $JOURNAL, and the next ./update.sh asks again." ;;
   esac
@@ -808,14 +852,14 @@ resolve_target() {
         ;;
       1)
         # No version has been made stable yet: the newest release, as the server's own update check says then.
-        fetch "$NEWEST_URL" || refuse "Could not find the newest release ($NEWEST_URL). Nothing was changed. To name a version yourself: ./update.sh --version X.Y.Z"
+        fetch "$NEWEST_URL" || refuse "Could not find the newest release ($NEWEST_URL). Nothing was changed. To name a version yourself: $SELF --version X.Y.Z"
         J_version=$(printf '%s' "$BODY" | json_top tag_name)
         J_version=${J_version#v}
         is_version "$J_version" || refuse "The newest release names no version this script accepts. Nothing was changed."
         CHANNEL=newest
         J_target="$REPO:v$J_version"
         ;;
-      *) refuse "Could not read the stable channel ($STABLE_URL). Nothing was changed. To name a version yourself: ./update.sh --version X.Y.Z" ;;
+      *) refuse "Could not read the stable channel ($STABLE_URL). Nothing was changed. To name a version yourself: $SELF --version X.Y.Z" ;;
     esac
   fi
 }
@@ -940,7 +984,7 @@ if [ "$MODE" = check ]; then
 fi
 
 if [ -z "$J_previous" ] && [ "$REPLACE_BUILD" != yes ]; then
-  refuse "This server runs an image built on this machine (docker compose up --build), with whatever ENGINES you baked into it. To stay on your own build: git pull && docker compose up -d --build. To move to the published image instead: ./update.sh --replace-local-build"
+  refuse "This server runs an image built on this machine (docker compose up --build), with whatever ENGINES you baked into it. To stay on your own build: git pull && docker compose up -d --build. To move to the published image instead: $SELF --replace-local-build"
 fi
 
 J_backup=$(new_backup_name)
@@ -970,10 +1014,19 @@ if [ "$J_target_id" = "$J_previous_id" ]; then
   say "This server already runs $(new_name). Nothing to do."
   exit 0
 fi
+# SECURITY: an image without the sandbox ignores ODB_BOT_BOX=required, and under compose.box.yaml's profiles (made for the
+# sandbox, so looser than Docker's own) it would run every bot unconfined. --allow-older does not lift this.
+if install_has_sandbox && ! image_has_sandbox "$J_target_id"; then
+  abandon
+  anyway=" To move to it anyway, first take the sandbox away: run the install command again with --no-sandbox (only on a server you alone sign in to), then run this again."
+  # Not on a server with customers of the SDK, whose keys a bot could then read (serves_customers in deploy/install.sh).
+  if helper "$J_previous_id" "$J_data:/from:ro" -- 'cd /from/.opendeliobot && { [ -f platform-v1/runs.db ] || grep -q "\"platform\": {" bot-api.json; }' >/dev/null 2>&1; then anyway=""; fi
+  refuse "This install runs its bots in the sandbox, and $(new_name) has none, so it would run them without it. Nothing was changed.$anyway"
+fi
 if [ "$ALLOW_OLDER" != yes ] && [ -n "$(older_reason)" ]; then
   abandon
   say "$(older_reason)"
-  say "Nothing was changed. To go ahead anyway, with the data copied first: ./update.sh --allow-older${WANT_VERSION:+ --version $WANT_VERSION}${WANT_IMAGE:+ --image $WANT_IMAGE}"
+  say "Nothing was changed. To go ahead anyway, with the data copied first: $SELF --allow-older${WANT_VERSION:+ --version $WANT_VERSION}${WANT_IMAGE:+ --image $WANT_IMAGE}"
   exit 5
 fi
 if [ -z "$UNIT" ] && ! ODB_IMAGE="$J_target" docker compose config 2>/dev/null | grep -qF "image: $J_target"; then

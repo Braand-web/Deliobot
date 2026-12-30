@@ -40,7 +40,7 @@ describe("OpenCode's own word on its logins", () => {
     const asked = () => readFileSync(calls, "utf8").trim().split("\n").filter(Boolean).length;
 
     beforeEach(() => {
-      scratch = mkdtempSync(join(tmpdir(), "omb-opencode-sign-ins-"));
+      scratch = mkdtempSync(join(tmpdir(), "odb-opencode-sign-ins-"));
       mkdirSync(join(scratch, "data", "opencode"), { recursive: true });
       calls = join(scratch, "calls");
       writeFileSync(calls, "");

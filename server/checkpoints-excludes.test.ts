@@ -14,7 +14,7 @@ afterAll(async () => {
   for (const cwd of scratch) await removeTempDir(cwd);
 });
 function workspace() {
-  const cwd = mkdtempSync(join(tmpdir(), "omb-checkpoint-size-"));
+  const cwd = mkdtempSync(join(tmpdir(), "odb-checkpoint-size-"));
   scratch.push(cwd);
   const bot = `size-test-${scratch.length}`;
   const shadow = join(CHECKPOINTS_DIR, bot, createHash("sha256").update(realpathSync(cwd)).digest("hex").slice(0, 16));
@@ -449,7 +449,7 @@ it("matches cached directory ancestors by byte-exact trailing-slash lookup", () 
 
 it.skipIf(process.platform === "win32")("does not traverse a symlinked ancestor outside the workspace when rechecking remembered paths", async () => {
   const { cwd, bot, sparse, git } = workspace();
-  const outside = mkdtempSync(join(tmpdir(), "omb-checkpoint-outside-"));
+  const outside = mkdtempSync(join(tmpdir(), "odb-checkpoint-outside-"));
   scratch.push(outside);
   writeFileSync(join(outside, "big.bin"), "");
   truncateSync(join(outside, "big.bin"), MAX_UNTRACKED_FILE_BYTES + 1);

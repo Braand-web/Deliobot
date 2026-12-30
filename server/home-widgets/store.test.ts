@@ -10,7 +10,7 @@ import { homeWidgetsFile, HomeWidgetStore, NO_SUCH_HOME_WIDGET } from "./store.t
 const root = (value: string): WidgetRoot => ({ type: "Card", id: "n0", children: [{ type: "Text", id: "n1", value }] });
 const pin = (store: HomeWidgetStore, botId: string, id?: string, value = "1") =>
   store.pin({ botId, threadId: `t-${botId}`, title: "Score", size: "small", root: root(value), ...(id ? { id } : {}) }, 1000);
-const dir = () => mkdtempSync(join(tmpdir(), "omb-home-widgets-"));
+const dir = () => mkdtempSync(join(tmpdir(), "odb-home-widgets-"));
 
 describe("home widgets store", () => {
   it("pins, re-pins in place keeping its chat, and reads back from the file", () => {

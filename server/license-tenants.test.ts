@@ -41,7 +41,7 @@ async function licensed(claims: { tenants?: number; expiresAt?: string | null } 
     ...(claims.tenants !== undefined ? { tenants: claims.tenants } : {}) };
   writeFileSync(join(layer, "server", "index.js"), `export function register() { return ${JSON.stringify(said)}; }\n` +
     (options.allowance === false ? "" : "export function allowedTenants(layer) { return layer.tenants ?? null; }\n"));
-  const key = "omb1.eyJjbGFpbXMiOnRydWV9.c2lnbmF0dXJl";
+  const key = "odb1.eyJjbGFpbXMiOnRydWV9.c2lnbmF0dXJl";
   if (options.files === false) return loadEnterpriseLayer({ dir: layer, licenseKey: key });
   writeFileSync(join(data, "license.key"), key);
   return loadEnterpriseLayer({ dir: layer, dataDir: data, licenseKey: undefined });
@@ -52,7 +52,7 @@ async function server(home = temp("odb-tenants-home-")) {
   const file = join(home, "bot-api.json");
   const make = () => {
     const manager = new BotApiManager({ file });
-    const host = createPlatformHost({ home, manager, available: () => true, ready() {}, dispatch: async () => {},
+    const host = createPlatformHost({ home, manager, available: () => true, placeFree: () => true, places: () => 3, dispatch: async () => {},
       current: () => true, inspect: () => ({ status: "completed" }), cancel: async () => {} });
     registerTenantSources({ held: host.tenants });
     return { manager, host };

@@ -93,6 +93,17 @@ The permanent form of this recipe is `scripts/testing/control-odb-ui.e2e.test.ts
 ODB_UI_E2E=1 pnpm exec vitest run scripts/testing/control-odb-ui.e2e.test.ts
 ```
 
+CI's renderer smoke runs it with the other browser tests, two files at once,
+against one bundle of the page instead of a dev server for each launch:
+
+```sh
+previews=$(mktemp -d)
+node --experimental-strip-types scripts/testing/prepare-ui-tests.ts "$previews"
+ODB_PREVIEW_BUNDLE="$previews" ODB_VITEST_WORKERS=2 ODB_UI_E2E=1 pnpm exec vitest run scripts/testing/control-odb-ui.e2e.test.ts
+```
+
+Build the bundle again after a change to the renderer: the tests read it as it is.
+
 A run of two real steps or more (a command that changed something, an app
 action, a file written, a page opened) also floats the **Skill Burger** card in
 the chat's corner: one layer per step, the ask on its top bun, and **Add skill**
@@ -164,7 +175,7 @@ the refusal case replaces only that disposable page's clipboard writer.
 ## Structured reply reading rhythm
 
 ```sh
-OMB_UI_E2E=1 pnpm exec vitest run scripts/testing/chat-reading-layout-ui.e2e.test.ts
+ODB_UI_E2E=1 pnpm exec vitest run scripts/testing/chat-reading-layout-ui.e2e.test.ts
 ```
 
 The recipe sends one fixed Markdown reply through the disposable fake-engine
@@ -174,7 +185,7 @@ and Daylight, at 1440px and 800px. Paragraphs, lists and code blocks have an
 4px, and the first heading has no top margin. It also checks table and RTL
 rendering, the three chat text sizes, horizontal overflow and browser errors.
 Screenshots and the measured values are kept in `chat-reading-layout/` beside
-the fixture log, or under `OMB_CHAT_LAYOUT_EVIDENCE_DIR` when set.
+the fixture log, or under `ODB_CHAT_LAYOUT_EVIDENCE_DIR` when set.
 
 Each comparison has the before image on the left and the after image on the
 right, at 1440px above and 800px below. The narrow captures are padded to keep

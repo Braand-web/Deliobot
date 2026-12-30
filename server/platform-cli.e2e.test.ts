@@ -14,7 +14,7 @@ const record = { subject: "staff-27", resource: "case-18" };
 it("installs, rotates and disables a tenant with the platform command on the server's own machine; a remote provision leaves nothing", async () => {
   const fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_VERSION: "2.1.284", FAKE_CLAUDE_MODE: "happy" });
   const { url } = fixture.info;
-  const dir = mkdtempSync(join(tmpdir(), "omb-pcli-"));
+  const dir = mkdtempSync(join(tmpdir(), "odb-pcli-"));
   const cli = async (...argv: string[]) => {
     const lines: string[] = [];
     const io: HeadlessIo = { out: (text) => lines.push(text), err: (text) => lines.push(text), readStdin: async () => "" };

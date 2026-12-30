@@ -9,8 +9,8 @@ test("development switches never reach a packaged app, and a picture is only tak
   assert.deepEqual(pointerDevArgs({ ODB_POINT_SIMULATED: "1" }, true), []);
   assert.deepEqual(pointerDevArgs({ ODB_POINT_SIMULATED: "1" }, false), ["--dev-simulated"]);
   assert.deepEqual(pointerDevArgs({}, false), []);
-  const dir = mkdtempSync(path.join(os.tmpdir(), "omb-point-test-"));
-  const other = mkdtempSync(path.join(os.tmpdir(), "omb-point-other-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "odb-point-test-"));
+  const other = mkdtempSync(path.join(os.tmpdir(), "odb-point-other-"));
   writeFileSync(path.join(dir, "screen-1-5.jpg"), "jpeg");
   writeFileSync(path.join(other, "screen-1-5.jpg"), "jpeg");
   writeFileSync(path.join(dir, "notes.txt"), "secret");
