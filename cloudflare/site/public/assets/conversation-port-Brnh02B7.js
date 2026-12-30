@@ -1,0 +1,1 @@
+function e(){return window.delio}function t(t){t&&e().agent.releaseFilePreview(t).catch(()=>void 0)}function n(){let e;return n=>{if(e===n)return;let r=e;e=n,r&&t(r)}}export{n,t as r,e as t};

@@ -1,0 +1,1 @@
+import{u as e}from"./solid-Bz30ubL8.js";import{t}from"./MessagingConnectPage-Doktf6Hg.js";import{t as n}from"./connect-B87bi0ga.js";function r(){let r=n.useLoaderData();return e(t,{provider:`discord`,get lang(){return r().lang},get text(){return r().text}})}export{r as component};

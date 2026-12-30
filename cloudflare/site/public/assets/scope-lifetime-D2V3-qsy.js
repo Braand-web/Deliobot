@@ -1,0 +1,1 @@
+import{Q as e,Z as t}from"./solid-Bz30ubL8.js";function n(){let n=t();return()=>!(n&&e(n))}export{n as t};

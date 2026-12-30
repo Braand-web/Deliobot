@@ -1,0 +1,1 @@
+import{u as e}from"./solid-Bz30ubL8.js";import{t}from"./MarketplaceListingPage-Bs43XmGM.js";import{t as n}from"./_agentId-CBLHVxeZ.js";function r(){let r=n.useLoaderData();return e(t,{get lang(){return r().lang},get locale(){return r().locale},get listing(){return r().listing}})}export{r as component};

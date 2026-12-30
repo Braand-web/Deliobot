@@ -1,0 +1,1 @@
+function e(e){let t=null;return n=>{let r=JSON.stringify(n),i=t?.key===r&&Date.now()-t.at<6e5?t.id:null;t=null;let a=i??e();return{id:a,failed:()=>{t={key:r,id:a,at:Date.now()}}}}}export{e as t};

@@ -1,0 +1,1 @@
+var e=new Set([`http:`,`https:`]),t=new Set([`delio-attachment:`,`delio-remote-attachment:`]);function n(e){try{return new URL(e,document.baseURI)}catch{return null}}function r(t){let r=n(t);return!r||e.has(r.protocol)&&r.origin!==location.origin}function i(e){let r=e?n(e):null;return r&&t.has(r.protocol)?`anonymous`:void 0}export{i as n,r as t};

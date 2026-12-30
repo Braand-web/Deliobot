@@ -1,0 +1,1 @@
+var e={"format.list.pair":`{first} et {second}`,"format.list.last":`{items} et {last}`,"format.list.separator":`, `,"format.fileSize.bytes":`{size} o`,"format.fileSize.kilobytes":`{size} Ko`,"format.fileSize.megabytes":`{size} Mo`,"format.fileSize.gigabytes":`{size} Go`,"format.fileSize.terabytes":`{size} To`};export{e as t};

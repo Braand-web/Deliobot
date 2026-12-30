@@ -1,0 +1,1 @@
+import{y as e}from"./ipc-B8kWGZgY.js";import{D as t}from"./speech-speed-DqdNvjrE.js";var n=t(`delio:link-source`,e=>e!==`false`,e=>String(e)),r=n.mode,i=n.save;function a(t){return r()?e(t):t}export{r as n,i as r,a as t};

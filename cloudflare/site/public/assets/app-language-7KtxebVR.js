@@ -1,0 +1,1 @@
+var e=[`system`,`en`,`ar`,`de`,`es`,`fr`,`he`,`id`,`it`,`ja`,`ko`,`nl`,`pl`,`pt`,`ru`,`th`,`tr`,`zh`,`zh-Hant`],t=`system`;function n(t){return e.some(e=>e===t)}export{t as n,n as r,e as t};

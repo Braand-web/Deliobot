@@ -1,0 +1,1 @@
+import{n as e}from"./platform-B_rCtXey.js";import{t}from"./narrow-window-PmwoQqp8.js";function n(){let n=e(),r=t();return()=>n.appInfo()!==null&&!r()?`window`:void 0}export{n as t};

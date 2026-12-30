@@ -1,0 +1,1 @@
+import{t as e}from"./a-channel-zbxg4W_o.js";import{i as t,l as n}from"./site-metadata-lIWVhK2c.js";var r=n({version:`0.96.3`,screenshot:new URL(e,t).toString()});export{r as t};

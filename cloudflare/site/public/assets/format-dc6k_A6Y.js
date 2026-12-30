@@ -1,0 +1,1 @@
+export{t as messages}from"./format-BVaFJhEW.js";

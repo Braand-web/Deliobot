@@ -1,0 +1,1 @@
+var e={"format.list.pair":`{first} и {second}`,"format.list.last":`{items} и {last}`,"format.list.separator":`, `,"format.fileSize.bytes":`{size} Б`,"format.fileSize.kilobytes":`{size} КБ`,"format.fileSize.megabytes":`{size} МБ`,"format.fileSize.gigabytes":`{size} ГБ`,"format.fileSize.terabytes":`{size} ТБ`};export{e as t};

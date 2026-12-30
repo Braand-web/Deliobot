@@ -1,0 +1,1 @@
+var e=`/contact`,t=`/social/contact.jpg`,n=`hello@deliobot.fun`,r=[{id:`setup`,label:`Custom setup`},{id:`partnership`,label:`Partnership`},{id:`press`,label:`Press`},{id:`other`,label:`Something else`}],i={name:120,company:120,message:2e3};export{r as a,t as i,i as n,e as r,n as t};

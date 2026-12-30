@@ -1,0 +1,1 @@
+var e=`1000px`,t=a({}),n=a({rootMargin:e,scrollMargin:e});function r(e,n){return t(e,n)}function i(e,t){return n(e,t)}function a(e){let t=new WeakMap,n;return(r,i)=>typeof IntersectionObserver>`u`?()=>{}:(n??=new IntersectionObserver(e=>{for(let n of e)t.get(n.target)?.(n.isIntersecting)},e),t.set(r,i),n.observe(r),()=>{n?.unobserve(r),t.delete(r)})}export{r as n,i as t};

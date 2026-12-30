@@ -1,0 +1,1 @@
+import{u as e}from"./solid-Bz30ubL8.js";import{t}from"./CollectionIndexPage-Cic5h3Hc.js";import{T as n}from"./SiteHeader-BgvCN0Ci.js";function r(){return e(t,{collection:n})}export{r as component};

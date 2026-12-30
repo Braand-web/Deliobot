@@ -1,0 +1,1 @@
+var e=`delio:landing-preview-ready`,t=`delio:landing-preview-start`;export{t as n,e as t};

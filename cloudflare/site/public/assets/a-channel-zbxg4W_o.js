@@ -1,0 +1,1 @@
+var e=`/assets/a-channel-DoB2FNtj.webp`;export{e as t};

@@ -1,0 +1,1 @@
+import{u as e}from"./solid-Bz30ubL8.js";import{t}from"./MessagingConnectPage-Doktf6Hg.js";import{t as n}from"./connect-CQY2rWW1.js";function r(){let r=n.useLoaderData();return e(t,{provider:`slack`,get lang(){return r().lang},get text(){return r().text}})}export{r as component};

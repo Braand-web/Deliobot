@@ -1,0 +1,1 @@
+function e(){return window.delio}function t(e){return e.phase===`ready`&&e.managedByHost!==!0?`update`:`relaunch`}export{e as n,t};

@@ -2,6 +2,13 @@
   "$schema": "../control-plane/node_modules/wrangler/config-schema.json",
   "name": "deliobot",
   "main": "dist/worker.js",
+  "assets": {
+    "directory": "dist/site",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": true
+  },
   "compatibility_date": "2026-08-25",
   "workers_dev": true,
   "preview_urls": false,

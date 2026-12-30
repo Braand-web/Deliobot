@@ -1,0 +1,1 @@
+import{P as e,W as t,_ as n}from"./solid-Bz30ubL8.js";var r=1200;function i(i){let[a,o]=n(`pending`),s=null,c,l=()=>{clearTimeout(c);let e=s;s=null,e?.(!1)};return e(l),{step:a,begin(){let e=t(i);e&&(s=e,e(!0))},answered(e){s&&o(e)},release:l,settle(e,t){e!==`pending`&&(t?(clearTimeout(c),c=setTimeout(l,r)):l())}}}export{i as t};

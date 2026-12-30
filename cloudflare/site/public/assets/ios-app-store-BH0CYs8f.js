@@ -1,0 +1,1 @@
+var e=`https://play.google.com/store/apps/details?id=run.delio.mobile`,t=`https://apps.apple.com/us/app/delio-run/id6807024266`;export{e as n,t};

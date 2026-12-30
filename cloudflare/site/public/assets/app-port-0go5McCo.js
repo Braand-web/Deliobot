@@ -1,0 +1,1 @@
+function e(){return window.delio}export{e as t};
