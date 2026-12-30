@@ -20,7 +20,7 @@ const cleanups: Array<() => void | Promise<void>> = [];
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 
 /** A SasPay stand-in: checkout sessions the test marks paid, and every request it got. */
-function fakeSasPay(options: { beforeStatus?: () => Promise<void> } = {}) {
+function fakeSasPay(options: { beforeStatus?: () => Promise<void>; chatCost?: number } = {}) {
   const sessions = new Map<string, { status: string; body: Record<string, unknown> }>();
   const calls: Array<{ url: string; method: string; auth: string | null; body: unknown }> = [];
   let next = 0;
@@ -41,7 +41,7 @@ function fakeSasPay(options: { beforeStatus?: () => Promise<void> } = {}) {
     if (url.host === "openrouter.test" && url.pathname === "/api/v1/chat/completions") {
       const events = [
         { choices: [{ delta: { content: "Bon" } }] },
-        { choices: [], usage: { prompt_tokens: 10, completion_tokens: 2, cost: 0.01 } },
+        { choices: [], usage: { prompt_tokens: 10, completion_tokens: 2, cost: options.chatCost ?? 0.01 } },
       ].map((event) => `data: ${JSON.stringify(event)}\n\n`).join("") + "data: [DONE]\n\n";
       return new Response(events, { headers: { "content-type": "text/event-stream" } });
     }
@@ -92,7 +92,14 @@ async function portal(saspay: ReturnType<typeof fakeSasPay>, clock: { now: numbe
   const account = async () => (await fetch(new URL("/api/workspace/acme/account", origin), { headers: { authorization: `Bearer ${token}` } })).json() as Promise<{ credits: number; gateway: boolean; media: boolean; plan: string | null; paymentVersion: number }>;
   const chat = () => fetch(new URL("/api/gateway/acme/openrouter/v1/chat/completions", origin), { method: "POST", body: "{}", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" } });
   const image = () => fetch(new URL("/api/gateway/acme/fal/fal-ai/flux/schnell", origin), { method: "POST", body: "{}", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" } });
-  return { post, get, webhook, account, chat, image, mail, sweep: () => app.sweep(), signIn,
+  /** Writes a subscription directly, the way a legacy BYOK subscriber's row looks. */
+  const grantPlan = (plan: string, days = 30) => {
+    store.db.prepare(`INSERT INTO subscriptions (workspace, plan, cycle, period_end, reminded, monthly_credits, next_grant_at, grants_left, origin_order, started_at)
+      VALUES ('acme', ?, 'month', ?, 0, 0, NULL, 0, NULL, ?)
+      ON CONFLICT (workspace) DO UPDATE SET plan = excluded.plan, cycle = 'month', period_end = excluded.period_end, reminded = 0`)
+      .run(plan, clock.now + days * DAY, clock.now);
+  };
+  return { post, get, webhook, account, chat, image, mail, sweep: () => app.sweep(), signIn, grantPlan,
     subscription: () => store.db.prepare("SELECT plan, cycle, period_end AS periodEnd FROM subscriptions WHERE workspace = 'acme'").get() };
 }
 
@@ -280,6 +287,49 @@ describe("plans paid through SasPay", () => {
     expect((await target.account()).gateway, "the year is over and the credits stay spendable (D1)").toBe(true);
   });
 
+  it("reminds at 7 days, 3 days and the last day of a period, each stage once", async () => {
+    const clock = { now: Date.now() };
+    const saspay = fakeSasPay();
+    const target = await portal(saspay, clock);
+    await target.post("/billing/checkout", { workspace: "acme", kind: "plan", plan: "pro" });
+    saspay.pay("cs_1");
+    await target.sweep();
+    const count = () => target.mail.filter((message) => message.subject.includes("se termine bientôt")).length;
+
+    clock.now += 22 * DAY;
+    await target.sweep();
+    expect(count(), "8 days left: nothing yet").toBe(0);
+    clock.now += 1 * DAY;
+    await target.sweep();
+    expect(count(), "7 days left: the first reminder").toBe(1);
+    await target.sweep();
+    expect(count(), "the 7-day reminder is sent once").toBe(1);
+    clock.now += 4 * DAY;
+    await target.sweep();
+    expect(count(), "3 days left: the second reminder").toBe(2);
+    clock.now += 2.5 * DAY;
+    await target.sweep();
+    expect(count(), "the last day: the third reminder").toBe(3);
+  });
+
+  it("warns the admins once when the balance falls to 20 % of the month's credits", async () => {
+    const clock = { now: Date.now() };
+    const saspay = fakeSasPay({ chatCost: 2.2 });
+    const target = await portal(saspay, clock);
+    await target.post("/billing/checkout", { workspace: "acme", kind: "plan", plan: "pro" });
+    saspay.pay("cs_1");
+    await target.sweep();
+    const count = () => target.mail.filter((message) => message.subject.includes("peu de crédits")).length;
+    for (let i = 0; i < 4; i++) await target.chat();
+    expect(await target.account()).toMatchObject({ credits: 1100 });
+    expect(count(), "4 400 credits spent of 5 500: not below 20 % yet").toBe(0);
+    await target.sweep();
+    expect(count()).toBe(1);
+    expect(target.mail.filter((message) => message.subject.includes("peu de crédits")).map((message) => message.to)).toEqual(["boss@acme.test"]);
+    await target.sweep();
+    expect(count(), "the low-balance warning is sent once per period").toBe(1);
+  });
+
   it("reminds admins before a period ends, keeps a week of grace, then leaves the credits usable (D1); BYOK never spends Deliobot credits", async () => {
     const clock = { now: Date.now() };
     const saspay = fakeSasPay();
@@ -302,13 +352,25 @@ describe("plans paid through SasPay", () => {
     expect((await target.chat()).status, "the workspace still has credits to spend").toBe(200);
 
     await target.signIn("boss@acme.test");
-    await target.post("/billing/checkout", { workspace: "acme", kind: "plan", plan: "byok" });
-    saspay.pay("cs_2");
-    await target.sweep();
+    target.grantPlan("byok");
     expect((await target.chat()).status, "BYOK uses the workspace's own keys").toBe(402);
     expect((await target.account()).media, "BYOK still makes images, video and music in credits").toBe(true);
     const image = await target.image();
     expect(await image.json()).not.toMatchObject({ error: { code: "plan_inactive" } });
+  });
+
+  it("no longer sells BYOK: a new purchase is refused, its subscriber keeps and renews it", async () => {
+    const clock = { now: Date.now() };
+    const saspay = fakeSasPay();
+    const target = await portal(saspay, clock);
+    const refused = await target.post("/billing/checkout", { workspace: "acme", kind: "plan", plan: "byok" });
+    expect(refused.status, "a new BYOK purchase is refused").toBe(409);
+    expect(await refused.text()).toContain("plus vendue");
+
+    target.grantPlan("byok");
+    const renewal = await target.post("/billing/checkout", { workspace: "acme", kind: "plan", plan: "byok" });
+    expect(renewal.status, "its subscriber renews BYOK").toBe(303);
+    expect(saspay.calls.at(-1)!.body).toMatchObject({ description: "Deliobot BYOK · 1 mois" });
   });
 
   it("sells top-ups priced in dollars and charged in CFA francs, credited once SasPay confirms them", async () => {

@@ -6993,7 +6993,7 @@
   "native.dialog.removeServer.detail": "서버는 계속 실행되고 봇도 그대로 남습니다. 다시 추가하려면 새 페어링 코드가 필요합니다.",
   "native.places.profileFailed": "이 컴퓨터의 공간을 열지 못했습니다. 잠시 후 다시 시도하세요.",
   "delioPlans.row.title": "요금제 및 충전",
-  "delioPlans.row.subtitle": "Starter, Pro, Max, BYOK 및 크레딧 충전",
+  "delioPlans.row.subtitle": "Starter, Pro, Max 및 크레딧 충전",
   "delioPlans.row.open": "요금제 보기",
   "delioMenu.trial": "체험",
   "update.download.title": "{app} {version} 사용 가능",

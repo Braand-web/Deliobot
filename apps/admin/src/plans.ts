@@ -40,7 +40,7 @@ export const PLANS: Record<PlanId, Plan> = {
   byok: { id: "byok", name: "BYOK", usd: 12, usdYear: 132, credits: 0, computerHours: 0, computers: 0, gateway: false, listed: false },
 };
 /** The plans whose apps may also run on the customer's own AI: their keys and their Claude, ChatGPT or other sign-ins. */
-export const OWN_AI_PLANS: ReadonlySet<PlanId> = new Set<PlanId>(["max", "byok"]);
+export const OWN_AI_PLANS: ReadonlySet<PlanId> = new Set<PlanId>(["pro", "max", "byok"]);
 
 export const TRIAL_DAYS = 3;
 /** Orders an operator granted; they cost nothing and count in no revenue. */
@@ -59,7 +59,8 @@ const FRANCS = new Set(["XOF", "XAF"]);
 /** How long a checkout may still be paid: mobile money can confirm days after the person approved it. */
 export const PAYMENT_WINDOW_DAYS = 14;
 export const GRACE_MS = 7 * 24 * 60 * 60_000;
-const REMIND_BEFORE_MS = 3 * 24 * 60 * 60_000;
+/** End-of-period reminders, in days before it ends: 7 days, 3 days, then the last day. */
+const REMINDER_STAGES_DAYS = [7, 3, 1] as const;
 const DAY_MS = 24 * 60 * 60_000;
 const MONTH_MS = 30 * DAY_MS;
 const YEAR_MONTHS = 12;
@@ -131,7 +132,8 @@ CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, workspace TEXT NOT NULL,
 CREATE INDEX IF NOT EXISTS orders_status ON orders (status, created_at);
 CREATE TABLE IF NOT EXISTS trial_uses (email TEXT PRIMARY KEY, workspace TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS payment_events (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS queued_plans (order_id TEXT PRIMARY KEY, workspace TEXT NOT NULL, at INTEGER NOT NULL);`);
+CREATE TABLE IF NOT EXISTS queued_plans (order_id TEXT PRIMARY KEY, workspace TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS low_balance_notices (workspace TEXT NOT NULL, period_end INTEGER NOT NULL, PRIMARY KEY (workspace, period_end));`);
     try { this.db.prepare("SELECT promo FROM orders LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE orders ADD COLUMN promo TEXT"); }
     try { this.db.prepare("SELECT origin_order FROM subscriptions LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE subscriptions ADD COLUMN origin_order TEXT"); }
     try { this.db.prepare("SELECT started_at FROM subscriptions LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE subscriptions ADD COLUMN started_at INTEGER"); }
@@ -418,12 +420,35 @@ CREATE TABLE IF NOT EXISTS queued_plans (order_id TEXT PRIMARY KEY, workspace TE
     return Number(this.db.prepare("INSERT INTO payment_events (id, at) VALUES (?, ?) ON CONFLICT DO NOTHING").run(eventId, this.now()).changes) === 1;
   }
 
-  /** Workspaces whose period ends within three days and were not reminded yet; each is reminded once per period. */
-  dueReminders(): Array<{ workspace: string; plan: PlanId; periodEnd: number }> {
-    const rows = this.db.prepare("SELECT workspace, plan, period_end FROM subscriptions WHERE reminded = 0 AND period_end - ? < ?")
-      .all(this.now(), REMIND_BEFORE_MS) as Array<{ workspace: string; plan: PlanId; period_end: number }>;
-    for (const row of rows) this.db.prepare("UPDATE subscriptions SET reminded = 1 WHERE workspace = ?").run(row.workspace);
-    return rows.map((row) => ({ workspace: row.workspace, plan: row.plan, periodEnd: row.period_end }));
+  /** Workspaces due their next end-of-period reminder; each stage (7 days, 3 days, the last day) is sent once per period,
+   * and a workspace arriving late only gets the strictest stage that is still ahead of the ones already sent. */
+  dueReminders(): Array<{ workspace: string; plan: PlanId; periodEnd: number; stage: number }> {
+    const rows = this.db.prepare("SELECT workspace, plan, period_end, reminded FROM subscriptions WHERE reminded < ? AND period_end > ?")
+      .all(REMINDER_STAGES_DAYS.length, this.now()) as Array<{ workspace: string; plan: PlanId; period_end: number; reminded: number }>;
+    const due: Array<{ workspace: string; plan: PlanId; periodEnd: number; stage: number }> = [];
+    for (const row of rows) {
+      const left = row.period_end - this.now();
+      let stage = 0;
+      for (let i = REMINDER_STAGES_DAYS.length - 1; i >= 0; i--) {
+        if (left <= REMINDER_STAGES_DAYS[i] * DAY_MS) { stage = i + 1; break; }
+      }
+      if (stage === 0 || stage <= row.reminded) continue;
+      this.db.prepare("UPDATE subscriptions SET reminded = ? WHERE workspace = ?").run(stage, row.workspace);
+      due.push({ workspace: row.workspace, plan: row.plan, periodEnd: row.period_end, stage });
+    }
+    return due;
+  }
+
+  /** Workspaces whose balance fell to 20 % of their period's monthly credits; each period is warned about once. */
+  lowBalances(): Array<{ workspace: string; plan: PlanId; periodEnd: number; balance: number; monthly: number }> {
+    const rows = this.db.prepare(
+      `SELECT s.workspace, s.plan, s.period_end AS periodEnd, s.monthly_credits AS monthly, w.balance FROM subscriptions s
+       JOIN wallets w ON w.workspace = s.workspace
+       WHERE s.monthly_credits > 0 AND w.balance <= s.monthly_credits * 20 * ${MICRO} / 100 AND s.period_end > ?
+         AND NOT EXISTS (SELECT 1 FROM low_balance_notices n WHERE n.workspace = s.workspace AND n.period_end = s.period_end)`)
+      .all(this.now()) as Array<{ workspace: string; plan: PlanId; periodEnd: number; monthly: number; balance: number }>;
+    for (const row of rows) this.db.prepare("INSERT INTO low_balance_notices (workspace, period_end) VALUES (?, ?)").run(row.workspace, row.periodEnd);
+    return rows;
   }
 }
 

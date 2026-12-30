@@ -383,6 +383,7 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
     if (kind === "plan" && plan === "trial" && !settings.isOpen("trial")) return fail(409, "L'essai n'est plus proposé pour le moment. Choisissez un forfait.");
     if (kind === "plan" && plan === "trial" && plans.trialUsed(user.email, workspace.slug)) return fail(409, "L'essai a déjà été utilisé pour ce compte ou cet espace.");
     const running = plans.subscription(workspace.slug);
+    if (kind === "plan" && plan === "byok" && running.plan !== "byok") return fail(409, "L'offre BYOK n'est plus vendue : ses abonnés actuels la gardent et la renouvellent ici.");
     if (kind === "plan" && plan === "trial" && running.plan !== "trial" && (running.status === "active" || running.status === "grace")) {
       return fail(409, "Vous avez déjà un forfait en cours : l'essai est réservé aux nouveaux comptes.");
     }
@@ -1144,12 +1145,21 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
       if (!workspace) continue;
       const link = new URL("/abonnement", publicUrl).href;
       const day = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(due.periodEnd));
+      const when = due.stage >= 3 ? `se termine aujourd'hui, le ${day}` : `se termine le ${day}`;
       const message = due.plan === "trial"
         ? { subject: `Votre essai Deliobot pour ${workspace.name} se termine bientôt`,
-          text: `L'essai de ${workspace.name} se termine le ${day}.\n\nChoisissez un forfait ici pour que vos bots continuent d'utiliser l'IA de Deliobot : ${link}\n\nBesoin d'aide ? Écrivez à ${SUPPORT_EMAIL}.` }
+          text: `L'essai de ${workspace.name} ${when}.\n\nChoisissez un forfait ici pour que vos bots continuent d'utiliser l'IA de Deliobot : ${link}\n\nBesoin d'aide ? Écrivez à ${SUPPORT_EMAIL}.` }
         : { subject: `Votre forfait Deliobot ${PLANS[due.plan].name} pour ${workspace.name} se termine bientôt`,
-          text: `Le forfait ${PLANS[due.plan].name} de ${workspace.name} se termine le ${day}.\n\nRenouvelez-le ici pour continuer à recevoir ses crédits : ${link}\n\nAprès cette date, l'espace a 7 jours de grâce ; ensuite ses bots n'utilisent plus les crédits Deliobot jusqu'au renouvellement.\n\nBesoin d'aide ? Écrivez à ${SUPPORT_EMAIL}.` };
+          text: `Le forfait ${PLANS[due.plan].name} de ${workspace.name} ${when}.\n\nRenouvelez-le ici pour continuer à recevoir ses crédits : ${link}\n\nAprès cette date, l'espace a 7 jours de grâce ; ensuite ses bots n'utilisent plus les crédits Deliobot jusqu'au renouvellement.\n\nBesoin d'aide ? Écrivez à ${SUPPORT_EMAIL}.` };
       for (const admin of store.members(due.workspace).filter((member) => member.role === "admin")) outbox.notify(admin.email, message.subject, message.text);
+    }
+    for (const low of plans.lowBalances()) {
+      const workspace = store.workspace(low.workspace);
+      if (!workspace) continue;
+      const link = new URL("/abonnement", publicUrl).href;
+      const message = { subject: `Il reste peu de crédits à ${workspace.name}`,
+        text: `Le solde de ${workspace.name} est descendu à ${Math.round(low.balance).toLocaleString("fr-FR")} crédits, soit moins de 20 % des crédits du mois (${low.monthly.toLocaleString("fr-FR")}).\n\nRechargez ici : ${link}\n\nBesoin d'aide ? Écrivez à ${SUPPORT_EMAIL}.` };
+      for (const admin of store.members(low.workspace).filter((member) => member.role === "admin")) outbox.notify(admin.email, message.subject, message.text);
     }
     await outbox.drain(mailer).catch((error: unknown) => console.error("delio-admin: e-mails failed", error));
   }

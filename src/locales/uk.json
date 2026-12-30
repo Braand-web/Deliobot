@@ -3521,7 +3521,7 @@
   "native.dialog.removeServer.detail": "Сервер працюватиме далі, а ваші боти залишаться на ньому. Щоб додати його знову, знадобиться новий код прив'язки.",
   "native.places.profileFailed": "Не вдалося відкрити місце цього комп'ютера. Спробуйте ще раз за мить.",
   "delioPlans.row.title": "Тарифи та поповнення",
-  "delioPlans.row.subtitle": "Starter, Pro, Max, BYOK і поповнення кредитів",
+  "delioPlans.row.subtitle": "Starter, Pro, Max і поповнення кредитів",
   "delioPlans.row.open": "Переглянути тарифи",
   "delioMenu.trial": "Пробний період",
   "update.download.title": "Доступна версія {app} {version}",

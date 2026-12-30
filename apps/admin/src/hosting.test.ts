@@ -83,8 +83,15 @@ async function portal() {
     await app.sweep();
   };
   const account = async (slug: string, token: string) => fetch(new URL(`/api/workspace/${slug}/account`, origin), { headers: { authorization: `Bearer ${token}` } });
+  /** Writes a subscription row directly, the way a subscriber who bought a plan that is no longer sold looks. */
+  const grantPlan = (workspace: string, plan: string) => {
+    store.db.prepare(`INSERT INTO subscriptions (workspace, plan, cycle, period_end, reminded, monthly_credits, next_grant_at, grants_left, origin_order, started_at)
+      VALUES (?, ?, 'month', ?, 0, 0, NULL, 0, NULL, ?)
+      ON CONFLICT (workspace) DO UPDATE SET plan = excluded.plan, period_end = excluded.period_end, reminded = 0`)
+      .run(workspace, plan, clock.now + 30 * DAY, clock.now);
+  };
   const hosting = new Hosting(store.db, () => clock.now);
-  return { clock, mail, fleet, post, get, signIn, buy, account, hosting: (slug: string) => hosting.get(slug), workspace: (slug: string) => store.workspace(slug), sweep: () => app.sweep() };
+  return { clock, mail, fleet, post, get, signIn, buy, account, grantPlan, hosting: (slug: string) => hosting.get(slug), workspace: (slug: string) => store.workspace(slug), sweep: () => app.sweep() };
 }
 
 describe("self-serve workspaces", () => {
@@ -170,10 +177,12 @@ describe("self-serve workspaces", () => {
     expect(target.hosting("acme")?.state).toBe("ready");
   });
 
-  it("creates a BYOK workspace without Deliobot's token, and gives one e-mail one account only", async () => {
+  it("gives a legacy BYOK workspace no Deliobot token, and one e-mail one account only", async () => {
     const target = await portal();
     await target.signIn("founder@acme.test");
     await target.post("/signup", { name: "Mine", slug: "mine" });
+    // BYOK is no longer sold: this row is what a subscriber who bought it before looks like, renewing it.
+    target.grantPlan("mine", "byok");
     await target.buy("mine", "byok", "cs_1");
     expect(target.fleet.calls[0]!.input).not.toHaveProperty("delioToken");
 

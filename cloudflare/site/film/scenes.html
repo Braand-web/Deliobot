@@ -298,7 +298,7 @@ scenes.models = (() => {
   play.textContent = "▶";
   const own = el("div", { className: "card abs", style: "left:960px;top:760px;padding:28px 40px;display:flex;align-items:center;gap:26px;font-size:30px" }, root);
   own.dataset.base = "translateX(-50%)";
-  own.innerHTML = `<span class="lock" style="font-size:44px">🔒</span><div><b style="font-weight:600">Vos comptes Claude et ChatGPT</b><div style="color:var(--ink2);font-size:22px;margin-top:4px">et vos clés : inclus avec Max et BYOK</div></div>`;
+  own.innerHTML = `<span class="lock" style="font-size:44px">🔒</span><div><b style="font-weight:600">Vos comptes Claude et ChatGPT</b><div style="color:var(--ink2);font-size:22px;margin-top:4px">et vos clés : inclus avec Pro et Max</div></div>`;
   const lock = own.querySelector(".lock");
   return { root, draw(u, L) {
     t(u, .1);

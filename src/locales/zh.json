@@ -9162,7 +9162,7 @@
   "botIdentity.ai.noProvider": "还没有设置图片提供方。",
   "botIdentity.ai.openImageSettings": "打开图片设置",
   "delioPlans.row.title": "套餐与充值",
-  "delioPlans.row.subtitle": "Starter、Pro、Max、BYOK 和点数充值",
+  "delioPlans.row.subtitle": "Starter、Pro、Max 和点数充值",
   "delioPlans.row.open": "查看套餐",
   "delioMenu.trial": "试用",
   "update.download.title": "{app} {version} 已可用",

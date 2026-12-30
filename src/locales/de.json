@@ -3356,7 +3356,7 @@
   "server.botApi.engineRefusal": "Diese Unterhaltung kam über die Bot-API, und die KI dieses Bots kann darin nicht arbeiten. Beginne eine neue Unterhaltung.",
   "server.botApi.confinedWhy": "Dieser Aufruf kam über die Bot-API, deshalb kann der Bot nur mit dem antworten, was er bereits weiß.",
   "delioPlans.row.title": "Pläne und Aufladungen",
-  "delioPlans.row.subtitle": "Starter, Pro, Max, BYOK und Guthaben-Aufladungen",
+  "delioPlans.row.subtitle": "Starter, Pro, Max und Guthaben-Aufladungen",
   "delioPlans.row.open": "Pläne ansehen",
   "delioMenu.trial": "Testphase",
   "update.download.title": "{app} {version} ist verfügbar",

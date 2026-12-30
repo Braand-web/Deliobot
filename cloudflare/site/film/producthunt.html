@@ -64,7 +64,7 @@ const own = [["C", "#d97757", "Claude", "Sign in with your Claude account"], ["G
 slide(`<div style="position:absolute;left:70px;top:150px;width:520px;display:flex;flex-direction:column;gap:22px">
   <div class="kicker">Bring your own AI</div><h1>Already pay for <span class="grad">Claude or ChatGPT?</span></h1>
   <div class="sub">Sign in once and your bots run on the subscription you already have, next to Deliobot's own models.</div>
-  <div><span class="pill" style="background:#fff;color:#0b0b0c;font-size:17px">Included in Max &amp; BYOK plans</span></div></div>
+  <div><span class="pill" style="background:#fff;color:#0b0b0c;font-size:17px">Included in Pro &amp; Max plans</span></div></div>
   <div style="position:absolute;left:650px;top:110px;width:550px;display:flex;flex-direction:column;gap:16px">
   ${own.map(([l, c, n, w], i) => `<div class="card row" style="padding:22px 24px;gap:18px${i % 2 ? ";margin-left:40px" : ""}"><span class="badge" style="width:54px;height:54px;font-size:22px;background:${c}26;color:${c}">${l}</span>
   <div style="flex:1"><div style="font-size:22px;font-weight:700">${n}</div><div style="font-size:16px;color:#9d9daa;margin-top:2px">${w}</div></div><span class="ok">${check.replace('stroke="#fff"', 'stroke="#5fd9a6"').replace("<svg", '<svg width="14" height="14"')}Connected</span></div>`).join("")}</div>`,

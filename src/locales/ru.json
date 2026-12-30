@@ -6541,7 +6541,7 @@
   "native.dialog.removeServer.detail": "Сервер продолжит работать, и ваши боты останутся на нём. Чтобы добавить его снова, понадобится новый код сопряжения.",
   "native.places.profileFailed": "Не удалось открыть место этого компьютера. Повторите попытку чуть позже.",
   "delioPlans.row.title": "Тарифы и пополнения",
-  "delioPlans.row.subtitle": "Starter, Pro, Max, BYOK и пополнения кредитов",
+  "delioPlans.row.subtitle": "Starter, Pro, Max и пополнения кредитов",
   "delioPlans.row.open": "Посмотреть тарифы",
   "delioMenu.trial": "Пробный период",
   "update.download.title": "Доступна версия {app} {version}",
