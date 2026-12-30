@@ -37,6 +37,9 @@ for (const entry of readdirSync(pub)) {
 cpSync(join(pub, "_variants"), join(dist, "v"), { recursive: true });
 mkdirSync(join(dist, "v", "query"), { recursive: true });
 cpSync(join(pub, "_query"), join(dist, "v", "query"), { recursive: true });
+// Aperçu de l'app chargé en iframe par la home : fichier sans extension dans
+// public/, servi ici sous un nom avec .html pour le bon content-type.
+cpSync(join(pub, "app-preview"), join(dist, "app-preview.html"));
 
 // Les pages legacy FR reçoivent le même SEO qu'à l'époque du bundle.
 const LEGACY_SEO = ["404.html", "a-propos.html", "ambassadeurs.html", "app-download.html", "conditions.html", "confidentialite.html", "suppression-donnees.html", "guides/marketing.html", "guides/produit.html", "guides/ventes.html", "teams-library/index.html"];
@@ -48,7 +51,7 @@ for (const rel of LEGACY_SEO) {
 const worker = `const REDIRECTS = ${JSON.stringify(REDIRECTS)};
 const VARIANTS = ${JSON.stringify(VARIANTS)};
 const QUERIES = ${JSON.stringify(QUERIES)};
-const SECURITY = { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "x-frame-options": "DENY",
+const SECURITY = { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "x-frame-options": "SAMEORIGIN",
   "strict-transport-security": "max-age=31536000; includeSubDomains", "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()", "cross-origin-opener-policy": "same-origin" };
 const DOWNLOAD_TYPES = { exe: "application/vnd.microsoft.portable-executable", deb: "application/vnd.debian.binary-package", AppImage: "application/octet-stream", zip: "application/zip",
   yml: "text/yaml; charset=utf-8", blockmap: "application/octet-stream", sha256: "text/plain; charset=utf-8", mp4: "video/mp4", jpg: "image/jpeg" };
@@ -196,6 +199,7 @@ export default {
     }
     const redirect = REDIRECTS[lookup] ?? (lookup === "/app" ? { status: 302, to: "/app-download" } : null);
     if (redirect) return redirectTo(request, redirect);
+    if (lookup === "/app-preview") return asset(request, env, ctx, "app-preview.html", "no-cache");
     const variants = VARIANTS[lookup];
     if (variants) {
       const locale = pickLocale(request.headers.get("accept-language"), Object.keys(variants));
