@@ -205,6 +205,10 @@ export default {
       const locale = pickLocale(request.headers.get("accept-language"), Object.keys(variants));
       return asset(request, env, ctx, variants[locale] ?? variants.en ?? Object.values(variants)[0], "no-cache");
     }
+    if (env.DOWNLOADS) {
+      const bare = /^\/download\/([^/.]+)$/.exec(lookup);
+      if (bare) return redirectTo(request, { status: 302, to: "/download/" + bare[1].toLowerCase() + "/latest" });
+    }
     if (env.DOWNLOADS && (pathname.startsWith("/download/") || pathname.startsWith("/vendor/") || pathname.startsWith("/media/"))) {
       if (pathname.startsWith("/download/")) count(request, env, ctx, "download", pathname);
       return download(request, env, ctx, decodeURIComponent(pathname.slice(1)));
