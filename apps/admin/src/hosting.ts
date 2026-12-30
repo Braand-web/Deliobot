@@ -107,7 +107,10 @@ export function hostingRunner(deps: HostingDeps): () => Promise<void> {
         const delio = PLANS[subscription.plan].gateway;
         deps.hosting.set(row.workspace, { state: "creating", error: null });
         try {
-          const token = delio ? deps.wallet.issueToken(row.workspace) : undefined;
+          // Every hosted workspace gets a portal token, BYOK included: its app reads its account through the gateway to
+          // learn its plan, and the plan gate would lock its own AI out without it. The gateway itself refuses what the
+          // plan does not cover.
+          const token = deps.wallet.issueToken(row.workspace);
           await deps.fleet.create({ slug: row.workspace, admins, portalUrl: deps.portalUrl, ...(token ? { delioToken: token, delioModels: deps.models } : {}) });
           deps.hosting.set(row.workspace, { state: "ready", attempts: 0, error: null, delio });
           deps.store.audit(row.workspace, null, "hosting.ready", workspace.tenantUrl);

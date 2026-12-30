@@ -97,8 +97,12 @@ describe("rendered files", () => {
   it("writes the environment, the first config and the sign-in edits the server reads live", () => {
     const workspace: FleetWorkspace = { slug: "acme", host: "acme.agentada.cc", port: 8810, webhookPort: 8811, status: "running", createdAt: "" };
     expect(instanceEnv({ workspace, dataDir: "/var/lib/opendeliobot/acme/.opendeliobot", licenseKey: "odb1.k" })).toBe(
-      "ODB_DATA_DIR=/var/lib/opendeliobot/acme/.opendeliobot\nODB_PORT=8810\nODB_WEBHOOK_PORT=8811\nODB_PUBLIC_URL=https://acme.agentada.cc\nODB_LICENSE_KEY=odb1.k\n",
+      "ODB_DATA_DIR=/var/lib/opendeliobot/acme/.opendeliobot\nODB_PORT=8810\nODB_WEBHOOK_PORT=8811\nODB_PUBLIC_URL=https://acme.agentada.cc\nODB_WEBHOOK_PUBLIC_URL=https://acme.agentada.cc\nODB_LICENSE_KEY=odb1.k\n",
     );
+    // A portal-seeded workspace runs under the plan gate: its own AI only when its plan allows it.
+    expect(instanceEnv({ workspace, dataDir: "/var/lib/opendeliobot/acme/.opendeliobot", licenseKey: "odb1.k",
+      portalUrl: "https://compte.deliobot.fun", delio: { token: `odb_workspace_${"a".repeat(43)}`, models: ["google/gemini-2.5-flash"] } }))
+      .toContain("ODB_DELIO_PLAN_GATE=1");
     expect(JSON.parse(initialConfig({ admins: ["ada@example.test"], members: ["@acme.test"], anthropicKey: "sk-ant-x", monthlyCapUsd: 50 }))).toEqual({
       signIn: { admins: ["ada@example.test"], members: ["@acme.test"] }, anthropic: { key: "sk-ant-x" }, budgets: { monthlyUsd: 50 },
     });

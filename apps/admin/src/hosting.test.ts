@@ -177,14 +177,18 @@ describe("self-serve workspaces", () => {
     expect(target.hosting("acme")?.state).toBe("ready");
   });
 
-  it("gives a legacy BYOK workspace no Deliobot token, and one e-mail one account only", async () => {
+  it("gives a legacy BYOK workspace a token so its app can verify its plan, and one e-mail one account only", async () => {
     const target = await portal();
     await target.signIn("founder@acme.test");
     await target.post("/signup", { name: "Mine", slug: "mine" });
     // BYOK is no longer sold: this row is what a subscriber who bought it before looks like, renewing it.
     target.grantPlan("mine", "byok");
     await target.buy("mine", "byok", "cs_1");
-    expect(target.fleet.calls[0]!.input).not.toHaveProperty("delioToken");
+    // Without a token the workspace's app could never read its account, and the plan gate would lock its own AI out.
+    const token = target.fleet.calls[0]!.input!.delioToken;
+    expect(token).toMatch(/^odb_workspace_[A-Za-z0-9_-]{43}$/);
+    const view = await (await target.account("mine", token!)).json();
+    expect(view).toMatchObject({ plan: "byok", ownAi: true });
 
     const again = await target.post("/signup", { name: "Two", slug: "two" });
     expect(again.headers.get("location")).toBe("/billing?workspace=mine");
