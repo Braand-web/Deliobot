@@ -1,0 +1,1 @@
+var e=`https://chromewebstore.google.com/detail/delio/eggdpikcggoicfcfdpdihfkinajchpfj`;export{e as t};

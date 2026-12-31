@@ -1,0 +1,1 @@
+import{I as e,_ as t}from"./solid-Bz30ubL8.js";var n=`(max-width: 720px)`;function r(){let r=window.matchMedia?.(n),[i,a]=t(r?.matches??!1);return e(()=>{let e=e=>a(e.matches);return r?.addEventListener(`change`,e),()=>r?.removeEventListener(`change`,e)}),i}export{r as t};

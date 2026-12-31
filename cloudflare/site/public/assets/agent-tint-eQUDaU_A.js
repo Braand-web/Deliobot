@@ -1,0 +1,1 @@
+import{l as e}from"./bloub-avatar-vw3jLpdR.js";import"./AgentAvatar-2kK18osO.js";function t(t){return t.avatarUrl?void 0:e(t.avatarSeed,t.avatarHue,t.avatarColor??null)}export{t};

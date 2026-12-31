@@ -48,6 +48,16 @@ it("a Cloud home, a Cloud team or a hosted workspace keeps the plan's 100 bots a
   expect(workspaceBotLimit(own, selfHosted(own))).toEqual({ limit: 5000, ignored: null });
 });
 
+it("a hosted workspace keeps two bots, and ODB_MAX_WORKSPACE_BOTS is refused there too", () => {
+  const hosted = { ODB_ADMIN_URL: "https://admin.example.test", ODB_ADMIN_WORKSPACE: "acme" };
+  expect(workspaceBotLimit(hosted, false, true)).toEqual({ limit: 2, ignored: null });
+  expect(workspaceBotLimit({ ...hosted, ODB_MAX_WORKSPACE_BOTS: "5000" }, false, true))
+    .toMatchObject({ limit: 2, ignored: expect.stringContaining("ignored") });
+  // Self-hosted and Delio Cloud keep their own limits.
+  expect(workspaceBotLimit(hosted, false, false)).toEqual({ limit: 100, ignored: null });
+  expect(workspaceBotLimit({}, true, false)).toEqual({ limit: 100, ignored: null });
+});
+
 it("event logs are trimmed past a default ceiling where no limit is set, and past the person's limit where one is", () => {
   const none = {} as AppConfig, set = { threads: { maxConcurrentPerBot: 2, eventLogMaxBytes: 1024 * 1024 } } as AppConfig;
   expect(threadEventLogMaxBytes(none)).toBeNull();

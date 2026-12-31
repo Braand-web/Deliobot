@@ -1,0 +1,1 @@
+export{t as BENCHMARK_METHOD_URL,n as BENCHMARK_SOURCES,r as BENCHMARK_URL,i as DELIO_LANGUAGE_COUNT,a as DELIO_PLANS,o as DELIO_TEXT,s as comparisonFaqStructuredData,c as comparisonScore,l as roundupAppAnchor,u as roundupItemListStructuredData}from"./comparison-CBj_AY2y.js";

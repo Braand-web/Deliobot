@@ -189,10 +189,11 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
   const cookieName = secure ? "__Host-delio-admin" : "delio-admin";
   const SSO_COOKIE = secure ? "__Host-delio-sso" : "delio-sso";
   const ssoRedirectUri = new URL(SSO_CALLBACK_PATH, publicUrl).href;
-  const wallet = new Wallet(store.db, { now, creditUsd: options.gateway?.creditUsd });
+  const wallet = new Wallet(store.db, { now, creditUsd: options.gateway?.creditUsd, memberCap: (workspace, email) => store.memberCreditCap(workspace, email) });
   const devices = new Devices(store.db, now);
   const settings = new OperatorSettings(store.db, now);
   const plans = new Billing(wallet, now, settings);
+  store.setMemberLimit((workspace) => plans.seats(workspace));
   const promos = new Promos(wallet, now);
   const outbox = new Outbox(store.db, now);
   const ambassadors = new Ambassadors({ wallet, promos, settings, now });
@@ -378,13 +379,17 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
     const cycle: Cycle = input.cycle === "year" ? "year" : "month";
     if (kind === "plan" && !Object.hasOwn(PLANS, plan)) return fail(400, "Choisissez un forfait.");
     if (kind === "topup" && !TOPUPS.some((pack) => pack.id === topup)) return fail(400, "Choisissez une recharge.");
-    if (kind !== "plan" && kind !== "topup") return fail(400, "Choisissez un forfait ou une recharge.");
+    if (kind !== "plan" && kind !== "topup" && kind !== "seat") return fail(400, "Choisissez un forfait ou une recharge.");
     if (input.req && input.url) attributeRef(input.req, input.url, workspace.slug);
     if (kind === "plan" && plan === "trial" && !settings.isOpen("trial")) return fail(409, "L'essai n'est plus proposé pour le moment. Choisissez un forfait.");
     if (kind === "plan" && plan === "trial" && plans.trialUsed(user.email, workspace.slug)) return fail(409, "L'essai a déjà été utilisé pour ce compte ou cet espace.");
     const running = plans.subscription(workspace.slug);
+    if (kind === "plan" && plan === "byok" && running.plan !== "byok") return fail(409, "L'offre BYOK n'est plus vendue : ses abonnés actuels la gardent et la renouvellent ici.");
     if (kind === "plan" && plan === "trial" && running.plan !== "trial" && (running.status === "active" || running.status === "grace")) {
       return fail(409, "Vous avez déjà un forfait en cours : l'essai est réservé aux nouveaux comptes.");
+    }
+    if (kind === "seat" && (running.plan !== "team" || running.status !== "active")) {
+      return fail(409, "Une personne ajoutée s'achète sur une offre Équipe active.");
     }
     let promo: { code: string; percent: number } | undefined;
     const ambassadorCode = input.code ? ambassadors.ambassadorForCode(input.code) : null;
@@ -397,11 +402,15 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
     }
     const order = kind === "plan"
       ? plans.createOrder({ workspace: workspace.slug, email: user.email, kind, plan, cycle, ...(promo ? { promo } : {}) }, currency, options.payments?.xofPerUsd)
-      : plans.createOrder({ workspace: workspace.slug, email: user.email, kind, topup }, currency, options.payments?.xofPerUsd);
+      : kind === "seat"
+        ? plans.createOrder({ workspace: workspace.slug, email: user.email, kind, cycle }, currency, options.payments?.xofPerUsd)
+        : plans.createOrder({ workspace: workspace.slug, email: user.email, kind, topup }, currency, options.payments?.xofPerUsd);
     const description = kind === "plan"
       ? `Deliobot ${PLANS[plan].name} · ${plan === "trial" ? `${TRIAL_DAYS} jours` : order.cycle === "year" ? "1 an" : "1 mois"}${promo ? ` · code ${promo.code} (-${promo.percent} %)` : ""}${
         plan !== "trial" && plans.startsAt(workspace.slug, plan, order.cycle) > now() ? ` · commence le ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(plans.startsAt(workspace.slug, plan, order.cycle)))}, à la fin de votre forfait actuel` : ""}`
-      : `Crédits Deliobot · ${order.credits}`;
+      : kind === "seat"
+        ? `Deliobot Équipe · personne ajoutée · ${order.cycle === "year" ? "1 an" : "1 mois"}`
+        : `Crédits Deliobot · ${order.credits}`;
     try {
       const session = await saspay.createCheckout({ amount: order.amount, currency, description, email: user.email, name: user.email,
         returnUrl: new URL(`/billing/return?order=${order.id}`, publicUrl).href, metadata: { order: order.id, workspace: workspace.slug } });
@@ -718,7 +727,9 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
         return html(res, 403, { title: "Connexion échouée", body: messagePage("Ce compte n'est pas autorisé ici", `La connexion unique de cet espace n'accepte que les adresses @${config.domain}.`), mascot: "sad" });
       }
       const signedIn = store.ensureAccount(email);
-      if (config.autoJoin && !store.role(config.workspace, signedIn.id)) store.addMember(config.workspace, signedIn.id, "member", "sso");
+      if (config.autoJoin && !store.role(config.workspace, signedIn.id) && store.addMember(config.workspace, signedIn.id, "member", "sso") === "limit") {
+        return html(res, 403, { title: "Connexion échouée", body: messagePage("Cet espace est complet", `${config.workspace} n'a plus de place libre : demandez à son administrateur d'ajouter une personne.`, { href: "/", label: "Vos espaces" }), mascot: "sad" });
+      }
       return signIn(res, signedIn, pending.next);
     }
 
@@ -776,6 +787,7 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
       if (error) return show(400, { name, slug, error });
       if (!store.allow(`signup:${user.id}`, 10, 60 * 60_000)) return show(429, { name, slug, error: "Trop d'espaces créés en peu de temps. Patientez une heure et réessayez." });
       store.createWorkspace({ slug, name, tenantUrl: selfServe ? `https://${slug}.${selfServe.domain}` : options.signup!.downloadUrl, ownerEmail: user.email }, user.email);
+      plans.giftSignup(slug, user.email);
       if (selfServe) hosting.request(slug);
       return redirect(res, `/billing?workspace=${slug}${plan ? `&plan=${plan}&cycle=${cycle}` : ""}`);
     }
@@ -819,8 +831,9 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
         if (!validEmail(email) || !ROLES.includes(role)) return fail(400, "Entrez une adresse e-mail et un rôle.");
         if (!store.allow(`invite:${workspace.slug}`, 100, 60 * 60_000) || !store.allow(`invite-by:${user.id}`, 50, 24 * 60 * 60_000)
           || !store.allow(`invite-to:${email}`, 3, 24 * 60 * 60_000)) return fail(429, "Trop d'invitations envoyées. Réessayez demain.");
-        const { token: value } = store.invite(workspace.slug, email, role, user.email);
-        const link = new URL(`/invite?token=${value}`, publicUrl).href;
+        const invited = store.invite(workspace.slug, email, role, user.email);
+        if (!invited) return fail(409, "Toutes les places de cette offre Équipe sont prises : ajoutez une personne pour inviter davantage.");
+        const link = new URL(`/invite?token=${invited.token}`, publicUrl).href;
         await mailer.send({ to: email, subject: `Invitation à rejoindre ${workspace.name} sur Deliobot`,
           text: `${user.email} vous invite dans l'espace ${workspace.name} sur Deliobot en tant que ${role === "admin" ? "administrateur" : "membre"}.\n\nAccepter : ${link}\n\nCe lien expire dans 7 jours.` })
           .catch(() => console.error("delio-admin: invitation email could not be sent"));
@@ -838,6 +851,13 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
         if (outcome === "last-admin") return fail(409, "A workspace needs at least one admin. Promote someone else first.");
         if (outcome === "missing") return fail(404, "Cette personne n'est plus membre.");
         return back("role");
+      }
+      if (path === "/people/credit-cap") {
+        const cap = Number(text(body, "cap", 16));
+        if (!Number.isFinite(cap) || cap < 0) return fail(400, "Entrez un nombre de crédits par mois (0 pour retirer le plafond).");
+        const outcome = store.setCreditCap(workspace.slug, target, cap, user.email);
+        if (outcome === "missing") return fail(404, "Cette personne n'est plus membre.");
+        return back("cap");
       }
       if (path === "/people/remove") {
         const outcome = store.removeMember(workspace.slug, target, user.email);
@@ -1101,7 +1121,7 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
 
   function people(workspace: Workspace, user: Account, extra: { message?: string; error?: string; inviteLink?: string }): Html {
     return peoplePage({ workspace, members: store.members(workspace.slug), invitations: store.invitations(workspace.slug), self: user.id,
-      audit: store.auditLog(workspace.slug, 20), ...extra });
+      audit: store.auditLog(workspace.slug, 20), seats: plans.seats(workspace.slug), showCaps: plans.seats(workspace.slug) !== null, ...extra });
   }
 
   const services = {
@@ -1144,12 +1164,21 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
       if (!workspace) continue;
       const link = new URL("/abonnement", publicUrl).href;
       const day = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(due.periodEnd));
+      const when = due.stage >= 3 ? `se termine aujourd'hui, le ${day}` : `se termine le ${day}`;
       const message = due.plan === "trial"
         ? { subject: `Votre essai Deliobot pour ${workspace.name} se termine bientôt`,
-          text: `L'essai de ${workspace.name} se termine le ${day}.\n\nChoisissez un forfait ici pour que vos bots continuent d'utiliser l'IA de Deliobot : ${link}\n\nBesoin d'aide ? Écrivez à ${SUPPORT_EMAIL}.` }
+          text: `L'essai de ${workspace.name} ${when}.\n\nChoisissez un forfait ici pour que vos bots continuent d'utiliser l'IA de Deliobot : ${link}\n\nBesoin d'aide ? Écrivez à ${SUPPORT_EMAIL}.` }
         : { subject: `Votre forfait Deliobot ${PLANS[due.plan].name} pour ${workspace.name} se termine bientôt`,
-          text: `Le forfait ${PLANS[due.plan].name} de ${workspace.name} se termine le ${day}.\n\nRenouvelez-le ici pour continuer à recevoir ses crédits : ${link}\n\nAprès cette date, l'espace a 7 jours de grâce ; ensuite ses bots n'utilisent plus les crédits Deliobot jusqu'au renouvellement.\n\nBesoin d'aide ? Écrivez à ${SUPPORT_EMAIL}.` };
+          text: `Le forfait ${PLANS[due.plan].name} de ${workspace.name} ${when}.\n\nRenouvelez-le ici pour continuer à recevoir ses crédits : ${link}\n\nAprès cette date, l'espace a 7 jours de grâce ; ensuite ses bots n'utilisent plus les crédits Deliobot jusqu'au renouvellement.\n\nBesoin d'aide ? Écrivez à ${SUPPORT_EMAIL}.` };
       for (const admin of store.members(due.workspace).filter((member) => member.role === "admin")) outbox.notify(admin.email, message.subject, message.text);
+    }
+    for (const low of plans.lowBalances()) {
+      const workspace = store.workspace(low.workspace);
+      if (!workspace) continue;
+      const link = new URL("/abonnement", publicUrl).href;
+      const message = { subject: `Il reste peu de crédits à ${workspace.name}`,
+        text: `Le solde de ${workspace.name} est descendu à ${Math.round(low.balance).toLocaleString("fr-FR")} crédits, soit moins de 20 % des crédits du mois (${low.monthly.toLocaleString("fr-FR")}).\n\nRechargez ici : ${link}\n\nBesoin d'aide ? Écrivez à ${SUPPORT_EMAIL}.` };
+      for (const admin of store.members(low.workspace).filter((member) => member.role === "admin")) outbox.notify(admin.email, message.subject, message.text);
     }
     await outbox.drain(mailer).catch((error: unknown) => console.error("delio-admin: e-mails failed", error));
   }

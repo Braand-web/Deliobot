@@ -1,0 +1,1 @@
+import{FT as e}from"./ipc-B8kWGZgY.js";var t=`attachment-preview-v1`;e(e=>{if(e==null||typeof e==`object`&&!Array.isArray(e)&&Object.keys(e).length===0)return null;throw Error(`Invalid attachment preview request.`)},()=>{throw Error(`Invalid attachment preview response.`)});export{t};

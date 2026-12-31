@@ -1,0 +1,4 @@
+var e=/[֐-ࣿיִ-﷿ﹰ-ﻼ\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u,t=/\p{L}/u,n=/@\[[^\]\r\n]*\]\([^)\r\n]*\)|`[^`\n]*`|https?:\/\/\S+/gu;function r(n){let r=t.exec(n)?.[0];if(r)return e.test(r)?`rtl`:`ltr`}function i(e){for(let t of e){let e=d(t)??r(t);if(e)return e}}var a=/[:：]$/u;function o(e){let t=0,n=0;for(let i of e.split(/\s+/u)){let e=r(i);if(e===`rtl`)t+=1;else if(e===`ltr`){if(t===0&&a.test(i))return!1;n+=1}}return t>n}var s=/\p{So}/u;function c(e){let n=t.exec(e);return n!==null&&s.test(e.slice(0,n.index))}function l(e){let t=!1;for(let n of e.split(`
+`)){let e=r(n);if(e===`rtl`&&c(n)&&(t=!0),e===`ltr`){if(!o(n))return;t=!0}}return t?`rtl`:void 0}function u(e){let t=e.replace(n,` `);return r(t)||!r(e)?t:void 0}function d(e){let t=e.split(`
+`).map(u);if(t.every(e=>e!==void 0))return l(t.join(`
+`))}function f(n){for(let r of n)if(t.test(r)&&e.test(r))return!0;return!1}export{r as a,d as i,i as n,f as r,l as t};

@@ -1,0 +1,1 @@
+export{t as TablesScreen}from"./TablesScreen-Tz_OVs2r.js";

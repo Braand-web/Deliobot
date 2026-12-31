@@ -1,0 +1,1 @@
+function e(e){return e.liveMeeting===!0||e.status.kind===`working`||e.status.kind===`waiting`}var t=`main`,n=`draft`;export{t as n,e as r,n as t};

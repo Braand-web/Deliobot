@@ -3111,7 +3111,7 @@
   "native.dialog.removeServer.detail": "सर्वर चलता रहेगा और आपके बॉट वहीं रहेंगे। इसे फिर से जोड़ने के लिए नया पेयरिंग कोड चाहिए होगा।",
   "native.places.profileFailed": "इस कंप्यूटर की अपनी जगह नहीं खुली। थोड़ी देर में फिर से कोशिश करें।",
   "delioPlans.row.title": "प्लान और टॉप-अप",
-  "delioPlans.row.subtitle": "Starter, Pro, Max, BYOK और क्रेडिट टॉप-अप",
+  "delioPlans.row.subtitle": "Starter, Pro, Max और क्रेडिट टॉप-अप",
   "delioPlans.row.open": "प्लान देखें",
   "delioMenu.trial": "ट्रायल",
   "update.download.title": "{app} {version} उपलब्ध है",

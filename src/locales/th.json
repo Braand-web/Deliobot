@@ -12035,7 +12035,7 @@
   "native.connect.notDelio": "ที่อยู่นี้ตอบสนอง แต่ไม่ใช่เซิร์ฟเวอร์ Delio",
   "native.connect.localNetwork": "ติดต่อ {host} ไม่ได้ บน Mac ให้เปิด Deliobot ใน การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย → เครือข่ายเฉพาะที่ แล้วลองอีกครั้ง และตรวจสอบว่าเซิร์ฟเวอร์ทำงานอยู่บนเครือข่ายนี้",
   "delioPlans.row.title": "แพ็กเกจและการเติมเครดิต",
-  "delioPlans.row.subtitle": "Starter, Pro, Max, BYOK และการเติมเครดิต",
+  "delioPlans.row.subtitle": "Starter, Pro, Max และการเติมเครดิต",
   "delioPlans.row.open": "ดูแพ็กเกจ",
   "delioMenu.trial": "ทดลองใช้",
   "update.download.title": "{app} {version} พร้อมให้ใช้แล้ว",

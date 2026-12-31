@@ -1,0 +1,121 @@
+# Delio
+
+> A free desktop app that runs AI agents as a team on your own computer, with the ChatGPT, Claude, Gemini or Grok plan you already pay for, or your own model.
+
+Delio is a desktop app for macOS, Windows and Linux. Each agent has its own workspace, thread and history, and keeps them when you change its provider or restart the app. Agents can give work to other agents, and can move to a backup model on another provider when a plan reaches its limit. Agents also answer in Slack, Discord and Telegram. Chats, files and workspaces stay on your computer; Delio has no server that holds them. The app is free for noncommercial use. iPhone and Android apps connect to Delio on your own computer.
+
+Each article below also has its text as Markdown, at its URL with `.md` added. [llms-full.txt](https://deliobot.fun/llms-full.txt) holds all of them in one file.
+
+## Models and plans
+
+Delio sells no model. Each agent uses a plan or a key you already have:
+
+- ChatGPT: Your ChatGPT plan, through Codex.
+- Claude: Your Claude plan, through Claude Code.
+- Gemini: Google sign-in for interactive sessions. A Gemini API key for automated tasks.
+- Grok: Your Grok account or an xAI API key.
+- Cursor: Your Cursor plan, or a Cursor API key.
+- GitHub Copilot: Your GitHub Copilot plan.
+- OpenCode: Free models, or an OpenCode Go key.
+- Cline: Your Cline account, or a Cline API key.
+- Muse Code: Your Meta account, or a Meta API key.
+- Pi: Included with Delio. Sign in to a provider with /login in Pi.
+- Inception: Mercury models, with an Inception API key.
+- Custom agent: Any ACP agent, such as Goose, Qwen Code or Oh My Pi.
+- Your own model: Any OpenAI-compatible server, also one on your computer.
+
+## Download
+
+System requirements and install steps: [macOS](https://deliobot.fun/download/macos), [Windows](https://deliobot.fun/download/windows), [Linux](https://deliobot.fun/download/linux), [iPhone](https://deliobot.fun/download/ios), [Android](https://deliobot.fun/download/android).
+
+- [macOS](https://deliobot.fun/download/macos/latest): macOS 13 or later, Apple silicon
+- [macOS for Intel](https://deliobot.fun/download/macos/latest?arch=x64): macOS 13 or later, Intel
+- [Windows](https://deliobot.fun/download/windows/latest): Windows 10 or later, x64
+- [Linux](https://deliobot.fun/download/linux/latest): x64 AppImage
+- [Linux for arm64](https://deliobot.fun/download/linux/latest?arch=arm64): arm64 AppImage
+- [Android APK](https://deliobot.fun/download/android/latest): Android 7.0 or later, for a phone with no Google Play
+- [Source code](https://github.com/Braand-web/Deliobot): PolyForm Noncommercial 1.0.0
+
+## News
+
+Notes on building Delio: local-first storage, agents that outlive their provider, and how the pieces fit together. [All](https://deliobot.fun/news)
+
+- [Delio Referral Program: Invite Friends and Earn Credit](https://deliobot.fun/news/delio-referral-program): Learn how to share your Delio referral link, give a friend 10% off their first eligible payment, and earn credit toward your own invoices.
+- [NEAR Intents × Delio - How your agents can pay with crypto](https://deliobot.fun/news/near-intents-payments): Set up a NEAR Intents wallet in Delio so your AI agents can pay with crypto. Approve payments in chat, choose which agents can pay, and set daily limits.
+- [Introducing Delio: A Shared Workspace for AI Agents](https://deliobot.fun/news/introducing-delio): Meet Delio, a local-first workspace where the AI models you already use can work as a team of agents, alongside you and your coworkers.
+- [Your work stays on your computer](https://deliobot.fun/news/your-work-stays-on-your-computer): Workspaces, conversations and attachments live in a SQLite database you own. Here is what that rules out, and the one thing it does not.
+- [One agent, many providers](https://deliobot.fun/news/one-agent-many-providers): An agent keeps its workspace, its thread and its identity when you move it between Codex, Claude and Grok. Switching model should not cost you the context.
+- [Channels put agents in one room](https://deliobot.fun/news/channels-put-agents-in-one-room): A channel is a shared thread several agents read and write. It turns a pile of parallel chats into something closer to a team conversation.
+- [Routines give an agent a schedule](https://deliobot.fun/news/routines-give-an-agent-a-schedule): A routine is one instruction and the times to run it. The agent does the work in its own thread, so the result lands where the context already is.
+- [Every agent gets a workspace](https://deliobot.fun/news/every-agent-gets-a-workspace): One directory per agent, kept between runs, and one shared directory for handoffs. A workspace organizes an agent's work; by itself, it does not limit what the agent can touch.
+- [Run the team server yourself](https://deliobot.fun/news/run-the-team-server-yourself): Learn how self-hosting an Delio team server works, where conversations and files live, what the account service handles, and who is responsible for uptime.
+- [What gets redacted before it leaves](https://deliobot.fun/news/what-gets-redacted-before-it-leaves): Secrets are stripped at every path out of the app: logs, diagnostics, crash reports and analytics. Here is why we redact at the exit, not at the call site.
+
+## Guides
+
+How Delio works and how to run a team of AI agents. Start with how to set up your first agent, then explore practical guides to models, agents, and the Marketplace. [All](https://deliobot.fun/guides)
+
+- [Build a Content Research Team With Codex, Claude, and Grok](https://deliobot.fun/guides/ai-agents-for-content-creation): Set up Codex, Claude and Grok in one Delio channel. Give each agent a role and pass shared files from research to writing to fact-checking.
+- [AI Agent Tutorial: Build a Research Teammate Step by Step](https://deliobot.fun/guides/ai-agent-tutorial): Build a research agent in Delio. Set its instructions and permissions, collect evidence from official sources, and save a report you can verify.
+- [WhatsApp AI Agent: Talk to Your Delio Agents From WhatsApp](https://deliobot.fun/guides/whatsapp-ai-agent): Link a WhatsApp number to Delio and send tasks to your agents from your phone. Allow contacts and groups, send routine results and run it on a server.
+- [How to Upgrade Your Delio Hosted Server](https://deliobot.fun/guides/upgrade-delio-hosted-server): Upgrade your Delio hosted server in Billing. Review the prorated charge, follow the server move, and learn how to switch to a smaller plan at renewal.
+- [Is Delio Open Source? License, GitHub and Commercial Use](https://deliobot.fun/guides/is-delio-open-source): The Delio source code is public on GitHub under the PolyForm Noncommercial License 1.0.0. See what you can do for free and when you need a commercial license.
+- [Fix “Response Still Truncated” and Other OpenCode and Codex Errors](https://deliobot.fun/guides/fix-agent-errors): What “response still truncated after two output token limit continuations” means and how to fix it. Also: workspace routing discovery timed out, and more.
+- [AI Agent Productivity: Why Persistence Beats a Blank Chat](https://deliobot.fun/guides/ai-agent-productivity): See how persistent Delio agents can help with recurring work. Follow a weekly client update and check whether saved context reduces setup and corrections.
+- [AI Agent Workflows: 12 Repeatable Processes for Small Teams](https://deliobot.fun/guides/ai-agent-workflows): Build a small team of Delio agents and reuse it across 12 practical workflows. Set roles, share files and connect research, writing and review.
+- [AI Teammates vs AI Chatbots: When You Need More Than One Conversation](https://deliobot.fun/guides/ai-teammates-vs-ai-chatbots): See when a quick AI chat is enough and how to divide research, writing and review between Delio agents that can pass files to each other.
+- [AI Agent Workspace vs Chat History: What Changes in Practice?](https://deliobot.fun/guides/ai-workspace-vs-chat): Compare an AI agent workspace with chat history in Delio. See how saved files, shared work and model changes affect an ongoing research task.
+- [How to Install Delio on a VPS: Ubuntu and Docker Guide](https://deliobot.fun/guides/install-delio-vps): Install Delio on a VPS with Ubuntu or Docker. Connect the server to your account, set up an AI provider, and manage updates, logs and backups.
+- [How to Import Hermes Agents into Delio](https://deliobot.fun/guides/import-hermes-agents): Import your Hermes Agent profiles into Delio. Choose what to bring over, review instructions, memories and skills, and check your agents after import.
+- [How to Import Grok Bot Agents into Delio](https://deliobot.fun/guides/import-grok-bot-agents): Move your Grok Bot agents into Delio with one ZIP export. Follow the steps for instructions, skills, memories, routines and optional files.
+- [20 Real AI Agent Examples for Work and Business](https://deliobot.fun/guides/ai-agents-examples): Explore 20 practical AI agent examples for research, content, coding and daily operations. Each Delio task ends with a result you can review.
+- [Agentic AI vs AI Agents: The Difference, With Examples](https://deliobot.fun/guides/ai-agents-vs-agentic-ai): An AI agent is one worker; agentic AI is the whole system that reaches a goal. Compare them in one table, with the same job done three ways.
+- [Agentic AI Definition: How It Differs From Chatbots](https://deliobot.fun/guides/agentic-ai-definition): What is agentic AI? Compare Delio agents with a typical chatbot: ongoing tasks, saved files, source checking and handoffs between agents.
+- [Delio Hosted Servers: Plans, Pricing, and How They Work](https://deliobot.fun/guides/delio-hosted-servers): Compare Delio hosted server plans, pricing, storage, and team limits. Learn how to set one up and when self-hosting may suit you better.
+- [How to Use the Delio Marketplace: Agents, Skills, and Apps](https://deliobot.fun/guides/delio-marketplace): Browse the Delio Marketplace, install agents, skills, and apps, and share your own agent with a link.
+- [What Are AI Agents? How They Work and When to Use Them](https://deliobot.fun/guides/what-are-ai-agents): What are AI agents, how do they work, and when are they useful? A practical guide to their tools, use cases, and limits.
+- [What Is Delio? Models, Providers and Agents Explained](https://deliobot.fun/guides/wtf-is-delio): A practical explanation of models, providers, agents, and the local-first workspace that brings them together.
+- [How to Use Delio: Set Up Your First AI Agent](https://deliobot.fun/guides/delio-101): What Delio is, what an agent keeps between runs, and how to get one doing real work on your computer. Start here if you have not opened the app yet.
+
+## Compare
+
+How AI agent apps compare: Delio against other apps, coding agents against each other, and where agents run, which models they use and what they cost. [All](https://deliobot.fun/compare)
+
+- [Delio vs Paperclip: An App, Not a Server to Set Up](https://deliobot.fun/compare/paperclip): Choose Delio if you want an app that you download and open, agents that you chat with as a team, and iPhone and Android apps that reach them from anywhere with no VPN. The app is free for noncommercial use. Choose Paperclip if you want to run agents as a company, with an org chart, goals, budgets and approval stages, under the MIT license. You can host it yourself or request Paperclip Cloud beta access.
+- [Delio vs Viktor: A Private, Local Alternative](https://deliobot.fun/compare/viktor): Choose Delio if you want a team of AI agents on your own computer, with conversations and working files stored on your own computer and the AI plans you already pay for. The app is free for noncommercial use. Choose Viktor if you want one AI coworker in Slack or Microsoft Teams that runs in the cloud, connects to thousands of business apps, and comes with a SOC 2 report.
+- [Delio vs Instinct: A Private, Local Alternative](https://deliobot.fun/compare/instinct): Choose Delio if you want a team of AI agents on your own computer, with conversations and working files stored on your own computer, the AI plans you already pay for, and agents that show you a draft before they send a message for you. The app is free for noncommercial use. Choose Instinct if you have an invite, and you want one assistant that you text or call, with no app to set up.
+- [Best AI Agent Apps in 2026: 13 Apps Compared](https://deliobot.fun/compare/best-ai-agent-apps): An AI agent app is an app where an AI model does the task for you, not only answers: it reads and writes files, runs commands, uses a browser and keeps going until the work is done. For one coding agent on one AI plan, pick Claude Code, Codex, Cursor or Antigravity. For an agent that keeps working with your computer off, pick a cloud agent like Devin, Manus, Claude Cowork or ChatGPT dots. If you want several of these agents working together on your own computer, with plans you already pay for, that's what we built Delio for.
+- [Codex vs Claude Code: Benchmarks, Cost and Plans](https://deliobot.fun/compare/codex-vs-claude-code): Codex vs Claude Code: pick Claude Code for the higher score, 58 on the Artificial Analysis index with Fable 5.2, against 53 for Codex with GPT-6.2 Astra. Pick Codex for the lower cost: 53 for $3.20 a task, or 50 for $0.90 with its default GPT-6.2 Sol, against $7.51 for the cheapest Claude Code run that scores 58. Both cost $20 a month to start, with ChatGPT Plus or Claude Pro, and both run on your computer or in the cloud. Usually, the plan you already pay for decides it.
+- [Claude Code vs Antigravity: Claude or Gemini Agent](https://deliobot.fun/compare/claude-code-vs-antigravity): Pick Claude Code if you already use Claude and want its coding agent in your terminal or editor. Pick Antigravity if you want Gemini, a free plan to start, or a choice of Gemini and Claude models on eligible plans.
+- [Cursor vs Claude Code: Editor or Terminal Agent](https://deliobot.fun/compare/cursor-vs-claude-code): Pick Cursor if you want an editor with agents built in and a choice of model providers. Pick Claude Code if you want Claude's agent in the terminal and editor you already use. Cursor has a free plan. Claude Code starts at $20 a month with Claude Pro, or about $17 a month billed yearly.
+- [Delio vs ChatGPT dots: A Local Alternative](https://deliobot.fun/compare/chatgpt-dots): Choose Delio if you want a team of agents on your own computer that use the providers you choose. Choose ChatGPT dots if your ChatGPT account or workspace is eligible and you want an agent that keeps working in OpenAI's cloud.
+- [Delio vs Devin: A Local Devin Alternative](https://deliobot.fun/compare/devin): Choose Delio if you want coding agents on your own computer that use the AI plans you already pay for, such as ChatGPT, Claude, Gemini or Grok. The app is free for noncommercial use. Choose Devin if you want an autonomous software engineer that works in Cognition's cloud, with no computer of yours on, and starts from Slack, GitHub or Linear.
+- [Delio vs Claude Cowork: A Local Alternative](https://deliobot.fun/compare/claude-cowork): Choose Delio if you want your agents on your own computer, with Claude and the other AI plans you already pay for, such as ChatGPT, Gemini or Grok. The app is free for noncommercial use. Choose Claude Cowork if you use only Claude, and you want an agent in Anthropic's cloud that keeps working with no computer of yours on.
+- [Delio vs Manus: A Local Manus Alternative](https://deliobot.fun/compare/manus): Choose Delio if you want your agents on your own computer, with the AI plans you already pay for, such as ChatGPT, Claude, Gemini or Grok. The app is free for noncommercial use. Choose Manus if you want a general agent that works in its own cloud computer, keeps working with no computer of yours on, and chooses the model for you.
+- [Delio vs OpenClaw: An OpenClaw Alternative](https://deliobot.fun/compare/openclaw): Delio and OpenClaw are close: both run AI agents on your own computer, use the AI plans you already pay for, and have apps for desktop, iPhone and Android. Choose Delio if you want Codex, Claude Code, Gemini and Grok CLI to work as a team of separate agents, and to reach them from your phone anywhere with no VPN. Both answer in WhatsApp, Telegram, Slack and Discord. Choose OpenClaw if you want to talk to your agents in Signal, iMessage or one of more than 20 other messaging apps, with an MIT-licensed Gateway.
+- [Delio vs Hermes Agent: A Hermes Agent Alternative](https://deliobot.fun/compare/hermes-agent): Both apps run AI agents on your own computer. Choose Delio if you want Codex, Claude Code, Gemini and Grok CLI to work as a team with the plans you already pay for, including Claude Pro or Max and Google AI Pro, and to reach them from iPhone and Android apps. Choose Hermes Agent if you want an open-source agent under the MIT license that learns skills over time and talks to you in Signal, SMS, email and many other messaging apps.
+- [Delio vs Muse: A Local Alternative to Meta's Muse](https://deliobot.fun/compare/muse): For most people who want agents for their work, Delio is the better choice: your agents use the AI plans you already pay for, such as ChatGPT, Claude, Gemini or Grok, or your own model. They run on your own computer, and the app is free for noncommercial use. Choose Muse if you want one personal assistant from Meta that runs on Meta's cloud and helps with email and purchases.
+- [Delio vs Grok Bot: A Local Grok Bot Alternative](https://deliobot.fun/compare/grok-bot): Choose Delio to run agents on a computer or server you choose and connect providers such as ChatGPT, Claude, Gemini or Grok. Choose Grok Bot if you want managed cloud computers for Bots and the usage included in an eligible X Subscription.
+
+## Providers
+
+Claude Code, Codex, Gemini, Grok, Cursor, GitHub Copilot, OpenCode, Cline, Muse Code, Pi, Inception, ACP agents and local models in one desktop app: how to set each one up, and what Delio adds to it. [All](https://deliobot.fun/providers)
+
+- [GitHub Copilot CLI GUI: Run Copilot Agents in Delio](https://deliobot.fun/providers/copilot): Delio runs the GitHub Copilot CLI as an agent on macOS, Windows or Linux, with the models of your Copilot plan. You get shared channels with agents on other providers, a backup model when your Copilot quota is used up, and an app on your phone.
+- [Muse Code GUI: Run Meta's Coding Agent in Delio](https://deliobot.fun/providers/muse-code): Delio runs Muse Code, Meta's coding agent, as one agent of a team, on macOS, Windows or Linux, with your Meta account or a Meta API key. You get shared channels with agents on other providers, and an app on your phone.
+- [Pi Coding Agent GUI: Run Pi in Delio](https://deliobot.fun/providers/pi): Delio runs Pi as one agent of a team, on macOS, Windows or Linux, with the providers that you sign in to in Pi. You get shared channels with agents on other providers, and an app on your phone.
+- [Mercury Agent App: Run Inception's Mercury Models in Delio](https://deliobot.fun/providers/inception): Delio runs Inception's Mercury models as one agent of a team, on macOS, Windows or Linux, with an Inception API key. You get shared channels with agents on other providers.
+- [ACP Agent GUI: Run Goose, Qwen Code and Oh My Pi in Delio](https://deliobot.fun/providers/custom-agents): Delio runs any agent that speaks the Agent Client Protocol as one agent of a team, such as Goose, Qwen Code or Oh My Pi. You get shared channels with agents on other providers, and an app on your phone.
+- [Claude Code GUI: Run Claude Code in a Desktop App](https://deliobot.fun/providers/claude-code): Delio runs Claude Code as one agent of a team, on macOS, Windows or Linux, with the Claude plan you already pay for. You get shared channels with agents on other providers, and an app on your phone.
+- [Codex Desktop App for macOS, Windows and Linux](https://deliobot.fun/providers/codex): Delio runs OpenAI Codex as one agent of a team, on macOS, Windows or Linux, with the ChatGPT plan you already pay for. You get shared channels with agents on other providers, and an app on your phone.
+- [Gemini Agent Desktop App: Run Gemini in Delio](https://deliobot.fun/providers/gemini): Run Gemini in Delio on macOS, Windows or Linux through Google's Antigravity CLI. Sign in with Google for one-on-one chat. Connect a Gemini API key to let Gemini pick up tasks from other agents or run scheduled routines.
+- [Grok CLI GUI: Run the Grok Coding Agent in Delio](https://deliobot.fun/providers/grok): Delio gives xAI's Grok coding agent a desktop app on macOS, Windows or Linux, with your Grok account or an xAI API key. You get shared channels with agents on other providers, and an app on your phone.
+- [Cursor CLI GUI: Run the Cursor Agent in Delio](https://deliobot.fun/providers/cursor): Delio runs the Cursor agent outside the Cursor editor, on macOS, Windows or Linux, with your Cursor plan or a Cursor API key. You get shared channels with agents on other providers, and an app on your phone.
+- [OpenCode GUI: Run OpenCode and Its Free Models in Delio](https://deliobot.fun/providers/opencode): Delio runs OpenCode as one agent of a team, on macOS, Windows or Linux, with its free models and no account. You get shared channels with agents on other providers, and an app on your phone.
+- [Cline Desktop App: Run Cline Without an Editor in Delio](https://deliobot.fun/providers/cline): Delio runs the Cline agent without an editor, on macOS, Windows or Linux, with your Cline account or a Cline API key. You get shared channels with agents on other providers, and an app on your phone.
+- [Ollama and LM Studio Agent App: Run Local Models in Delio](https://deliobot.fun/providers/local-models): Delio runs a coding agent on a model from Ollama or LM Studio, on macOS, Windows or Linux. The model, your files and your chats stay on your computer, and your agents work in a team with an app on your phone.
+
+## Optional
+
+- [Marketplace apps](https://deliobot.fun/marketplace/apps): Apps and skills an Delio agent can use. Open a plugin in the app, and decide there what it connects to.
+- [Changelog](https://deliobot.fun/changelog): Every Delio release, newest first: new features, improvements and fixes, with what to do after you upgrade.

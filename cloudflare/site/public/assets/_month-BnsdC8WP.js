@@ -1,0 +1,1 @@
+import{p as e,u as t}from"./solid-Bz30ubL8.js";import{t as n}from"./ChangelogPage-4Ly8spdt.js";import{n as r}from"./changelog-view-BIKnFkZx.js";import{t as i}from"./_month-aM9Lcvs5.js";function a(){let a=i.useLoaderData(),o=e(()=>r(a()));return t(n,{get view(){return o()}})}export{a as component};

@@ -1,0 +1,1 @@
+import{n as e,t}from"./client-rpc-B_eCkmVo.js";import{y as n}from"./link-2stfNtfV.js";var r=e({method:`GET`}).handler(t(`438380ac3c8904984375b44f67f50d97c0ee72553e5c59daa2246e029400d76e`));async function i(e=`desktop`,t=null){let i=await r({data:{platform:e,month:t}});if(!i)throw n();return{viewJson:i}}function a({viewJson:e}){return JSON.parse(e)}export{a as n,i as t};

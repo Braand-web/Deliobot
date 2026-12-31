@@ -1,0 +1,1 @@
+function e(e,t,n){let r=t%100==0;return e.number(t/100,{style:`currency`,currency:n.toUpperCase(),currencyDisplay:`narrowSymbol`,minimumFractionDigits:r?0:2,maximumFractionDigits:r?0:2})}function t(e,t){let n=e.map(e=>{let n=e.prices[t],r=(n?.month??0)*12;return n&&r>0?Math.floor((r-n.year)*100/r):0});return n.length===0?0:Math.max(0,Math.min(...n))}export{t as n,e as t};

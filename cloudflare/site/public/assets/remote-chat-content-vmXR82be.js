@@ -1,0 +1,1 @@
+import{E as e,d as t}from"./solid-Bz30ubL8.js";var n=t({enabled:()=>!1,load:async()=>!1,set:async()=>!1});function r(){return e(n)}export{r as t};

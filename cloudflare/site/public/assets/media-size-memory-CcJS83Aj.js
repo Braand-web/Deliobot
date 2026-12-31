@@ -1,0 +1,1 @@
+var e=new Map;function t(t,n){if(n.width<=0||n.height<=0||(e.delete(t),e.set(t,n),e.size<=500))return;let r=e.keys().next();r.done||e.delete(r.value)}function n(t){return t===void 0?null:e.get(t)??null}export{n,t};

@@ -1,0 +1,1 @@
+import{E as e,d as t,u as n}from"./solid-Bz30ubL8.js";var r=t();function i(){let t=e(r);if(!t)throw Error(`Conversation controller is unavailable outside Conversation.`);return t}function a(e){return n(r,{get value(){return e.controller},get children(){return e.children}})}export{i as n,a as t};

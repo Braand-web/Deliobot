@@ -1,0 +1,1 @@
+import{t as e}from"./browser-extension-B1uBAFzO.js";var t=`delio-curated-agent-x-desk`,n=e;export{n,t};

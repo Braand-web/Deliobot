@@ -28,3 +28,21 @@ it("only recovers empty personal duplicates and keeps funded, shared and other a
     expect(wallet.balance("me-paid1234")).toBe(13500 * MICRO);
   } finally { store.close(); }
 });
+
+it("a personal workspace holding only the welcome gift still counts as empty", () => {
+  const store = new AdminStore({ db: nodeDatabase(":memory:"), secret: Buffer.alloc(32, 1) });
+  try {
+    const wallet = new Wallet(store.db);
+    const plans = new Billing(wallet);
+    const origin = "https://portal.test";
+    const personal = personalWorkspaces(store, plans, wallet, origin);
+    const owner = store.ensureAccount("ana@example.test");
+    for (const slug of ["me-gifted12", "me-paid1234"]) store.createWorkspace({ slug, name: `${owner.email} (personal)`, tenantUrl: origin, ownerEmail: owner.email }, owner.email);
+    const order = plans.createOrder({ workspace: "me-paid1234", email: owner.email, kind: "plan", plan: "max", cycle: "year" }, "XOF");
+    plans.fulfil(order.id);
+    expect(plans.giftSignup("me-gifted12", owner.email)).toBe(true);
+    expect(wallet.balance("me-gifted12")).toBeGreaterThan(0);
+    expect(personal.resolve(owner, "me-gifted12")).toBe("me-paid1234");
+    expect(personal.ensure(owner).slug).toBe("me-paid1234");
+  } finally { store.close(); }
+});

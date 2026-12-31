@@ -1,0 +1,1 @@
+import{c as e,f as t,k as n,u as r,v as i}from"./web-C1okQiVY.js";var a=n(`<span aria-hidden=true><i></i><i></i><i>`);function o(n){var o=t(a);return r(()=>i(n.class??`typing-dots`),(t,n)=>{e(o,t,n)}),o}export{o as t};

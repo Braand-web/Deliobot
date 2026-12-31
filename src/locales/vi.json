@@ -5312,7 +5312,7 @@
   "native.dialog.removeServer.detail": "Máy chủ vẫn chạy và các bot của bạn vẫn ở đó. Bạn sẽ cần mã ghép nối mới để thêm lại.",
   "native.places.profileFailed": "Không mở được nơi riêng của máy tính này. Hãy thử lại sau giây lát.",
   "delioPlans.row.title": "Gói và nạp thêm",
-  "delioPlans.row.subtitle": "Starter, Pro, Max, BYOK và nạp thêm tín dụng",
+  "delioPlans.row.subtitle": "Starter, Pro, Max và nạp thêm tín dụng",
   "delioPlans.row.open": "Xem các gói",
   "delioMenu.trial": "Dùng thử",
   "update.download.title": "Đã có {app} {version}",

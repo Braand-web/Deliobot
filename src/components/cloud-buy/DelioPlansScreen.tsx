@@ -37,6 +37,7 @@ function PlanCard({ plan, cycle, popular, payUrl, requiresAccount }: { plan: Del
     <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-2 gap-y-1">
       <h4 id={nameId} className="text-[15px] font-medium leading-[22px] text-ink">{plan.name}</h4>
       {popular && <Tag data-plan-popular="">{t("cloudAdd.popular")}</Tag>}
+      {plan.perSeat && <Tag data-plan-seats="">{t("delioPlans.forTwo")}</Tag>}
     </div>
     <div className="flex flex-col">
       <p className="flex items-baseline gap-1">
@@ -45,6 +46,7 @@ function PlanCard({ plan, cycle, popular, payUrl, requiresAccount }: { plan: Del
       </p>
       <small data-plan-francs="" className="text-[12px] leading-4 tabular-nums text-ink-tertiary">{francs(yearly ? plan.francsYear! : plan.francs)}</small>
       {yearly && <small className="mt-1 text-[12px] leading-4 text-ink-secondary">{t("delioPlans.yearMonthly", { price: dollars(Math.round((plan.usdYear! / 12) * 100) / 100) })}</small>}
+      {plan.perSeat && <small className="mt-1 text-[12px] leading-4 text-ink-secondary">{t("delioPlans.seat", { monthly: dollars(plan.perSeat.usd), yearly: dollars(plan.perSeat.usdYear), credits: (1000).toLocaleString() })}</small>}
     </div>
     <ul className="flex flex-1 flex-col gap-2.5 pt-1">
       {rows.map(([Icon, text]) => <li key={text} className="grid grid-cols-[16px_minmax(0,1fr)] items-start gap-2.5 text-[13px] leading-[18px] text-ink">
@@ -56,11 +58,13 @@ function PlanCard({ plan, cycle, popular, payUrl, requiresAccount }: { plan: Del
   </li>;
 }
 
-/** Delio's plans: Starter, Pro and Max, then BYOK and the top-ups that only the app shows. Prices in dollars, francs beneath. */
+/** Delio's plans: Starter, Pro and Max, plus BYOK for its current subscribers only, and the top-ups that only the app shows. Prices in dollars, francs beneath. */
 export function DelioPlansScreen({ catalog, account, requiresAccount = false, initialCycle = "month" }: { catalog: DelioCatalog; account?: DelioAccount | null; requiresAccount?: boolean; initialCycle?: DelioCycle }) {
   const [cycle, setCycle] = useState<DelioCycle>(initialCycle);
   const trial = catalog.plans.find(plan => plan.id === "trial");
-  const plans = [...catalog.plans.filter(plan => plan.id !== "trial" && plan.listed), ...catalog.plans.filter(plan => plan.id !== "trial" && !plan.listed)];
+  // BYOK is no longer sold: only its current subscribers see it, to renew.
+  const currentPlan = account?.connected ? account.plan : undefined;
+  const plans = catalog.plans.filter(plan => plan.id !== "trial" && (plan.listed || (plan.id === "byok" && currentPlan === "byok")));
   const yearly = plans.some(plan => plan.usdYear !== null);
   return <div data-delio-plans="" className={SCREEN}>
     <div className="-mx-4 -mt-3">

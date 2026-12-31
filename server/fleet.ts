@@ -250,6 +250,7 @@ export function instanceEnv(input: { workspace: FleetWorkspace; dataDir: string;
     const catalog = JSON.stringify({ anthropic: [], openai: [], openrouter: input.delio.models });
     lines.push(
       "ODB_ADMIN_MEMBERSHIP=portal",
+      "ODB_DELIO_PLAN_GATE=1",
       `ODB_HOSTED_MODEL_TOKEN=${input.delio.token}`,
       `ODB_HOSTED_MODELS='${catalog}'`,
       `ODB_FAL_KEY=${input.delio.token}`,

@@ -1,0 +1,1 @@
+function e(e,t,n,r){let i=Number.parseFloat(window.localStorage.getItem(e)??``);return Number.isFinite(i)?Math.min(r,Math.max(n,i)):t}function t(e,t){window.localStorage.setItem(e,String(Math.round(t)))}export{t as n,e as t};

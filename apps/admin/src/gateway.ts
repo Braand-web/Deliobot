@@ -251,7 +251,7 @@ export function createGateway(options: GatewayOptions) {
     return Math.max(TEXT_HOLD_USD, (bytes / BYTES_PER_TOKEN) * price.prompt + output * price.completion);
   }
 
-  async function openrouter(req: IncomingMessage, res: ServerResponse, workspace: string, rest: string, limit: number): Promise<void> {
+  async function openrouter(req: IncomingMessage, res: ServerResponse, workspace: string, rest: string, limit: number, member: string | null): Promise<void> {
     if (!options.openrouterKey) return failure(res, 503, NOT_CONFIGURED);
     const upstreamHeaders = { authorization: `Bearer ${options.openrouterKey}`, accept: req.headers.accept ?? "application/json" };
     if (req.method === "GET" && (rest === "models" || rest.startsWith("models?"))) {
@@ -286,7 +286,7 @@ export function createGateway(options: GatewayOptions) {
     const requested = typeof body[asked] === "number" && (body[asked] as number) > 0 ? body[asked] as number : TEXT_DEFAULT_OUTPUT_TOKENS;
     if (requested > room) body = { ...body, [asked]: room };
     const holdUsd = await textHoldUsd(model, bytes, body.max_tokens ?? body.max_completion_tokens);
-    const hold = wallet.hold(workspace, Math.min(wallet.microFor(holdUsd), Math.max(0, wallet.balance(workspace))), true);
+    const hold = wallet.hold(workspace, Math.min(wallet.microFor(holdUsd), Math.max(0, wallet.balance(workspace))), true, member);
     if (!hold) { done(); return failure(res, 402, OUT_OF_CREDITS, OUT_OF_CREDITS_CODE); }
     let settled = false;
     const finish = (costUsd: number | null, made: boolean) => {
@@ -358,7 +358,7 @@ export function createGateway(options: GatewayOptions) {
     return { response_url: base, status_url: `${base}/status`, cancel_url: `${base}/cancel` };
   }
 
-  async function fal(req: IncomingMessage, res: ServerResponse, workspace: string, rest: string): Promise<void> {
+  async function fal(req: IncomingMessage, res: ServerResponse, workspace: string, rest: string, member: string | null): Promise<void> {
     if (!options.falKey) return failure(res, 503, NOT_CONFIGURED);
     const upstreamHeaders = { authorization: `Key ${options.falKey}`, accept: "application/json" };
     const parts = rest.split("?")[0]!.split("/");
@@ -399,7 +399,7 @@ export function createGateway(options: GatewayOptions) {
     }
     const price = await falPrice(model);
     const estimateUsd = (price ? price.unitPrice * falUnits(input, price.unit) : FAL_UNKNOWN_HOLD_USD) * (1 + offered.marginPct / 100);
-    const hold = wallet.hold(workspace, wallet.microFor(estimateUsd), true);
+    const hold = wallet.hold(workspace, wallet.microFor(estimateUsd), true, member);
     if (!hold) return failure(res, 402, OUT_OF_CREDITS, OUT_OF_CREDITS_CODE);
     try {
       const response = await fetchImpl(`${falQueueUrl}/${model}`, {
@@ -515,8 +515,9 @@ export function createGateway(options: GatewayOptions) {
         return true;
       }
       try {
-        if (provider === "openrouter/v1") await openrouter(req, res, workspace, rest, CONCURRENT_BY_PLAN[allowed.plan ?? ""] ?? CONCURRENT_DEFAULT);
-        else if (provider === "fal") await fal(req, res, workspace, rest);
+        const member = device?.email ?? options.deviceEmail?.(presented, requested) ?? null;
+        if (provider === "openrouter/v1") await openrouter(req, res, workspace, rest, CONCURRENT_BY_PLAN[allowed.plan ?? ""] ?? CONCURRENT_DEFAULT, member);
+        else if (provider === "fal") await fal(req, res, workspace, rest, member);
         else if (provider === "media") await media.handle(req, res, workspace, rest.split("?")[0]!, url);
         else if (provider === "boat/v1") await boat.handle(req, res, workspace, rest);
         else if (provider === "elevenlabs/v1") await voice.handle(req, res, workspace, rest);

@@ -6492,7 +6492,7 @@
   "native.dialog.removeServer.detail": "Serwer dalej działa, a Twoje boty tam zostają. Aby dodać go ponownie, potrzebny będzie nowy kod parowania.",
   "native.places.profileFailed": "Nie udało się otworzyć miejsca tego komputera. Spróbuj ponownie za chwilę.",
   "delioPlans.row.title": "Plany i doładowania",
-  "delioPlans.row.subtitle": "Starter, Pro, Max, BYOK i doładowania kredytów",
+  "delioPlans.row.subtitle": "Starter, Pro, Max i doładowania kredytów",
   "delioPlans.row.open": "Zobacz plany",
   "delioMenu.trial": "Okres próbny",
   "update.download.title": "{app} {version} jest dostępny",

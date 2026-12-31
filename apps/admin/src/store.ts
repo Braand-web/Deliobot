@@ -5,7 +5,7 @@ export type Role = "admin" | "member";
 
 export interface Account { id: string; email: string }
 export interface Workspace { slug: string; name: string; tenantUrl: string; createdAt: number }
-export interface Member { accountId: string; email: string; role: Role; joinedAt: number }
+export interface Member { accountId: string; email: string; role: Role; joinedAt: number; creditCap: number }
 export interface Invitation { id: string; workspace: string; email: string; role: Role; expiresAt: number }
 export interface SsoConfig {
   workspace: string; issuer: string; clientId: string; clientSecret: string; domain: string; autoJoin: boolean;
@@ -69,14 +69,23 @@ export class AdminStore {
   readonly db: SqlDatabase;
   private readonly secret: Buffer;
   private readonly now: () => number;
+  /** How many people a workspace may hold, or null when it has no seat limit; asked before anyone joins. */
+  private memberLimit?: (workspace: string) => number | null;
 
-  constructor(options: { db: SqlDatabase; secret: Buffer; now?: () => number }) {
+  constructor(options: { db: SqlDatabase; secret: Buffer; now?: () => number; memberLimit?: (workspace: string) => number | null }) {
     this.db = options.db;
     this.db.exec(SCHEMA);
     try { this.db.prepare("SELECT scope FROM sessions LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE sessions ADD COLUMN scope TEXT NOT NULL DEFAULT 'portal'"); }
     try { this.db.prepare("SELECT verified FROM sso LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE sso ADD COLUMN verified INTEGER NOT NULL DEFAULT 0"); this.db.exec("ALTER TABLE sso ADD COLUMN verify_token TEXT"); }
+    try { this.db.prepare("SELECT credit_cap FROM members LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE members ADD COLUMN credit_cap INTEGER NOT NULL DEFAULT 0"); }
     this.secret = options.secret;
     this.now = options.now ?? Date.now;
+    this.memberLimit = options.memberLimit;
+  }
+
+  /** Points the seat guard at the billing plan, which the store cannot reach at construction time. */
+  setMemberLimit(limit: (workspace: string) => number | null): void {
+    this.memberLimit = limit;
   }
 
   close(): void { this.db.close(); }
@@ -197,7 +206,7 @@ export class AdminStore {
   }
 
   members(workspace: string): Member[] {
-    return this.db.prepare(`SELECT m.account_id AS accountId, a.email, m.role, m.joined_at AS joinedAt FROM members m JOIN accounts a ON a.id = m.account_id
+    return this.db.prepare(`SELECT m.account_id AS accountId, a.email, m.role, m.joined_at AS joinedAt, m.credit_cap AS creditCap FROM members m JOIN accounts a ON a.id = m.account_id
       WHERE m.workspace = ? ORDER BY a.email`).all(workspace) as unknown as Member[];
   }
 
@@ -205,9 +214,39 @@ export class AdminStore {
     return (this.db.prepare("SELECT COUNT(*) AS count FROM members WHERE workspace = ? AND role = 'admin'").get(workspace) as { count: number }).count;
   }
 
-  addMember(workspace: string, accountId: string, role: Role, actor: string): void {
+  addMember(workspace: string, accountId: string, role: Role, actor: string): "ok" | "last-admin" | "missing" | "limit" {
+    const existing = this.db.prepare("SELECT 1 FROM members WHERE workspace = ? AND account_id = ?").get(workspace, accountId);
+    if (!existing && !this.seatLeft(workspace)) return "limit";
     this.db.prepare("INSERT INTO members (workspace, account_id, role, joined_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").run(workspace, accountId, role, this.now());
     this.audit(workspace, actor, "member.add", `${accountId}:${role}`);
+    return "ok";
+  }
+
+  /** Whether one more person fits: false when the workspace's seat limit is already reached. */
+  private seatLeft(workspace: string): boolean {
+    if (!this.memberLimit) return true;
+    const limit = this.memberLimit(workspace);
+    if (limit === null) return true;
+    return (this.db.prepare("SELECT COUNT(*) AS count FROM members WHERE workspace = ?").get(workspace) as { count: number }).count < limit;
+  }
+
+  /** The credits a member may spend per civil month on this workspace; 0 means no cap. */
+  creditCap(workspace: string, accountId: string): number {
+    return (this.db.prepare("SELECT credit_cap FROM members WHERE workspace = ? AND account_id = ?").get(workspace, accountId) as { credit_cap: number } | undefined)?.credit_cap ?? 0;
+  }
+
+  /** The cap by the member's e-mail address, as the gateway knows people; 0 when they are not a member. */
+  memberCreditCap(workspace: string, email: string): number {
+    const account = this.db.prepare("SELECT id FROM accounts WHERE email = ?").get(normalizeEmail(email)) as { id: string } | undefined;
+    return account ? this.creditCap(workspace, account.id) : 0;
+  }
+
+  setCreditCap(workspace: string, accountId: string, cap: number, actor: string): "ok" | "missing" {
+    if (!this.role(workspace, accountId)) return "missing";
+    const whole = Math.max(0, Math.min(Math.round(cap), 10_000_000));
+    this.db.prepare("UPDATE members SET credit_cap = ? WHERE workspace = ? AND account_id = ?").run(whole, workspace, accountId);
+    this.audit(workspace, actor, "member.credit_cap", `${accountId}:${whole}`);
+    return "ok";
   }
 
   /** A workspace always keeps one admin: the change is refused rather than leaving nobody able to manage it. */
@@ -229,7 +268,8 @@ export class AdminStore {
     return "ok";
   }
 
-  invite(workspace: string, email: string, role: Role, actor: string): { token: string; invitation: Invitation } {
+  invite(workspace: string, email: string, role: Role, actor: string): { token: string; invitation: Invitation } | null {
+    if (!this.seatLeft(workspace)) return null;
     const value = token();
     const invitation = { id: token(12), workspace, email, role, expiresAt: this.now() + INVITATION_TTL_MS };
     this.db.prepare("DELETE FROM invitations WHERE workspace = ? AND email = ?").run(workspace, email);
@@ -258,11 +298,11 @@ export class AdminStore {
   acceptInvitation(value: string, account: Account): Invitation | null {
     const invitation = this.invitation(value);
     if (!invitation || invitation.email !== account.email) return null;
-    this.transaction(() => {
+    const added = this.transaction(() => {
       this.db.prepare("DELETE FROM invitations WHERE id = ?").run(invitation.id);
-      this.addMember(invitation.workspace, account.id, invitation.role, account.email);
+      return this.addMember(invitation.workspace, account.id, invitation.role, account.email);
     });
-    return invitation;
+    return added === "limit" ? null : invitation;
   }
 
   issueHandoffCode(input: { workspace: string; accountId: string; challenge: string; redirectUri: string }): string {
@@ -393,7 +433,7 @@ export class AdminStore {
       unknown as Array<{ actor: string | null; action: string; target: string | null; at: number }>;
   }
 
-  private transaction(run: () => void): void {
-    this.db.transaction(run);
+  private transaction<T>(run: () => T): T {
+    return this.db.transaction(run);
   }
 }

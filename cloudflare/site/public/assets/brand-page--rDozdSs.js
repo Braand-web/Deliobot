@@ -1,0 +1,1 @@
+var e=`/brand`,t={title:`Delio brand`,description:`Download the Delio logo as SVG or PNG, in each shape and color.`};export{e as n,t};

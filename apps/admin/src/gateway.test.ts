@@ -269,6 +269,9 @@ describe("Deliobot Boat relay", () => {
     const target = await portal(upstream, clock);
     const acme = await target.workspace("acme", 15);
     const beta = await target.workspace("beta", 100);
+    // A workspace that never paid a plan gets no cloud computer at all; acme paid Starter.
+    target.store.db.prepare("INSERT INTO subscriptions (workspace, plan, cycle, period_end, reminded, monthly_credits, next_grant_at, grants_left, origin_order, started_at) VALUES ('acme', 'starter', 'month', ?, 0, 0, NULL, 0, NULL, ?)")
+      .run(clock.now + 30 * 24 * 3_600_000, clock.now);
     const created = await target.gateway("acme", "boat/v1/sandboxes", acme, { method: "POST", body: JSON.stringify({ name: "odb-test" }) });
     expect(created.status).toBe(202);
     expect(((await created.json()) as { sandbox: { id: string } }).sandbox.id).toBe("bx_abcd2345");
@@ -280,7 +283,8 @@ describe("Deliobot Boat relay", () => {
     expect((await target.gateway("beta", "boat/v1/sandboxes/bx_abcd2345", beta)).status).toBe(404);
     expect((await target.gateway("beta", "boat/v1/sandboxes/bx_abcd2345/commands", beta, { method: "POST", body: "{}" })).status).toBe(404);
 
-    clock.now += 10 * 60_000;
+    // Starter's 15 included hours pass first; the ten minutes past them are the ones billed.
+    clock.now += 15 * 3_600_000 + 10 * 60_000;
     await target.sweep();
     expect((await target.account("acme", acme)).usedThisMonth, "10 minutes at 0.12 USD an hour, 0.002 USD a credit").toBeCloseTo(10, 5);
     expect(upstream.calls.some((call) => call.url.endsWith("/stop")), "credits left: it keeps running").toBe(false);

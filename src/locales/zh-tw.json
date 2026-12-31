@@ -9373,7 +9373,7 @@
   "botIdentity.ai.noProvider": "尚未設定圖片供應商。",
   "botIdentity.ai.openImageSettings": "開啟圖片設定",
   "delioPlans.row.title": "方案與儲值",
-  "delioPlans.row.subtitle": "Starter、Pro、Max、BYOK 與點數儲值",
+  "delioPlans.row.subtitle": "Starter、Pro、Max 與點數儲值",
   "delioPlans.row.open": "查看方案",
   "delioMenu.trial": "試用",
   "update.download.title": "{app} {version} 已可使用",

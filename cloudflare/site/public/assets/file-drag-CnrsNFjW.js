@@ -1,0 +1,1 @@
+function e(e){return e.dataTransfer?.types.includes(`Files`)===!0}export{e as t};

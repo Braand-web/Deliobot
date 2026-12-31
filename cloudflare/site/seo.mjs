@@ -11,7 +11,7 @@ const FEATURES = [
   "Travail en équipe avec des personnes et d'autres bots, dans l'application ou dans Slack",
   "Participation aux réunions Google Meet et Zoom",
   "Claude, GPT, Gemini, Grok, DeepSeek, Mistral, Llama et plus de 300 modèles, avec le mode Auto",
-  "Comptes Claude et ChatGPT ou clés API personnelles avec Max et BYOK",
+  "Comptes Claude et ChatGPT ou clés API personnelles avec Pro et Max",
   "Paiement par Mobile Money ou carte, en francs CFA",
 ];
 
@@ -129,7 +129,7 @@ export function pageMarkdown(html) {
 const indexablePages = (pages) => Object.entries(pages).filter(([file]) => file.endsWith(".html") && !file.endsWith("404.html"))
   .sort(([a], [b]) => pagePath(a) === "/" ? -1 : pagePath(b) === "/" ? 1 : a.localeCompare(b));
 
-const LLMS_HEADER = `# Deliobot\n\n> ${SUMMARY}\n\n${FEATURES.map((feature) => `- ${feature}`).join("\n")}\n- Application pour Windows et Linux ; macOS, web et mobile bientôt\n- Starter 15 $, Pro 49 $ et Max 99 $ par mois ; essai de 3 jours pour 5 $ avec 300 crédits\n- Site : ${ORIGIN} · Compte : https://compte.deliobot.fun · Support : support@deliobot.fun\n`;
+const LLMS_HEADER = `# Deliobot\n\n> ${SUMMARY}\n\n${FEATURES.map((feature) => `- ${feature}`).join("\n")}\n- Application pour Windows et Linux ; macOS, web et mobile bientôt\n- Starter 15 $, Pro 49 $ et Max 99 $ par mois ; un mois offert en paiement annuel\n- Site : ${ORIGIN} · Compte : https://compte.deliobot.fun · Support : support@deliobot.fun\n`;
 
 /** /llms.txt: what Deliobot is, then every page with its summary. `pages` maps a file to its HTML. */
 export function llms(pages) {

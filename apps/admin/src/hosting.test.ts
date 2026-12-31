@@ -9,8 +9,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createAdminApp } from "./app.ts";
 import { Hosting, type Fleet } from "./hosting.ts";
 import type { MailMessage } from "./mail.ts";
+import { SIGNUP_GIFT_CREDITS } from "./plans.ts";
 import { AdminStore } from "./store.ts";
 import { nodeDatabase } from "./sql-node.ts";
+import { MICRO, Wallet } from "./wallet.ts";
 
 const DAY = 24 * 60 * 60_000;
 const cleanups: Array<() => void | Promise<void>> = [];
@@ -83,8 +85,16 @@ async function portal() {
     await app.sweep();
   };
   const account = async (slug: string, token: string) => fetch(new URL(`/api/workspace/${slug}/account`, origin), { headers: { authorization: `Bearer ${token}` } });
+  /** Writes a subscription row directly, the way a subscriber who bought a plan that is no longer sold looks. */
+  const grantPlan = (workspace: string, plan: string) => {
+    store.db.prepare(`INSERT INTO subscriptions (workspace, plan, cycle, period_end, reminded, monthly_credits, next_grant_at, grants_left, origin_order, started_at)
+      VALUES (?, ?, 'month', ?, 0, 0, NULL, 0, NULL, ?)
+      ON CONFLICT (workspace) DO UPDATE SET plan = excluded.plan, period_end = excluded.period_end, reminded = 0`)
+      .run(workspace, plan, clock.now + 30 * DAY, clock.now);
+  };
   const hosting = new Hosting(store.db, () => clock.now);
-  return { clock, mail, fleet, post, get, signIn, buy, account, hosting: (slug: string) => hosting.get(slug), workspace: (slug: string) => store.workspace(slug), sweep: () => app.sweep() };
+  return { clock, mail, fleet, post, get, signIn, buy, account, grantPlan, hosting: (slug: string) => hosting.get(slug), workspace: (slug: string) => store.workspace(slug), sweep: () => app.sweep(),
+    wallet: new Wallet(store.db) };
 }
 
 describe("self-serve workspaces", () => {
@@ -170,15 +180,28 @@ describe("self-serve workspaces", () => {
     expect(target.hosting("acme")?.state).toBe("ready");
   });
 
-  it("creates a BYOK workspace without Deliobot's token, and gives one e-mail one account only", async () => {
+  it("gives a legacy BYOK workspace a token so its app can verify its plan, and one e-mail one account only", async () => {
     const target = await portal();
     await target.signIn("founder@acme.test");
     await target.post("/signup", { name: "Mine", slug: "mine" });
+    // BYOK is no longer sold: this row is what a subscriber who bought it before looks like, renewing it.
+    target.grantPlan("mine", "byok");
     await target.buy("mine", "byok", "cs_1");
-    expect(target.fleet.calls[0]!.input).not.toHaveProperty("delioToken");
+    // Without a token the workspace's app could never read its account, and the plan gate would lock its own AI out.
+    const token = target.fleet.calls[0]!.input!.delioToken;
+    expect(token).toMatch(/^odb_workspace_[A-Za-z0-9_-]{43}$/);
+    const view = await (await target.account("mine", token!)).json();
+    expect(view).toMatchObject({ plan: "byok", ownAi: true });
 
     const again = await target.post("/signup", { name: "Two", slug: "two" });
     expect(again.headers.get("location")).toBe("/billing?workspace=mine");
     expect(target.workspace("two")).toBeNull();
+  });
+
+  it("credits a new workspace's welcome gift, once per address", async () => {
+    const target = await portal();
+    await target.signIn("founder@acme.test");
+    await target.post("/signup", { name: "Acme", slug: "acme" });
+    expect(target.wallet.balance("acme")).toBe(SIGNUP_GIFT_CREDITS * MICRO);
   });
 });
