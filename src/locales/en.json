@@ -9768,6 +9768,8 @@
   "delioPlans.byok.all": "Every Deliobot feature, no Delio credits",
   "delioPlans.perYear": "/year",
   "delioPlans.yearMonthly": "One month free · {price} a month",
+  "delioPlans.forTwo": "for 2 people",
+  "delioPlans.seat": "Added person: {monthly} a month or {yearly} a year, +{credits} credits a month",
   "delioPlans.choose": "Choose",
   "delioPlans.billing": "Billing period",
   "delioPlans.monthly": "Monthly",

@@ -10,7 +10,7 @@ import type { SasPay } from "./saspay.ts";
 import { token } from "./store.ts";
 import { MICRO, type Wallet } from "./wallet.ts";
 
-export type PlanId = "trial" | "starter" | "pro" | "max" | "byok";
+export type PlanId = "trial" | "starter" | "pro" | "team" | "max" | "byok";
 export type Cycle = "month" | "year";
 
 /** The credits a brand-new workspace is welcomed with, once per e-mail address, at most SIGNUP_GIFT_DAILY_CAP a day. */
@@ -41,11 +41,20 @@ export const PLANS: Record<PlanId, Plan> = {
   trial: { id: "trial", name: "Trial", usd: 5, usdYear: null, credits: 300, computerHours: 3, computers: 1, gateway: true, listed: false },
   starter: { id: "starter", name: "Starter", usd: 15, usdYear: 165, credits: 1300, computerHours: 15, computers: 1, gateway: true, listed: true },
   pro: { id: "pro", name: "Pro", usd: 49, usdYear: 539, credits: 5500, computerHours: 90, computers: 2, gateway: true, listed: true },
+  team: { id: "team", name: "Équipe", usd: 40, usdYear: 440, credits: 4000, computerHours: 30, computers: 3, gateway: true, listed: true },
   max: { id: "max", name: "Max", usd: 99, usdYear: 1089, credits: 13500, computerHours: 180, computers: 5, gateway: true, listed: true },
   byok: { id: "byok", name: "BYOK", usd: 12, usdYear: 132, credits: 0, computerHours: 0, computers: 0, gateway: false, listed: false },
 };
 /** The plans whose apps may also run on the customer's own AI: their keys and their Claude, ChatGPT or other sign-ins. */
 export const OWN_AI_PLANS: ReadonlySet<PlanId> = new Set<PlanId>(["pro", "max", "byok"]);
+/** How dear a plan is, in what it allows rather than what it costs: a dearer plan may be cheaper in dollars (Pro 49 $ → Équipe 40 $ is still an upgrade). */
+export const PLAN_RANK: Readonly<Record<PlanId, number>> = { trial: 0, byok: 1, starter: 2, pro: 3, team: 4, max: 5 };
+
+/** The Équipe plan's seats, and what an added person costs and brings each month. */
+export const TEAM_BASE_SEATS = 2;
+export const SEAT_USD = 12;
+export const SEAT_USD_YEAR = 132;
+export const SEAT_CREDITS = 1000;
 
 export const TRIAL_DAYS = 3;
 /** Orders an operator granted; they cost nothing and count in no revenue. */
@@ -82,7 +91,7 @@ export function planUsd(plan: PlanId, cycle: Cycle): number {
 export type SubscriptionStatus = "none" | "trialing" | "active" | "grace" | "expired";
 export interface Subscription { workspace: string; plan: PlanId; cycle: Cycle; periodEnd: number; status: SubscriptionStatus }
 export interface Order {
-  id: string; workspace: string; email: string; kind: "plan" | "topup"; plan: PlanId | null; cycle: Cycle; credits: number;
+  id: string; workspace: string; email: string; kind: "plan" | "topup" | "seat"; plan: PlanId | null; cycle: Cycle; credits: number;
   usd: number; amount: string; currency: string; sessionId: string | null; checkoutUrl: string | null; status: "pending" | "paid" | "failed" | "refunded"; createdAt: number;
   /** The promo code whose percentage was taken off, if any. */
   promo?: string | null;
@@ -99,7 +108,7 @@ export interface Catalog {
   currency: string;
   trialDays: number;
   recommended: PlanId;
-  plans: Array<Plan & { francs: number; francsYear: number | null }>;
+  plans: Array<Plan & { francs: number; francsYear: number | null; perSeat: { usd: number; usdYear: number; francs: number; francsYear: number } | null }>;
   topups: Array<{ id: TopupId; credits: number; usd: number; francs: number }>;
 }
 
@@ -108,7 +117,10 @@ export function catalog(xofPerUsd = DEFAULT_XOF_PER_USD, plans: Record<PlanId, P
   const francs = (usd: number) => Math.ceil(usd * xofPerUsd);
   return {
     currency: "USD", trialDays: TRIAL_DAYS, recommended: RECOMMENDED,
-    plans: Object.values(plans).map((plan) => ({ ...plan, francs: francs(plan.usd), francsYear: plan.usdYear === null ? null : francs(plan.usdYear) })),
+    plans: Object.values(plans).map((plan) => ({
+      ...plan, francs: francs(plan.usd), francsYear: plan.usdYear === null ? null : francs(plan.usdYear),
+      perSeat: plan.id === "team" ? { usd: SEAT_USD, usdYear: SEAT_USD_YEAR, francs: francs(SEAT_USD), francsYear: francs(SEAT_USD_YEAR) } : null,
+    })),
     topups: TOPUPS.map((pack) => ({ ...pack, francs: francs(pack.usd) })),
   };
 }
@@ -139,7 +151,9 @@ CREATE TABLE IF NOT EXISTS trial_uses (email TEXT PRIMARY KEY, workspace TEXT NO
 CREATE TABLE IF NOT EXISTS payment_events (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS queued_plans (order_id TEXT PRIMARY KEY, workspace TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS low_balance_notices (workspace TEXT NOT NULL, period_end INTEGER NOT NULL, PRIMARY KEY (workspace, period_end));
-CREATE TABLE IF NOT EXISTS signup_gifts (email TEXT PRIMARY KEY, workspace TEXT NOT NULL, at INTEGER NOT NULL);`);
+CREATE TABLE IF NOT EXISTS signup_gifts (email TEXT PRIMARY KEY, workspace TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS seats (order_id TEXT PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspaces(slug) ON DELETE CASCADE, cycle TEXT NOT NULL, period_end INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS seats_workspace ON seats (workspace, period_end);`);
     try { this.db.prepare("SELECT promo FROM orders LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE orders ADD COLUMN promo TEXT"); }
     try { this.db.prepare("SELECT origin_order FROM subscriptions LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE subscriptions ADD COLUMN origin_order TEXT"); }
     try { this.db.prepare("SELECT started_at FROM subscriptions LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE subscriptions ADD COLUMN started_at INTEGER"); }
@@ -207,7 +221,9 @@ CREATE TABLE IF NOT EXISTS signup_gifts (email TEXT PRIMARY KEY, workspace TEXT 
   }
 
   /** `promo` takes its percentage off a plan's price. */
-  createOrder(input: { workspace: string; email: string; kind: "plan"; plan: PlanId; cycle: Cycle; promo?: { code: string; percent: number } } | { workspace: string; email: string; kind: "topup"; topup: TopupId },
+  createOrder(input: { workspace: string; email: string; kind: "plan"; plan: PlanId; cycle: Cycle; promo?: { code: string; percent: number } }
+    | { workspace: string; email: string; kind: "topup"; topup: TopupId }
+    | { workspace: string; email: string; kind: "seat"; cycle: Cycle },
     currency: string, xofPerUsd?: number): Order {
     const id = `ord_${token(12)}`;
     let plan: PlanId | null = null, cycle: Cycle = "month", credits: number, usd: number;
@@ -217,6 +233,10 @@ CREATE TABLE IF NOT EXISTS signup_gifts (email TEXT PRIMARY KEY, workspace TEXT 
       credits = this.plan(plan).credits;
       usd = this.planUsd(plan, cycle);
       if (input.promo) usd = discounted(usd, input.promo.percent);
+    } else if (input.kind === "seat") {
+      cycle = input.cycle;
+      credits = 0;
+      usd = cycle === "year" ? SEAT_USD_YEAR : SEAT_USD;
     } else {
       const pack = TOPUPS.find((item) => item.id === input.topup)!;
       credits = pack.credits;
@@ -253,7 +273,9 @@ CREATE TABLE IF NOT EXISTS signup_gifts (email TEXT PRIMARY KEY, workspace TEXT 
 
   /** Orders nobody paid within `PAYMENT_WINDOW_DAYS` are failed, so they stop waiting and stop being asked about. */
   expireStale(): number {
-    return Number(this.db.prepare("UPDATE orders SET status = 'failed' WHERE status = 'pending' AND created_at <= ?").run(this.now() - PAYMENT_WINDOW_DAYS * DAY_MS).changes);
+    const failed = Number(this.db.prepare("UPDATE orders SET status = 'failed' WHERE status = 'pending' AND created_at <= ?").run(this.now() - PAYMENT_WINDOW_DAYS * DAY_MS).changes);
+    this.db.prepare("DELETE FROM seats WHERE period_end <= ?").run(this.now());
+    return failed;
   }
 
   /** Applies a paid order once: credits, and for a plan its period. A repeated confirmation changes nothing. */
@@ -264,6 +286,7 @@ CREATE TABLE IF NOT EXISTS signup_gifts (email TEXT PRIMARY KEY, workspace TEXT 
       const claimed = this.db.prepare("UPDATE orders SET status = 'paid', paid_at = ? WHERE id = ? AND status = 'pending'").run(this.now(), orderId);
       if (Number(claimed.changes) !== 1) return false;
       if (order.kind === "plan" && order.plan) this.startPeriod(order);
+      else if (order.kind === "seat") this.startSeat(order);
       else if (order.credits > 0) this.wallet.credit(order.workspace, order.credits * MICRO, "topup", `Top-up · ${order.id}`);
       for (const listener of this.paidListeners) listener(order);
       return true;
@@ -274,7 +297,7 @@ CREATE TABLE IF NOT EXISTS signup_gifts (email TEXT PRIMARY KEY, workspace TEXT 
   /** When a paid order for a different plan or cycle starts: now, or once the paid plan running today ends (it is never cut short). */
   startsAt(workspace: string, plan: PlanId, cycle: Cycle): number {
     const current = this.subscription(workspace);
-    const upgrade = current.cycle === "month" && this.plan(plan).usd > this.plan(current.plan).usd;
+    const upgrade = current.cycle === "month" && PLAN_RANK[plan] > PLAN_RANK[current.plan];
     const queued = this.db.prepare("SELECT MAX(o.created_at) AS at FROM queued_plans q JOIN orders o ON o.id = q.order_id WHERE q.workspace = ?").get(workspace) as { at: number | null };
     if (queued.at !== null && !upgrade) return Math.max(this.now(), current.periodEnd);
     const sameKind = current.plan === plan && current.cycle === cycle;
@@ -318,6 +341,28 @@ CREATE TABLE IF NOT EXISTS signup_gifts (email TEXT PRIMARY KEY, workspace TEXT 
 
   private grant(workspace: string, plan: PlanId, credits: number, note: string): void {
     if (credits > 0) this.wallet.credit(workspace, credits * MICRO, "grant", `${PLANS[plan].name} · ${note}`);
+  }
+
+  /** An added person joins for the cycle they paid: their seat lasts exactly that long, and their credits are the prorated
+   * share of SEAT_CREDITS over the days still left of the running subscription period (nothing when none runs). */
+  private startSeat(order: Order): void {
+    const days = order.cycle === "year" ? YEAR_MONTHS * 30 : 30;
+    this.db.prepare("INSERT INTO seats (order_id, workspace, cycle, period_end) VALUES (?, ?, ?, ?)").run(order.id, order.workspace, order.cycle, this.now() + days * DAY_MS);
+    const sub = this.subscription(order.workspace);
+    if (sub.status === "active") {
+      const total = Math.round((sub.periodEnd - this.now()) / DAY_MS);
+      const whole = Math.round(periodMs(sub.plan, sub.cycle) / DAY_MS);
+      const credits = Math.round((SEAT_CREDITS * Math.max(total, 0)) / whole);
+      if (credits > 0) this.wallet.credit(order.workspace, credits * MICRO, "grant", `Équipe · personne ajoutée · ${order.id}`);
+    }
+  }
+
+  /** How many people this workspace may hold: the Équipe plan's base seats plus every seat still within its paid period;
+   * any other plan has no seat limit. */
+  seats(workspace: string): number | null {
+    if (this.subscription(workspace).plan !== "team") return null;
+    const extra = (this.db.prepare("SELECT COUNT(*) AS n FROM seats WHERE workspace = ? AND period_end > ?").get(workspace, this.now()) as { n: number }).n;
+    return TEAM_BASE_SEATS + extra;
   }
 
   /** Grants the monthly credits of yearly plans whose next month has begun; run from the sweep. */

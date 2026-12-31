@@ -41,13 +41,13 @@ export const icon = (name: string, size = 18) => h`<svg width="${size}" height="
 const STYLE = `
 :root{--bg:#f6f6f9;--surface:#fff;--surface2:#f1f1f5;--line:#e3e3ea;--ink:#121216;--ink2:#5b5b66;--accent:#1068e8;--accentSoft:rgba(16,104,232,.10);--accentInk:#0b5bd0;
 --okSoft:rgba(23,138,90,.10);--okInk:#137a4f;--warnSoft:rgba(196,110,0,.10);--warnInk:#9a5600;--badSoft:rgba(217,45,63,.09);--badInk:#b4202f;
---s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--shadow:0 18px 50px -24px rgba(20,20,40,.35);color-scheme:light}
+--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--s6:#7a5bd8;--shadow:0 18px 50px -24px rgba(20,20,40,.35);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])){--bg:#0d0d10;--surface:#16161b;--surface2:#1e1e25;--line:#2a2a33;--ink:#f3f3f6;--ink2:#a4a4b0;--accent:#3b8bff;
 --accentSoft:rgba(59,139,255,.16);--accentInk:#8cbcff;--okSoft:rgba(52,197,138,.16);--okInk:#5fd9a6;--warnSoft:rgba(240,164,58,.16);--warnInk:#f5bd6b;--badSoft:rgba(255,97,112,.15);--badInk:#ff8d98;
---s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--shadow:0 18px 50px -20px rgba(0,0,0,.7);color-scheme:dark}}
+--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#9a7ff0;--shadow:0 18px 50px -20px rgba(0,0,0,.7);color-scheme:dark}}
 :root[data-theme=dark]{--bg:#0d0d10;--surface:#16161b;--surface2:#1e1e25;--line:#2a2a33;--ink:#f3f3f6;--ink2:#a4a4b0;--accent:#3b8bff;
 --accentSoft:rgba(59,139,255,.16);--accentInk:#8cbcff;--okSoft:rgba(52,197,138,.16);--okInk:#5fd9a6;--warnSoft:rgba(240,164,58,.16);--warnInk:#f5bd6b;--badSoft:rgba(255,97,112,.15);--badInk:#ff8d98;
---s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--shadow:0 18px 50px -20px rgba(0,0,0,.7);color-scheme:dark}
+--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#9a7ff0;--shadow:0 18px 50px -20px rgba(0,0,0,.7);color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:14px/1.5 "Geist",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 a{color:var(--accentInk);text-decoration:none}a:hover{text-decoration:underline}
@@ -213,7 +213,7 @@ export function kpi(label: string, value: string, sub: string, trendValue?: numb
 
 export const empty = (text: string) => h`<p class="empty"><img src="/assets/delio-curious.webp" alt="">${text}</p>`;
 
-export const PLAN_COLORS: Record<PlanId, string> = { trial: "var(--s4)", starter: "var(--s3)", pro: "var(--s1)", max: "var(--s2)", byok: "var(--s5)" };
+export const PLAN_COLORS: Record<PlanId, string> = { trial: "var(--s4)", starter: "var(--s3)", pro: "var(--s1)", team: "var(--s6)", max: "var(--s2)", byok: "var(--s5)" };
 
 export function subscriptionBadge(subscription: Subscription, suspended: boolean): Html {
   if (suspended) return badge("bad", "Suspendu");

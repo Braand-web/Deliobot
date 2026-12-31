@@ -129,15 +129,16 @@ ${input.signup && input.workspaces.length ? h`<p><a href="/signup">Créer un aut
 }
 
 export function peoplePage(input: { workspace: Workspace; members: Member[]; invitations: Invitation[]; self: string; inviteLink?: string; message?: string; error?: string;
-  audit: Array<{ actor: string | null; action: string; target: string | null; at: number }> }): Html {
+  audit: Array<{ actor: string | null; action: string; target: string | null; at: number }>; seats?: number | null; showCaps?: boolean }): Html {
   const slug = input.workspace.slug;
   const roleSelect = (role: Role) => h`<select name="role" aria-label="Rôle"><option value="member"${role === "member" ? raw(" selected") : ""}>Membre</option><option value="admin"${role === "admin" ? raw(" selected") : ""}>Administrateur</option></select>`;
   return h`<h1>${input.workspace.name}</h1><p class="muted">Les personnes qui peuvent se connecter à <a href="${input.workspace.tenantUrl}">${input.workspace.tenantUrl}</a>.
 Retirer quelqu'un ou changer son rôle s'applique à ses sessions ouvertes en moins de 15 secondes.</p>
 ${notice(input.message)}${notice(input.error, "error")}
 ${input.inviteLink ? h`<div class="notice">Lien d'invitation (aussi envoyé par e-mail) : <code>${input.inviteLink}</code></div>` : ""}
-<h2>Membres</h2><div class="card">${input.members.map((member) => h`<div class="row"><div class="grow">${member.email}${member.accountId === input.self ? h` <span class="muted">(vous)</span>` : ""}</div>
+<h2>Membres</h2>${input.seats != null ? h`<p class="muted">${input.seats} places payées sur cette offre Équipe : chaque personne compte pour une place, ajoutez-en pour inviter davantage.</p>` : ""}<div class="card">${input.members.map((member) => h`<div class="row"><div class="grow">${member.email}${member.accountId === input.self ? h` <span class="muted">(vous)</span>` : ""}</div>
 <form class="inline" method="post" action="/people/role"><input type="hidden" name="workspace" value="${slug}"><input type="hidden" name="account" value="${member.accountId}">${roleSelect(member.role)}<button>Enregistrer</button></form>
+${input.showCaps ? h`<form class="inline" method="post" action="/people/credit-cap"><input type="hidden" name="workspace" value="${slug}"><input type="hidden" name="account" value="${member.accountId}"><input name="cap" inputmode="numeric" value="${member.creditCap}" aria-label="Plafond de crédits par mois" style="width:90px" title="Plafond de crédits par mois (0 = sans plafond)"><button>Plafond</button></form>` : ""}
 <form class="inline" method="post" action="/people/remove"><input type="hidden" name="workspace" value="${slug}"><input type="hidden" name="account" value="${member.accountId}"><button class="danger">Retirer</button></form></div>`)}</div>
 <h2>Inviter</h2><form method="post" action="/people/invite" class="card"><input type="hidden" name="workspace" value="${slug}">
 <label for="invite-email">E-mail</label><input id="invite-email" name="email" type="email" required><label for="invite-role">Rôle</label>${roleSelect("member")}
@@ -253,11 +254,12 @@ export function billingPage(input: { workspace: Workspace; operator: boolean; ba
     const highlight = input.chosen === plan.id || (!input.chosen && plan.id === input.catalog.recommended);
     return h`<form method="post" action="/billing/checkout" target="_blank" rel="noopener" class="card" style="margin:0${highlight ? ";outline:2px solid #0a84ff" : ""}">
 ${hidden({ workspace: slug, kind: "plan", plan: plan.id, cycle })}
-<div class="row"><b class="grow">${plan.name}</b>${plan.id === input.catalog.recommended ? h`<span class="muted" style="font-size:12px">Le plus choisi</span>` : ""}</div>
+<div class="row"><b class="grow">${plan.name}</b>${plan.id === input.catalog.recommended ? h`<span class="muted" style="font-size:12px">Le plus choisi</span>` : ""}${plan.perSeat ? h`<span class="muted" style="font-size:12px">pour 2 personnes</span>` : ""}</div>
 ${yearly ? price(plan.usdYear!, plan.francsYear!, "/an") : price(plan.usd, plan.francs, "/mois")}
 ${yearly ? h`<div class="muted" style="font-size:12px">Un mois offert · ${(plan.usdYear! / 12).toFixed(2).replace(".", ",")} $ par mois</div>` : ""}
+${plan.perSeat ? h`<div class="muted" style="font-size:12px">Personne ajoutée : ${plan.perSeat.usd} $/mois (${plan.perSeat.francs.toLocaleString("fr-FR")} FCFA) ou ${plan.perSeat.usdYear} $/an, +1 000 crédits</div>` : ""}
 <ul class="muted" style="padding-left:18px;margin:10px 0">${plan.gateway
-      ? h`<li>${plan.credits.toLocaleString("fr-FR")} crédits IA par mois</li><li>${plan.computerHours} heures d'ordinateur cloud par mois</li><li>${plan.computers === 1 ? "1 ordinateur cloud" : `${plan.computers} ordinateurs cloud en même temps`}</li>`
+      ? h`<li>${plan.credits.toLocaleString("fr-FR")} crédits IA par mois</li><li>${plan.computerHours} heures d'ordinateur cloud par mois</li><li>${plan.computers === 1 ? "1 ordinateur cloud" : `${plan.computers} ordinateurs cloud en même temps`}</li>${plan.perSeat ? h`<li>Rôles et plafond de crédits par membre</li>` : ""}`
       : h`<li>Vos propres clés IA (OpenRouter, fal.ai)</li><li>Votre propre clé d'ordinateur cloud (Boat)</li><li>Toutes les fonctionnalités de Deliobot</li>`}</ul>
 <p><button class="primary"${disabled}>${current ? "Renouveler" : "Choisir"}</button></p></form>`;
   };
@@ -282,10 +284,15 @@ ${input.trialAvailable && sub.status === "none" ? h`<form method="post" action="
 <p><button class="primary"${disabled}>Commencer l'essai</button></p></form>` : ""}
 <div class="row" style="margin:8px 0 12px">${cycleLink("month", "Mensuel")}${cycleLink("year", "Annuel · 1 mois offert")}</div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">${sold.map(planCard)}</div>
+${sub.plan === "team" && sub.status === "active" ? h`<h2>Personne ajoutée</h2><div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px">${(["month", "year"] as const).map((seatCycle) => {
+  const seat = input.catalog.plans.find((plan) => plan.id === "team")!.perSeat!;
+  return h`<form class="inline" method="post" action="/billing/checkout" target="_blank" rel="noopener">${hidden({ workspace: slug, kind: "seat", cycle: seatCycle })}
+<button${disabled} style="text-align:left;line-height:1.35">1 personne · ${seatCycle === "year" ? `${seat.usdYear} $/an` : `${seat.usd} $/mois`}<br><small class="muted">≈ ${(seatCycle === "year" ? seat.francsYear : seat.francs).toLocaleString("fr-FR")} FCFA · +1 000 crédits/mois</small></button></form>`;
+})}</div><p class="muted">La personne est ajoutée tout de suite avec ses crédits au prorata, et quitte l'espace à la fin de la période payée.</p></div>` : ""}
 <h2>Recharger des crédits</h2><div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px">${input.catalog.topups.map((pack) => h`<form class="inline" method="post" action="/billing/checkout" target="_blank" rel="noopener">
 ${hidden({ workspace: slug, kind: "topup", topup: pack.id })}<button${disabled} style="text-align:left;line-height:1.35">${pack.credits.toLocaleString("fr-FR")} crédits · ${pack.usd} $<br><small class="muted">≈ ${pack.francs.toLocaleString("fr-FR")} FCFA</small></button></form>`)}</div>
 <p class="muted">Payé par Mobile Money ou carte via SasPay, en francs CFA. Les crédits des recharges restent jusqu'à leur utilisation.</p></div>
-${input.orders.length ? h`<h2>Paiements</h2><div class="card">${input.orders.map((order) => h`<div class="row"><div class="grow">${order.kind === "plan" && order.plan ? `${PLANS[order.plan].name}${order.plan === "trial" ? "" : order.cycle === "year" ? " · annuel" : " · mensuel"}` : "Recharge"} · ${order.credits.toLocaleString("fr-FR")} crédits</div>
+${input.orders.length ? h`<h2>Paiements</h2><div class="card">${input.orders.map((order) => h`<div class="row"><div class="grow">${order.kind === "plan" && order.plan ? `${PLANS[order.plan].name}${order.plan === "trial" ? "" : order.cycle === "year" ? " · annuel" : " · mensuel"}` : order.kind === "seat" ? "Équipe · personne ajoutée" : "Recharge"} · ${order.credits.toLocaleString("fr-FR")} crédits</div>
 <span class="muted">${money(order.amount)}</span><code>${order.status === "paid" ? "payé" : order.status === "failed" ? "échoué" : "en attente"}</code><span class="muted">${day(order.createdAt)}</span></div>`)}</div>` : ""}
 <h2>Applications connectées</h2><div class="card">${input.devices.length === 0 ? h`<p class="muted">Aucune application n'est connectée. Dans l'application : Réglages → Clés API → Compte Deliobot.</p>`
   : input.devices.map((device) => h`<div class="row"><div class="grow">${device.label}<div class="muted">connectée le ${new Date(device.createdAt).toISOString().slice(0, 10)}${device.lastUsedAt ? ` · utilisée le ${new Date(device.lastUsedAt).toISOString().slice(0, 10)}` : ""}</div></div>

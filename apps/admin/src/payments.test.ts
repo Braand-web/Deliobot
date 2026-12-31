@@ -417,13 +417,13 @@ describe("plans paid through SasPay", () => {
     expect((await target.post("/logout", {})).headers.get("location")).toBe("/login");
   });
 
-  it("publishes the catalog in dollars with its franc prices; only Starter, Pro and Max are listed for the site", async () => {
+  it("publishes the catalog in dollars with its franc prices; only Starter, Pro, Team and Max are listed for the site", async () => {
     const clock = { now: Date.now() };
     const target = await portal(fakeSasPay(), clock);
     const response = await target.get("/api/public/plans");
     expect(response.headers.get("access-control-allow-origin")).toBe("*");
     const body = await response.json() as { plans: Array<{ id: string; usd: number; usdYear: number | null; francs: number; listed: boolean }>; topups: Array<{ credits: number; francs: number }> };
-    expect(body.plans.filter((plan) => plan.listed).map((plan) => plan.id)).toEqual(["starter", "pro", "max"]);
+    expect(body.plans.filter((plan) => plan.listed).map((plan) => plan.id)).toEqual(["starter", "pro", "team", "max"]);
     expect(body.plans.find((plan) => plan.id === "pro")).toMatchObject({ usd: 49, usdYear: 539, francs: 29400 });
     expect(body.topups.map((pack) => pack.credits)).toEqual([4500, 13500]);
   });

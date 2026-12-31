@@ -18,6 +18,8 @@ export interface DelioPlan {
   gateway: boolean;
   /** Shown on the public site; the others only inside the app. */
   listed: boolean;
+  /** What an added person costs, for a plan sold by the seat; null for the others. */
+  perSeat: { usd: number; usdYear: number; francs: number; francsYear: number } | null;
 }
 
 export interface DelioTopup { id: string; credits: number; usd: number; francs: number }
@@ -54,6 +56,9 @@ function plan(input: unknown): DelioPlan | null {
   return {
     id: input.id, name, usd: input.usd, usdYear: input.usdYear as number | null, francs: input.francs, francsYear: input.francsYear as number | null,
     credits: input.credits, computerHours: input.computerHours, computers: input.computers, gateway: input.gateway === true, listed: input.listed === true,
+    perSeat: record(input.perSeat) && amount(input.perSeat.usd) && amount(input.perSeat.usdYear) && whole(input.perSeat.francs) && whole(input.perSeat.francsYear)
+      ? { usd: input.perSeat.usd, usdYear: input.perSeat.usdYear, francs: input.perSeat.francs, francsYear: input.perSeat.francsYear }
+      : null,
   };
 }
 

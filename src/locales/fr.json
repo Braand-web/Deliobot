@@ -3461,6 +3461,8 @@
   "delioPlans.byok.all": "Toutes les fonctions de Deliobot, sans crédits Delio",
   "delioPlans.perYear": "/an",
   "delioPlans.yearMonthly": "Un mois offert · {price} par mois",
+  "delioPlans.forTwo": "pour 2 personnes",
+  "delioPlans.seat": "Personne ajoutée : {monthly} par mois ou {yearly} par an, +{credits} crédits par mois",
   "delioPlans.choose": "Choisir",
   "delioPlans.billing": "Période de facturation",
   "delioPlans.monthly": "Mensuel",

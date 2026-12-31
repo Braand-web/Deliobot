@@ -19183,7 +19183,9 @@
       "room.topics": "e22820fcf5cd90e3fdd99a7569e0ee2f30eb7ebadfb2fe4d159b30c166ff81b7",
       "voice.microphone.lost": "d4e32cc9138c89471d12620606124a7d274f1c1e35c7e7df79ebbee7d0660da6",
       "botAccess.phone.cap.alarms": "f700e2fb472853e1d840e6680aa40c0321f3b8facb0b29aeb2f8bbb81c1bcef9",
-      "botAccess.phone.cap.shortcuts": "46e978d0c19397c7d0318f6440950c15e046f5841a0feb03c35fdc68e1dfc68a"
+      "botAccess.phone.cap.shortcuts": "46e978d0c19397c7d0318f6440950c15e046f5841a0feb03c35fdc68e1dfc68a",
+      "delioPlans.forTwo": "91a057b08e30d78a05e8f773747fd392d4a411d800882864ffe1dde3280ec8ce",
+      "delioPlans.seat": "02f860961813f4cdab31fa26f9a4e15f65332e11d709767a185208b4d17472d9"
     },
     "hi": {
       "connectedWorkspaces.localTitle": "7d6deafeab011d734c3fdd1bfd6f69544fbb746a004019269bdb48544b01164b",
