@@ -18,7 +18,7 @@
     "DELIO_ADMIN_CONSOLE_URL": "https://admin.deliobot.fun",
     "DELIO_ADMIN_DOWNLOAD_URL": "https://deliobot.fun/#telecharger",
     "DELIO_ADMIN_CURRENCY": "XOF",
-    "DELIO_ADMIN_XOF_PER_USD": "600",
+    "DELIO_ADMIN_XOF_PER_USD": "620",
     "DELIO_SITES_SUFFIX": "-app.deliobot.fun",
     // Custom domains: the zone the sites are served from and the name a person's CNAME points at. They stay off until
     // the DELIO_SAAS_TOKEN secret (Custom Hostnames: Edit on this zone) is set.
