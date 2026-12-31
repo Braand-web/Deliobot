@@ -43,4 +43,27 @@
   }, true);
 })();
 </script>
-<script src="/account.js" defer></script></body></html>
+<script src="/account.js" defer></script>
+<script>
+/* Correctif hydratation : sur certains chargements, le routeur rend la coquille
+   mais jamais le composant de la page (rendu initial fige, aperçu sans source).
+   À partir de 6 s, si l'aperçu applicatif n'a toujours pas de source alors que
+   le routeur est prêt, on force un unique re-rendu du routeur. Vérification
+   répétée jusqu'à 30 s puis arrêt. */
+(function () {
+  var tries = 0;
+  var timer = setInterval(function () {
+    tries++;
+    if (tries > 8) { clearInterval(timer); return; }
+    if (window.__hydrationKickDone) { clearInterval(timer); return; }
+    var r = window.__TSR_ROUTER__;
+    if (!r) return;
+    var f = document.querySelector('iframe');
+    if (f && (f.getAttribute('src') || f.getAttribute('data-src'))) { clearInterval(timer); return; }
+    window.__hydrationKickDone = true;
+    clearInterval(timer);
+    try { r.invalidate(); } catch (e) {}
+  }, 3000);
+})();
+</script>
+</body></html>
