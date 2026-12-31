@@ -253,7 +253,7 @@ export function RailUsage({ thisComputer, onMenu }: { thisComputer: boolean; onM
   const close = () => setOpen(null);
   const settings = (section: "usage") => {
     close();
-    void window.ogb?.rail?.act?.(section)?.catch(() => {});
+    void window.odb?.rail?.act?.(section)?.catch(() => {});
   };
   const toggle = () => {
     setPinned(!pinned);

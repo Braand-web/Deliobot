@@ -213,7 +213,7 @@ describe("routine calendar projection", () => {
     const at = monthly.nextRunAt!;
     const once: Routine = { ...monthly, schedule: { type: "once", at } };
     const run: RoutineRun = { id: "run", routineId: once.id, routineName: once.name,
-      target: "bot", botId: "b1", runOn: "maus", scheduledFor: at - 59_999, status: "completed", manual: false, createdAt: at };
+      target: "bot", botId: "b1", runOn: "delio", scheduledFor: at - 59_999, status: "completed", manual: false, createdAt: at };
     const other = { ...once, id: "other" };
     expect(projectedRoutineItems([once, other], [run], at, at + 1).map(item => item.routine?.id)).toEqual(["other"]);
     expect(projectedRoutineItems([once], [{ ...run, scheduledFor: at - 60_000 }], at, at + 1)).toHaveLength(1);

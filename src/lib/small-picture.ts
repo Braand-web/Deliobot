@@ -8,7 +8,7 @@ const MESSAGE_PICTURE = /^\/api\/threads\/([^/?#]+)\/messages\/[^/?#]+\/(?:image
 const decoded = (value: string): string => { try { return decodeURIComponent(value); } catch { return value; } };
 
 /** The desktop app shows another computer's server at a loopback address too; such a page gets no `remoteClient`, or an active one. */
-const tunnelled = (): boolean => { const app = globalThis.window?.ogb; return app !== undefined && app.remoteClient?.active !== false; };
+const tunnelled = (): boolean => { const app = globalThis.window?.odb; return app !== undefined && app.remoteClient?.active !== false; };
 
 /** Whether the picture's bytes cross a network to this page: not for the desktop app's own server, unless the file is
  * one of a place it stands in for. */

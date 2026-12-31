@@ -11,8 +11,8 @@
   warning in the startup log, and a banner in Settings for admins. The dates
   reach admin sessions only: a member's `/api/edition` and config leave out
   `expiresInDays`, `graceEndsAt` and the notice. While a licence renews itself
-  on time, the log warning and the banner stay away
-  (`enterprise/server/renewal-warning.test.ts`).
+  on time, the log warning and the banner stay away (covered upstream by
+  `renewal-warning` tests; this edition ships without them).
 - For 14 days after it expires the entitlements keep working, with a notice,
   `graceEndsAt` on `/api/edition`, and a banner saying until when. Then they
   stop, without a restart. The key format and signature check are unchanged.

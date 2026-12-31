@@ -4,7 +4,7 @@ import { Lock, Users } from "lucide-react";
 import { usePopoverDismiss } from "@/hooks/use-popover-dismiss";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { colorSwatch, MAUS_COLOR_LABEL, MAUS_COLOR_NAMES, type MausColor } from "@/lib/mascot";
+import { colorSwatch, DELIO_COLOR_LABEL, DELIO_COLOR_NAMES, type DelioColor } from "@/lib/mascot";
 import { inColor, suggestedColor, type NewBotAnswer, type NewBotAudience, type NewBotLook } from "@/lib/new-bot";
 import { imeComposing } from "@/lib/send-key";
 import { useTeamRule } from "@/lib/team-rules";
@@ -18,7 +18,7 @@ import { FIELD, FIELD_LABEL } from "./look";
 const SWATCHES_A_ROW = 6;
 const STEP: Partial<Record<string, number>> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: SWATCHES_A_ROW, ArrowUp: -SWATCHES_A_ROW };
 
-function Face({ look, onColor }: { look: NewBotLook; onColor: (color: MausColor) => void }) {
+function Face({ look, onColor }: { look: NewBotLook; onColor: (color: DelioColor) => void }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), swatches = useRef<HTMLDivElement>(null);
   const close = () => { setOpen(false); button.current?.focus(); };
@@ -37,15 +37,15 @@ function Face({ look, onColor }: { look: NewBotLook; onColor: (color: MausColor)
           onKeyDown={(event) => { if (event.key === "Escape" && !imeComposing(event.nativeEvent)) { event.preventDefault(); close(); } }}
           onBlur={(event) => { if (event.relatedTarget instanceof Node && !root.current?.contains(event.relatedTarget)) setOpen(false); }}>
           <div ref={swatches} role="radiogroup" aria-label={t("newBot.kind.look")} className="grid grid-cols-6 gap-2">
-            {MAUS_COLOR_NAMES.map((color, index) => (
-              <button key={color} type="button" role="radio" aria-checked={look.color === color} aria-label={t(MAUS_COLOR_LABEL[color])} data-color={color}
-                tabIndex={color === (look.color ?? MAUS_COLOR_NAMES[0]) ? 0 : -1}
+            {DELIO_COLOR_NAMES.map((color, index) => (
+              <button key={color} type="button" role="radio" aria-checked={look.color === color} aria-label={t(DELIO_COLOR_LABEL[color])} data-color={color}
+                tabIndex={color === (look.color ?? DELIO_COLOR_NAMES[0]) ? 0 : -1}
                 onClick={() => { onColor(color); close(); }}
                 onKeyDown={(event) => {
                   const step = STEP[event.key];
                   if (!step) return;
                   event.preventDefault();
-                  const next = MAUS_COLOR_NAMES[(index + step + MAUS_COLOR_NAMES.length) % MAUS_COLOR_NAMES.length]!;
+                  const next = DELIO_COLOR_NAMES[(index + step + DELIO_COLOR_NAMES.length) % DELIO_COLOR_NAMES.length]!;
                   onColor(next);
                   swatches.current?.querySelector<HTMLElement>(`[data-color="${next}"]`)?.focus();
                 }}
@@ -71,7 +71,7 @@ export function CreateBotDialog({ department, look, onAnswer, onClose }: {
   const team = useStoreSelector((state) => state.config?.team?.name);
   const opens = useTeamRule("shareWithEveryone");
   const [name, setName] = useState("");
-  const [color, setColor] = useState<MausColor | undefined>(() => (look?.color || look?.avatarUrl || look?.mascotBodyColor ? undefined : suggestedColor(bots)));
+  const [color, setColor] = useState<DelioColor | undefined>(() => (look?.color || look?.avatarUrl || look?.mascotBodyColor ? undefined : suggestedColor(bots)));
   const [audience, setAudience] = useState<NewBotAudience>(department && opens ? "department" : "me");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);

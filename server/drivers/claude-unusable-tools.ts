@@ -16,7 +16,7 @@ export const BUILT_INS_NO_BOT_CAN_USE = ["Workflow", "ScheduleWakeup", "ReportFi
  * that rides every model call. */
 export const BUILT_INS_ASK_USER_REPLACES = ["AskUserQuestion"] as const;
 
-const ASK_USER = "mcp__ogb__ask_user";
+const ASK_USER = "mcp__odb__ask_user";
 
 /** The rules in one entry, split as Claude Code 2.1.337 splits a rule list: at commas and spaces outside parentheses, so a
  * specifier such as `Bash(echo * suffix)` stays one rule. */

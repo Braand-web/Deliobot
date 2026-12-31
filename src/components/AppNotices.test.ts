@@ -37,7 +37,7 @@ vi.mock("@/components/EngineLibrary", () => ({ engineReady: (instance: { snapsho
   instance.snapshot.state === "available" && instance.snapshot.authenticated !== false }));
 import { AppNotices } from "./AppNotices";
 import { TwoPlacesCard } from "./TwoPlacesCard";
-import { CLOUD_INTRO, launchNotice, localDay, STAR_NOTICE, WHATS_NEW_NOTICE } from "@/lib/notices";
+import { ADPLUG_CARD_NOTICE, CLOUD_INTRO, HINDSIGHT_CARD_NOTICE, launchNotice, localDay, MODELGO_CARD_NOTICE, STAR_NOTICE, TEAM_NEWS_NOTICE, TEAMS_NOTICE, WHATS_NEW_NOTICE } from "@/lib/notices";
 import { track } from "@/lib/analytics";
 import { ADVANCED_MODE_KEY, setAdvancedMode } from "@/lib/interface-mode";
 import { SIMPLE_MODE_PROMPT_KEY } from "@/lib/simple-mode-prompt";

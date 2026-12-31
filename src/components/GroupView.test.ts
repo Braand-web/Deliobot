@@ -73,7 +73,7 @@ const room: Group = {
 
 describe("a room with tool calls hidden", () => {
   it("leaves an answered skill card out, and keeps one the bot applied on its own", () => {
-    vi.stubGlobal("window", { ogb: undefined });
+    vi.stubGlobal("window", { odb: undefined });
     const card = (id: string, name: string, more: object = {}): Message => ({
       id, role: "bot", kind: "options", at: 1, from: { botId: "atlas", name: "Atlas", color: "green" },
       card: { title: "Update a skill?", subtitle: name, options: ["Allow", "Deny"], requestId: id, tool: "stage_skill", answered: "allow",

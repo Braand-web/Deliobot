@@ -105,8 +105,10 @@ const THIS_COMPUTER = { tts: { configured: true, ready: true, voice: "voice-1" }
 const KEY_NEEDED = "Live calls use your own OpenAI key. Add it in Settings → AI → Other services.";
 const APP_REFUSED = "The app didn't let this page use the microphone. Open it in your web browser to make the Live call.";
 
+let pageState: AppState;
 function Page({ config, children }: { config: AppState["config"]; children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, { ...initialState, config, bots: [ada] });
+  pageState = state;
   const value = { state, dispatch, flushBotPatches: async () => null, refreshInstances: async () => {}, refreshModels: async () => {} };
   return createElement(BotEditorStore, { value, children });
 }

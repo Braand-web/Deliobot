@@ -210,7 +210,7 @@ describe("Deliobot-managed Boat inventory", () => {
     expect(requests).toEqual([expect.objectContaining({
       method: "GET",
       path: "/api/v1/sandboxes",
-      search: "?limit=200&namePrefix=ogb-",
+      search: "?limit=200&namePrefix=odb-",
     })]);
   });
 
@@ -362,7 +362,7 @@ describe("Deliobot-managed Boat inventory", () => {
 
     boats = [
       { id: "bx_456789ab", name: currentName, state: "ready" },
-      { id: "bx_456789ab", name: "ogb-duplicate-abcdef", state: "ready" },
+      { id: "bx_456789ab", name: "odb-duplicate-abcdef", state: "ready" },
     ];
     const conflicting = await boat.listManagedBoats(cfg, [{ botId, name: "Invalid", inUse: false }]);
     expect(conflicting).toMatchObject({ configured: true, available: false, instances: [] });
@@ -440,8 +440,8 @@ describe("Deliobot-managed Boat inventory", () => {
       expect.objectContaining({ boxId: "bx_mnpqrstu", ownerBotId: botId, state: "idle" }),
     ]);
     expect(requests.map((request) => request.search)).toEqual([
-      "?limit=200&namePrefix=ogb-",
-      "?limit=200&namePrefix=ogb-&cursor=page%20two%2F%3F%3D",
+      "?limit=200&namePrefix=odb-",
+      "?limit=200&namePrefix=odb-&cursor=page%20two%2F%3F%3D",
     ]);
 
     requests.length = 0;
@@ -540,7 +540,7 @@ describe("Deliobot-managed Boat inventory", () => {
     expect(requests[0]).toMatchObject({
       method: "GET",
       path: "/api/v1/sandboxes",
-      search: "?limit=200&namePrefix=ogb-",
+      search: "?limit=200&namePrefix=odb-",
     });
   });
 
@@ -768,7 +768,7 @@ describe("Deliobot-managed Boat inventory", () => {
 
     await expect(boat.findBoat(cfg, botId)).resolves.toMatchObject({ id: "bx_npqrstuv" });
     expect(requests.filter((request) => request.path === "/api/v1/sandboxes").map((request) => request.search)).toEqual([
-      "?limit=200&namePrefix=ogb-",
+      "?limit=200&namePrefix=odb-",
     ]);
   });
 
@@ -784,8 +784,8 @@ describe("Deliobot-managed Boat inventory", () => {
 
     await expect(boat.findBoat(cfg, secondPageBot)).resolves.toMatchObject({ id: "bx_npqrstuv" });
     expect(requests.map((request) => request.search)).toEqual([
-      "?limit=200&namePrefix=ogb-",
-      "?limit=200&namePrefix=ogb-&cursor=next",
+      "?limit=200&namePrefix=odb-",
+      "?limit=200&namePrefix=odb-&cursor=next",
     ]);
     expect(requests.some((request) => request.method === "POST" && request.path.endsWith("/sandboxes"))).toBe(false);
 

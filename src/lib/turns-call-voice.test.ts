@@ -337,7 +337,7 @@ describe("TurnsCallVoice with the Mac's own voice", () => {
     const utterances: Array<{ text: string; onend: (() => void) | null }> = [];
     vi.stubGlobal("fetch", vi.fn());
     vi.stubGlobal("window", {
-      ogb: { remoteClient: { active: true }, platform: "darwin" },
+      odb: { remoteClient: { active: true }, platform: "darwin" },
       speechSynthesis: { speak: vi.fn(), cancel: vi.fn(), pause: vi.fn(), resume: vi.fn(), getVoices: () => [] },
       SpeechSynthesisUtterance: class { onend: (() => void) | null = null; constructor(public text: string) { utterances.push(this); } },
     });

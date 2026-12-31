@@ -1,11 +1,11 @@
 import { CURSOR_STATES, type CursorState } from "@/components/CursorAvatar";
 import { botShowsUnread } from "./bot-unread";
 import { lastNonReceipt } from "./receipts";
-import { MAUS_COLORS } from "../../shared/delio-colors";
+import { DELIO_COLORS } from "../../shared/delio-colors";
 import type { DelioColor } from "../../shared/wire";
 import type { LocaleKey } from "@/locales";
 
-export { MAUS_COLORS } from "../../shared/delio-colors";
+export { DELIO_COLORS } from "../../shared/delio-colors";
 export { DELIO_COLOR_NAMES, type DelioColor } from "../../shared/wire";
 
 export type DelioState = CursorState;

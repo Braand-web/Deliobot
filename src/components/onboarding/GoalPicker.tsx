@@ -1,6 +1,6 @@
 import { ArrowUpRight, LoaderCircle } from "lucide-react";
 import { useRef, useState } from "react";
-import { MausAvatar } from "@/components/Avatar";
+import { DelioAvatar } from "@/components/Avatar";
 import { markGoalStarted } from "@/lib/onboarding";
 import { openFeedThread, roomFeedShows } from "@/lib/room-feed";
 import { t } from "@/lib/i18n";
@@ -40,7 +40,7 @@ export function GoalPicker({ instance, onStarted, onSkip }: {
 
   return (
     <section data-goal-picker="" aria-labelledby="welcome-title" className="@container mx-auto flex min-h-full w-full max-w-[664px] flex-col items-center justify-center px-6 py-10 text-center text-ink">
-      <MausAvatar size={56} color="chrome" label="" />
+      <DelioAvatar size={56} color="chrome" label="" />
       <h1 id="welcome-title" className="mt-5 text-[28px] font-medium leading-[34px] tracking-[-0.02em]">{t("onboarding.goals.title")}</h1>
       <p className="mt-2 text-[14px] leading-5 text-ink-secondary">{t("onboarding.goals.hint")}</p>
       <div className="mt-7 grid w-full grid-cols-1 gap-3 @lg:grid-cols-2">
@@ -49,7 +49,7 @@ export function GoalPicker({ instance, onStarted, onSkip }: {
             onClick={() => void start(goal)}
             className="group flex min-w-0 flex-col rounded-2xl border border-hairline bg-menu p-5 text-start transition-colors enabled:hover:border-ink/30 enabled:hover:bg-ink/[0.03] enabled:active:bg-ink/[0.08] focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none">
             <span className="mb-3 flex w-full items-center gap-1" aria-hidden="true">
-              {goalTeam(goal).map(({ name, color, body }) => <MausAvatar key={name} color={color} bodyId={body} material="matte" size={36} label="" />)}
+              {goalTeam(goal).map(({ name, color, body }) => <DelioAvatar key={name} color={color} bodyId={body} material="matte" size={36} label="" />)}
               {choice === goal && !failure
                 ? <LoaderCircle size={16} className="ms-auto animate-spin motion-reduce:animate-none" />
                 : <ArrowUpRight size={16} className="ms-auto text-ink-tertiary group-hover:text-ink" />}

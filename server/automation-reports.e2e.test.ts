@@ -123,7 +123,7 @@ it("keeps a watch baseline in the routine and delivers only the change to the se
   ]);
   const { routine } = await s.api("POST", "/api/routines", {
     name, prompt: `Check ${source} for changes.`, botId: s.bot.id, resultsThreadId: s.main,
-    enabled: false, sameConversation: true, target: "bot", runOn: "maus",
+    enabled: false, sameConversation: true, target: "bot", runOn: "delio",
     schedule: { type: "daily", weekdays: [0, 1, 2, 3, 4, 5, 6], time: "09:00" },
   }, 201);
   const threads = new Set<string>();

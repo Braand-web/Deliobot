@@ -277,7 +277,7 @@ describe("Skills Finder window", () => {
   });
 
   it.each([[undefined, "0px"], ["darwin", "40px"], ["win32", "40px"], ["linux", "0px"]])("filling the window it stays clear of what is along the edges of the app's window (%s)", (platform, bar) => {
-    if (platform) vi.stubGlobal("ogb", { platform });
+    if (platform) vi.stubGlobal("odb", { platform });
     const { dialog } = mount();
     const frame = dialog.parentElement!, classes = (element: HTMLElement) => element.className.split(" ");
     expect(frame.style.getPropertyValue("--window-bar"), "the Mac's window buttons and the places' tabs").toBe(bar);

@@ -31,7 +31,7 @@ it.each(["localhost", "127.0.0.1", "[::1]"])("on the computer the server runs on
 it("the desktop app showing another computer's server through a loopback address counts as over a network", () => {
   on("127.0.0.1");
   for (const [app, src] of [[{}, `${PICTURE}?side=288`], [{ remoteClient: { active: true } }, `${PICTURE}?side=288`], [{ remoteClient: { active: false } }, PICTURE]] as const) {
-    vi.stubGlobal("window", { ogb: app });
+    vi.stubGlobal("window", { odb: app });
     expect(smallPictureSrc(PICTURE, 40)).toBe(src);
   }
 });

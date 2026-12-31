@@ -40,7 +40,7 @@ function KeysDialog({ customer, keys, nameOf, onClose }: { customer: string; key
   const close = () => { if (all) onClose(); else setLeaving(true); };
   useEffect(() => {
     // Only a browser asks: the desktop app's window would not close, and the app not quit, without a word.
-    if (all || window.ogb) return;
+    if (all || window.odb) return;
     const stay = (event: BeforeUnloadEvent) => { event.preventDefault(); setLeaving(true); };
     window.addEventListener("beforeunload", stay);
     return () => window.removeEventListener("beforeunload", stay);

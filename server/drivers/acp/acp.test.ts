@@ -17,7 +17,6 @@ import { classifyError } from "../retry.ts";
 import { createAcpDriver, type AcpSupport } from "./core.ts";
 import { flushNativeLog } from "../native.ts";
 import { skipSubscriptionAuthForLocalInject } from "../local-inject.ts";
-import { CustomAcpDriver } from "./custom.ts";
 import { acpMediaUri } from "./media-links.ts";
 import { DEFAULT_ACP_PROMPT_IDLE_MS } from "./quiet-status.ts";
 import { GrokAgentDriver, grokAcceptsUnadvertisedImages } from "./grok.ts";

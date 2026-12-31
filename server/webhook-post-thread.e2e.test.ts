@@ -56,7 +56,7 @@ it("tells the bot's next turn in Updates that a webhook post is an outside app's
     expect(response.status, `${method} ${path}: ${JSON.stringify(value)}`).toBe(status);
     return value;
   };
-  const cli = (...args: string[]) => runControlOmb([...args, "--url", url]) as Promise<any>;
+  const cli = (...args: string[]) => runControlOdb([...args, "--url", url]) as Promise<any>;
   const turns = () => existsSync(`${planPath}.evidence.jsonl`)
     ? readFileSync(`${planPath}.evidence.jsonl`, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
   const say = async (botId: string, threadId: string, text: string) => {

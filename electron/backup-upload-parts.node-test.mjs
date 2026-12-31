@@ -12,7 +12,7 @@ const reply = (status, body = {}) => ({ ok: status < 400, status, body });
 function fixture(t, text, answer = () => null) {
   const dir = mkdtempSync(join(tmpdir(), "odb-upload-parts-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const file = join(dir, "backup.odbackup");
+  const file = join(dir, "backup.ombbackup");
   writeFileSync(file, text);
   const held = { text: "", routes: [] };
   const put = async (route, body) => {

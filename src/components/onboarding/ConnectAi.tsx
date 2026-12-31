@@ -155,10 +155,7 @@ export function ConnectAi({ hosted = false, tested, onChoose }: { hosted?: boole
             />
           )}
           {openrouter && <OpenRouterOption open={open === openrouter.instanceId} onToggle={() => {
-            if (open !== "modelgo") {
-              step("chosen", { driverKind: "modelgo" });
-              if (modelgo) onChoose?.(modelgo.instanceId);
-            }
+            if (open !== "modelgo") step("chosen", { driverKind: "modelgo" });
             setOpen(open === openrouter.instanceId ? null : openrouter.instanceId);
           }}>
             <EngineSetup instance={openrouter} {...setupFor(openrouter)} className="mx-4 mb-3.5 border-0 bg-inset" />

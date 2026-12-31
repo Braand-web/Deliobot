@@ -277,7 +277,7 @@ describe.each(["bot", "room"])("Take turns with a pending card in a %s", (target
       begin: vi.fn(async () => { if (state === "refused") reports[0]!("ended", reason); return state === "open"; }),
       subscribe: (_key: string, report: (status: "ended", reason?: string) => void) => { reports.push(report); return () => {}; },
     };
-    window.ogb = { ...original, app: { ownPage: false, version: "test" }, roomSpeech } as typeof window.ogb;
+    window.odb = { ...original, app: { ownPage: false, version: "test" }, roomSpeech } as typeof window.odb;
     render([]);
     if (state === "open") {
       await vi.waitFor(() => expect(roomSpeech.listen).toHaveBeenCalledOnce());

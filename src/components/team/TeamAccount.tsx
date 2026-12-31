@@ -49,9 +49,9 @@ export function TeamAccount({ compact, onNavigate }: { compact: boolean; onNavig
   const face = (size: number) => me ? <PersonFace person={me} size={size} /> : <InitialsAvatar initials={initials} avatarUrl={profile?.avatarUrl} size={size} fontSize={Math.round(size * 0.39)} fallback={initials === "?" ? <UserRound size={16} aria-hidden="true" /> : undefined} />;
   const raised = update ? simpleUpdateTop(update) : null;
   const go = (run: () => void) => () => { onNavigate(); run(); };
-  const signOut = !accounts.view?.active && !window.ogb && session?.kind === "session";
+  const signOut = !accounts.view?.active && !window.odb && session?.kind === "session";
   const last: SidebarMenuItem[] = [
-    ...(switchPlaceOffered(places) && window.ogb?.workspaces && place.switchable
+    ...(switchPlaceOffered(places) && window.odb?.workspaces && place.switchable
       ? [{ key: "switch-place", label: t("sidebar.menu.switchPlace"), icon: <ArrowLeftRight size={16} />, onSelect: place.openMenu }] : []),
     ...accountMenuItems(accounts),
     ...(signOut ? [{ key: "sign-out", label: t("accounts.signOut"), icon: <LogOut size={16} />, onSelect: () => setSigningOut(true) }] : []),

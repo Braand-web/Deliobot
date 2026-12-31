@@ -78,7 +78,7 @@ export function useDelioWelcomeDue(viewer: WelcomeViewer | null): { bot: Bot | u
     remoteClient: window.odb?.remoteClient?.active === true, legacyDone: emailGateDone(),
     hosted: viewer.hosted, canSave: viewer.canSave, cloudHome: viewer.cloudHome,
   });
-  const due = !shell && Boolean(config) && delioBotWelcomeDue({ bot, onboardingDue, welcomeOpen, tourOpen: touring })
+  const due = !shell && Boolean(config) && delioWelcomeDue({ bot, onboardingDue, welcomeOpen, tourOpen: touring })
     && firstReply === false && !welcomeFinishedThisLaunch() && launchDialogShown() !== "notices" && !teamQuiet({ config, bots: anyBusy ? [{ busy: true }] : [] }, viewer, teamWelcome);
   return { bot, due };
 }

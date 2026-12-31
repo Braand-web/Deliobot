@@ -92,7 +92,7 @@ it("keeps the original selection across repeated Show and tell changes", async (
 });
 
 it.each(["missing", "unavailable", "rejected"])("keeps the remote Mac row read-only when the bridge is %s", async (condition) => {
-  if (condition === "missing") (window as unknown as { ogb: unknown }).ogb = {};
+  if (condition === "missing") (window as unknown as { odb: unknown }).odb = {};
   if (condition === "unavailable") current = { ...current, available: false };
   if (condition === "rejected") bridge.state.mockRejectedValueOnce(new Error("offline"));
   await act(async () => { root.render(createElement(PointAndAskRow, { remoteMac: true })); });

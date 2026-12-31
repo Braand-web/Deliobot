@@ -1,7 +1,7 @@
-import type { MausColor } from "./wire.ts";
+import type { DelioColor } from "./wire.ts";
 
 /** Each named bot colour, as the app and the command line draw it. */
-export const MAUS_COLORS = {
+export const DELIO_COLORS = {
   green: "#009957",
   blue: "#377FE6",
   red: "#D94B52",
@@ -14,4 +14,4 @@ export const MAUS_COLORS = {
   coral: "#E5634E",
   silver: "#A8ADB4",
   chrome: "#B3BAC4",
-} satisfies Record<MausColor, string>;
+} satisfies Record<DelioColor, string>;

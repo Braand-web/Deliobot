@@ -50,12 +50,12 @@ const EVERYDAY_KEYS: Record<string, readonly string[]> = {
   ],
   "adding and sharing a bot": ["newBot.presetKeeps", "template.neverShared", "template.arrives"],
   "signing in to an AI, the Cloud's own sign-in included": [
-    "engineSetup.claude.description", "engineSetup.claude.connectedAccount", "engineSetup.device.description", "engineSetup.device.security",
+    "engineSetup.claude.connectedAccount", "engineSetup.device.description", "engineSetup.device.security",
     "engineSetup.device.connectedAccount", "engineSetup.device.failed", "engineSetup.device.enableNote", "engineSetup.device.interrupted", "accounts.claude.emailCode",
     "engineSetup.grok.description",
-    "engineSetup.grok.security", "engineSetup.grok.connectedAccount", "engineSetup.grok.failed", "engineSetup.grok.notInstalled",
+    "engineSetup.grok.security", "engineSetup.grok.connectedAccount", "engineSetup.grok.failed",
     "engineSetup.serverInstall", "engineSetup.serverUpdate", "engineSetup.serverInstalling", "engineSetup.sendRedirect",
-    "engineSetup.sameMachine", "engineSetup.invalidStatus", "engines.account.signInHint", "engines.trialCredit", "engines.trialCreditEnded",
+    "engineSetup.sameMachine", "engineSetup.invalidStatus", "engines.trialCredit", "engines.trialCreditEnded",
     "keys.cerebras.desc", "keys.groq.desc", "keys.meta.desc",
   ],
   "the Settings pages Simple mode shows": [
@@ -95,6 +95,10 @@ const ALLOWED: Record<string, string> = {
   "rail.local": "the owner's own name for the ＋ choice that adds a workspace of this computer's own",
   "rail.localNumbered": "a new workspace's first name, which the person may change, in the owner's word for it",
   "devicesPage.map.servers": "the device map's narrow column header, which the owner asked to keep short; the list under it says your own servers",
+  "connectors.composioDashboard.title": "shown only with the person's own Composio key: their account on composio.dev, by its name",
+  "connectors.composioDashboard.hint": "shown only with the person's own Composio key: their account on composio.dev, by its name",
+  "connectors.composioPersonal.using": "shown only with the person's own personal Composio key: Composio For You is that service's own name",
+  "connectors.disconnectForYou": "shown only with the person's own personal Composio key: names composio.dev, where the same app goes",
 };
 
 const prefixes = Object.values(EVERYDAY_PREFIXES).flat();

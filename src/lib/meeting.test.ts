@@ -98,7 +98,7 @@ describe("a room meeting from this window", () => {
   });
 
   it("asks for no thread to be left when the Mac app's microphone never opened, and closes the one it opened", async () => {
-    vi.stubGlobal("window", { ogb: { speechStop: vi.fn(async () => {}), roomSpeech: {} } });
+    vi.stubGlobal("window", { odb: { speechStop: vi.fn(async () => {}), roomSpeech: {} } });
     const beside = { dispatch: vi.fn(), state: () => ({ config: null, groups: [], forkPanel: { threadId: "thread-m" } }) as never };
     const sent = () => JSON.parse(posts("end").at(-1)![1].body);
     api.mockResolvedValueOnce({ meeting: { id: "meeting-1", threadId: "thread-m" } });

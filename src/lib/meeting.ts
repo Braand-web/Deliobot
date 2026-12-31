@@ -100,7 +100,7 @@ export async function startMeeting(group: Pick<Group, "id">, store: MeetingStore
     }
     if (open) finish();
     const started = open = { id: made.meeting.id, groupId: group.id, threadId: made.meeting.threadId };
-    unheard = globalThis.window?.ogb?.roomSpeech ? { id: started.id, store } : null;
+    unheard = globalThis.window?.odb?.roomSpeech ? { id: started.id, store } : null;
     beat = setInterval(() => {
       const meeting = open;
       if (!meeting) return;

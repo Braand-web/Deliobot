@@ -311,6 +311,8 @@ export async function launchVerificationServer(
   boatFixtureApi?: string,
   /** Programmatic web UI qualification against the fixture's static server. */
   staticDir?: string,
+  /** Tests only: changes the fixture's config.json before its first start, so a test need not start it twice. */
+  configure?: (config: Record<string, any>, dataDir: string) => void,
 ): Promise<VerificationServer> {
   if (boatFixtureApi) {
     if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(boatFixtureApi)) {
@@ -343,7 +345,7 @@ export async function launchVerificationServer(
   const imageGen = /^http:\/\/127\.0\.0\.1:\d{1,5}\/v1$/.test(imageApi)
     ? { primary: { provider: "openai" }, fallback: { provider: "custom", model: "fixture-image" }, customUrl: imageApi }
     : undefined;
-  writeFileSync(join(dataDir, "config.json"), JSON.stringify({
+  const config: Record<string, any> = {
     ...(boatFixtureApi ? { box: { token: "box_verification_fixture" } } : {}),
     ...(imageGen ? { imageGen } : {}),
     // A setup card's answers would be one more engine call at every new bot, taking replies a test scripts for its turns.
@@ -389,7 +391,9 @@ export async function launchVerificationServer(
         ...(room?.scripted ? { environment: { FAKE_CLAUDE_ROOM_PLAN: join(dataDir, "room-plan.json") } } : {}),
       },
     },
-  }, null, 2));
+  };
+  configure?.(config, dataDir);
+  writeFileSync(join(dataDir, "config.json"), JSON.stringify(config, null, 2));
 
   const log = openSync(logPath, "a", 0o600);
   const childEnv = verificationServerEnvironment(parentEnv, dataDir, port);

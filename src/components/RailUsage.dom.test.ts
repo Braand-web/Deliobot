@@ -152,7 +152,7 @@ it("matches the fill to the allowance left and reveals only the requested accoun
 
 it("keeps the computer pin and uses the rail bridge to open Usage", async () => {
   const send = vi.fn(async () => {});
-  vi.stubGlobal("ogb", { rail: { act: send } });
+  vi.stubGlobal("odb", { rail: { act: send } });
   const { host, press } = await draw(true);
   await press('[data-rail-usage="computer"] button');
   await press('[role="switch"]');

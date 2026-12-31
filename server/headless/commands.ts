@@ -83,7 +83,7 @@ async function doctorOnce(ctx: VerbContext): Promise<VerbOutcome> {
       ...warnings.map((line) => `warning: ${line}`),
     ],
     view: view({
-      server: server ? `${server.label} runs Delio ${server.version}` : "Delio", url: client.baseUrl, ready: isOdb && !tooOld, who: signedIn,
+      server: server ? `${server.label} runs Delio ${server.version}` : "Delio", url: client.baseUrl, ready: isOmb && !tooOld, who: signedIn,
       engines: availableEngines.length ? instances.filter((instance) => availableEngines.includes(instance.instanceId)).map((instance) => instance.displayName ?? instance.instanceId).join(", ")
         : availableCount ? `${availableCount} engine${availableCount === 1 ? "" : "s"}` : "",
       browser: browser?.kind === "engine" ? browser.version ? ` (${browser.version})` : "" : null, problems, warnings,

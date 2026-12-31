@@ -43,7 +43,7 @@ export interface DeletedDepartmentSnapshot {
   context?: { text: string; updatedAt: number };
   members?: DepartmentPerson[];
   defaults?: DepartmentBotDefaults;
-  color?: MausColor;
+  color?: DelioColor;
   noteReview?: true;
   coordinationLinks?: Array<[string, string]>;
   publishedTeam?: {
@@ -391,7 +391,7 @@ export function restoreSections(snapshots: readonly DeletedDepartmentSnapshot[])
         data.defaults![key] = cleaned;
       }
     }
-    if (snapshot.color && isMausColor(snapshot.color)) {
+    if (snapshot.color && isDelioColor(snapshot.color)) {
       data.colors ??= Object.create(null);
       data.colors![key] = snapshot.color;
     }

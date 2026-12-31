@@ -59,7 +59,7 @@ export function startFirstSnapshot(): void {
   const limit = setTimeout(() => controller.abort(), FIRST_SNAPSHOT_MAX_MS);
   let foundCursor!: (cursor: string | null) => void;
   const cursor = new Promise<string | null>((resolve) => { foundCursor = resolve; });
-  const warm = typeof window !== "undefined" && !relayLink() ? window.ogb?.workspaces?.warm : undefined;
+  const warm = typeof window !== "undefined" && !relayLink() ? window.odb?.workspaces?.warm : undefined;
   const get = (validator?: string) => serverFetch(path, {
     headers: { "content-type": "application/json", ...(validator ? { [WARM_HEADER]: validator } : {}) },
     signal: controller.signal,

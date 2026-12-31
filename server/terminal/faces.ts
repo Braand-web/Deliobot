@@ -1,11 +1,11 @@
-import { MAUS_COLORS } from "../../shared/maus-colors.ts";
-import type { MausColor } from "../../shared/wire.ts";
+import { DELIO_COLORS } from "../../shared/delio-colors.ts";
+import type { DelioColor } from "../../shared/wire.ts";
 import { span, type Line } from "./style.ts";
 import { luminance } from "./theme.ts";
 
 /** A bot's body colour: its own tint, else its named one. */
 export function botColour(bot: { color?: string; mascotBodyColor?: string | null }): number {
-  const tint = /^#[0-9a-f]{6}$/i.test(bot.mascotBodyColor ?? "") ? bot.mascotBodyColor! : MAUS_COLORS[bot.color as MausColor] ?? MAUS_COLORS.green;
+  const tint = /^#[0-9a-f]{6}$/i.test(bot.mascotBodyColor ?? "") ? bot.mascotBodyColor! : DELIO_COLORS[bot.color as DelioColor] ?? DELIO_COLORS.green;
   return Number.parseInt(tint.slice(1), 16);
 }
 

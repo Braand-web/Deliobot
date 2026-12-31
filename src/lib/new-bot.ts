@@ -9,7 +9,7 @@ import { BotCreationDraft } from "./bot-creation-draft";
 import { isBotLimitRefusal, showCreatedPaused } from "./bot-limit";
 import { createConfiguredBot } from "./create-configured-bot";
 import { t } from "./i18n";
-import { MAUS_COLOR_NAMES, type DelioColor } from "./mascot";
+import { DELIO_COLOR_NAMES, type DelioColor } from "./mascot";
 import { isTechnicalError } from "./plain-error";
 import { botCreated } from "./product-events";
 
@@ -74,7 +74,7 @@ export const inColor = <T extends NewBotLook>(look: T, color: DelioColor): T => 
 
 /** The colour a new bot starts in: one no bot here wears yet while there is one. */
 export function suggestedColor(bots: ReadonlyArray<Pick<Bot, "color">>, random: () => number = Math.random): DelioColor {
-  const plain = MAUS_COLOR_NAMES.filter((color) => color !== "silver" && color !== "chrome");
+  const plain = DELIO_COLOR_NAMES.filter((color) => color !== "silver" && color !== "chrome");
   const unworn = plain.filter((color) => !bots.some((bot) => bot.color === color));
   const pool = unworn.length ? unworn : plain;
   return pool[Math.floor(random() * pool.length)] ?? "green";

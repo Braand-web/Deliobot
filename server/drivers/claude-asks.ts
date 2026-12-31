@@ -154,7 +154,7 @@ function askUserQuestions(args: { question?: string; choices?: unknown[]; multiS
   return args.question ? multiSelectQuestion({ ...args, question: args.question }) : null;
 }
 
-/** Deliobot's question tool, `mcp__ogb__ask_user`. Left out (an empty server) where the bot's tool selection
+/** Deliobot's question tool, `mcp__odb__ask_user`. Left out (an empty server) where the bot's tool selection
  * excludes it. */
 export function claudeAskServer(sdk: Pick<ClaudeSdkModule, "createSdkMcpServer" | "tool">, asks: () => ClaudeAsks | undefined, toolScope: unknown): McpSdkServerConfigWithInstance {
   const allowed = allowsTool(toolScope, { kind: "mcp", server: ASK_SERVER, name: ASK_TOOL });

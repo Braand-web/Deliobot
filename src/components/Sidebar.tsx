@@ -191,7 +191,7 @@ export const GroupListItem = memo(function GroupListItem({ group, viewerEmail, d
       aria-label={railName}
     >
       <span className={cn("relative flex shrink-0", compact && (simpleRow ? "-m-1.5 scale-[0.67]" : "-m-1 scale-75"))}>
-        {group.dm ? <StackedDelioes members={members} density={railTile ? "comfortable" : density} large={simpleRow || railTile} /> : <RoomMark density={railTile ? "comfortable" : density} large={simpleRow || railTile} />}
+        {group.dm ? <StackedMauses members={members} density={railTile ? "comfortable" : density} large={simpleRow || railTile} /> : <RoomMark density={railTile ? "comfortable" : density} large={simpleRow || railTile} />}
         {density === "icons" && roomBusy && <AvatarWorkingDot large />}
       </span>
       <div className={cn("min-w-0 flex-1", density === "icons" && "hidden")}>

@@ -338,7 +338,7 @@ describe("BotListItem", () => {
     expect(spot()).toBe("right-1 top-1");
     expect(spot({ chiefOfStaff: true })).toBe("right-1 top-1");
 
-    vi.stubGlobal("window", { ogb: { speechStop: vi.fn(async () => {}) } });
+    vi.stubGlobal("window", { odb: { speechStop: vi.fn(async () => {}) } });
     configureLiveMedia({ getUserMedia: () => new Promise<MediaStream>(() => {}) });
     void startLiveCall({ botId: "atlas", threadId: "thread-atlas" });
     expect(spot()).toBe("left-1 top-1");

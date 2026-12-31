@@ -24,7 +24,7 @@ export function TeamSheets() {
   const [notice, setNotice] = useState<ArchiveNotice | null>(null);
   const [importUrl, setImportUrl] = useState<string | null>(null);
   useEffect(() => onArchiveNotice(setNotice), []);
-  useEffect(() => window.ogb?.onPackageInstall?.(setImportUrl), []);
+  useEffect(() => window.odb?.onPackageInstall?.(setImportUrl), []);
   useEffect(() => close, []);
   useEffect(() => {
     if (!notice) return;

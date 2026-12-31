@@ -1,5 +1,7 @@
 import type { Bot, ConfigStatus, Group, GroupDefaultResponder } from "@/state/store";
 import { everyoneCallsBots, tagsEveryone } from "../../shared/everyone-mention";
+import type { MentionablePerson } from "../../shared/person-mention";
+import { mentionsOnlyTeammates } from "../../shared/person-only-mention";
 import { departmentMentions, taggableDepartments } from "../../shared/department-mention";
 import { resolveMentions } from "../../shared/room-mentions";
 import { t } from "./i18n";
@@ -61,6 +63,7 @@ export function roomRouteForComposer<T extends { id: string; name: string; secti
   members: T[],
   group: Pick<Group, "defaultResponder" | "defaultKind">,
   picked: readonly string[] = [],
+  people: readonly MentionablePerson[] = [],
   teamLayout = false,
 ): { responders: T[]; ambiguous: boolean } {
   const available = members.filter((member) => !member.hidden);
@@ -69,6 +72,7 @@ export function roomRouteForComposer<T extends { id: string; name: string; secti
   if (mentioned.ambiguous.length) return { responders: [], ambiguous: true };
   const tagged = [...new Set([...mentioned.bots, ...departmentMentions(text, available)])];
   if (tagged.length) return { responders: tagged, ambiguous: false };
+  if (mentionsOnlyTeammates(text, { people, botNames: available.map((one) => one.name) })) return { responders: [], ambiguous: false };
   const fallback = effectiveDefaultResponder(group, available);
   if (fallback.kind === "everyone" || fallback.kind === "auto") return { responders: available, ambiguous: false };
   const lead = fallback.kind === "member" ? available.find((member) => member.id === fallback.botId) : undefined;

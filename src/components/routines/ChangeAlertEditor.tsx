@@ -30,7 +30,7 @@ export default function ChangeAlertEditor({ bot, sources, onClose, onSaved }: {
     setSaving(true);
     setFailed(false);
     const input: RoutineInput = {
-      target: "bot", botId: bot.id, resultsThreadId: bot.threadId, runOn: "maus",
+      target: "bot", botId: bot.id, resultsThreadId: bot.threadId, runOn: "delio",
       name: changeAlertName(selected), prompt: changeAlertPrompt(selected),
       schedule: { type: "daily", weekdays, time }, sameConversation: true, enabled: true,
     };

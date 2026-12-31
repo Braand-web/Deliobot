@@ -14,7 +14,7 @@ import { PUBLIC_WEB_TOOL_DEFINITION } from "./agents-public-web-tool.ts";
 import { APP_SETTINGS_TOOL_DEFINITION } from "./agents-app-settings-tool.ts";
 import { THREAD_POST_TOOL_DEFINITION } from "./agents-thread-post-tool.ts";
 import { REACTION_TOOL_DEFINITION } from "./agents-reaction-tool.ts";
-import { ROOM_PLAN_TOOL_DEFINITION } from "./agents-room-plan-tool.ts";
+import { ROOM_PLAN_TOOL_DEFINITION, ROOM_PLAN_TOOL_NAMES } from "./agents-room-plan-tool.ts";
 import { MEETING_WORK_TOOL_DEFINITION, MEETING_WORK_TOOL_NAMES } from "./agents-meeting-work-tool.ts";
 import { RENAME_THREAD_TOOL_DEFINITION } from "./agents-thread-title-tool.ts";
 import { CHAT_FOLDERS_TOOL_DEFINITION } from "./agents-chat-folders-tool.ts";

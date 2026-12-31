@@ -130,7 +130,7 @@ describe("live events supervisor", () => {
     const test = harness({ visible: false });
     let wake!: () => void;
     const retryDelay = vi.fn(() => new Promise<void>(resolve => { wake = resolve; }));
-    vi.stubGlobal("window", { ogb: { platform: "linux", retryDelay } });
+    vi.stubGlobal("window", { odb: { platform: "linux", retryDelay } });
     const stop = openLiveEvents({ onFrame: vi.fn(), onSnapshotRequired: async () => true }, test.platform);
     try {
       test.sources[0].open();
@@ -1202,12 +1202,12 @@ describe("a computer without a network", () => {
     ["the desktop app's own page", "http://127.0.0.1:8799/", 1, own], ["a page of a development server", "http://localhost:5199/", 1, own], ["a browser on this computer", "http://[::1]:8799/", 1, undefined],
     ["a server elsewhere", "https://office.example/", 0, own], ["a Mac paired with another computer", "http://127.0.0.1:8798/", 0, { platform: "darwin", remoteClient: { active: true } }],
     ["a server added over SSH", "http://127.0.0.1:47001/", 0, { platform: "darwin" }],
-  ])("%s (%s) opens %i streams", (_, href, count, ogb) => {
+  ])("%s (%s) opens %i streams", (_, href, count, odb) => {
     const opened: string[] = [];
     class Native { onopen = null; onerror = null; onmessage = null; close() {} constructor(url: string) { opened.push(url); } }
     vi.stubGlobal("EventSource", Native);
     vi.stubGlobal("navigator", { onLine: false });
-    vi.stubGlobal("window", Object.assign(new EventTarget(), { location: new URL(href), ogb }));
+    vi.stubGlobal("window", Object.assign(new EventTarget(), { location: new URL(href), odb }));
     const stop = openLiveEvents({ onFrame: vi.fn(), onSnapshotRequired: async () => true }, { isVisible: () => true });
     vi.advanceTimersByTime(60_000);
     expect(opened.length > 0 ? 1 : 0).toBe(count);

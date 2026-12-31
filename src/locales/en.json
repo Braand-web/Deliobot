@@ -6033,7 +6033,7 @@
   "backup.exportUnavailable": "This backup is no longer available. Start another export and enter your backup password.",
   "backup.downloadAgain": "Download {filename}",
   "backup.import": "Import backup",
-  "backup.importHint": "Choose an encrypted .odbackup file and validate it before changing anything. Backups support up to 50 GB of installation data. Older team backups and shareable templates can still be imported from Templates.",
+  "backup.importHint": "Choose an encrypted .ombbackup file and validate it before changing anything. Backups support up to 50 GB of installation data. Older team backups and shareable templates can still be imported from Templates.",
   "backup.file": "Backup file",
   "backup.importPassword": "Password for this backup",
   "backup.validate": "Validate backup",

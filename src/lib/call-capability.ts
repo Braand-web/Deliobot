@@ -33,7 +33,7 @@ const turnsOnThisComputer = (): CallCapabilityHelp => ({
 
 /** On the person's own My Cloud, an older Mac app asks for an approval that Cloud can't give, and its call closes. */
 export function turnsNeedNewerApp(config: ConfigStatus | null | undefined): CallCapabilityHelp | null {
-  const bridge = globalThis.window?.ogb?.roomSpeech;
+  const bridge = globalThis.window?.odb?.roomSpeech;
   if (!bridge || bridge.ownCloud || !config?.cloudHome || config.team || config.hostedWorkspace) return null;
   return { label: t("call.capability.updateMacApp"), reason: t("call.capability.updateMacAppReason") };
 }

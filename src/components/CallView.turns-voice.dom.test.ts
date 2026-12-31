@@ -40,7 +40,7 @@ const bridge = {
   onSpeechTranscript: (cb: (line: { text?: string; partial?: boolean }) => void) => { transcripts.push(cb); return () => { transcripts = transcripts.filter((one) => one !== cb); }; },
   onSpeechEnd: () => () => {},
 };
-window.ogb = bridge as unknown as typeof window.ogb;
+window.odb = bridge as unknown as typeof window.odb;
 
 const { CallOverlay } = await import("./CallView");
 const { BotEditorStore, initialState, reducer } = await import("@/state/store");
@@ -688,7 +688,7 @@ describe("the Mac app's own call on another server", () => {
     endCall();
     await settle();
     const speak = vi.spyOn(speaker, "speak").mockResolvedValue(undefined);
-    window.ogb = { ...bridge, roomSpeech: { begin: async () => true, listen: async () => true, pause: async () => true, stop: async () => true, subscribe: () => () => {} } } as unknown as typeof window.ogb;
+    window.odb = { ...bridge, roomSpeech: { begin: async () => true, listen: async () => true, pause: async () => true, stop: async () => true, subscribe: () => () => {} } } as unknown as typeof window.odb;
     try {
       root = createRoot(container);
       startCall("ada");
@@ -702,7 +702,7 @@ describe("the Mac app's own call on another server", () => {
       await save("a", ONE);
       expect(speak.mock.calls.map(([text]) => text)).toEqual([ONE]);
     } finally {
-      window.ogb = bridge as unknown as typeof window.ogb;
+      window.odb = bridge as unknown as typeof window.odb;
     }
   });
 });
