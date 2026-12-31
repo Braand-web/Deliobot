@@ -1794,7 +1794,7 @@ function internalCapabilityIsActive(capability: InternalCapability): boolean {
   );
 }
 const MAX_COMMS_DEPTH = 1;
-const BOT_LIMIT = workspaceBotLimit(process.env, SELF_HOSTED); if (BOT_LIMIT.ignored) console.warn(`bot limit: ${BOT_LIMIT.ignored}`);
+const BOT_LIMIT = workspaceBotLimit(process.env, SELF_HOSTED, HOSTED_WORKSPACE); if (BOT_LIMIT.ignored) console.warn(`bot limit: ${BOT_LIMIT.ignored}`);
 const MAX_WORKSPACE_BOTS = BOT_LIMIT.limit;
 const phoneProxyPath = SPAWNED_PROXIES.phone;
 

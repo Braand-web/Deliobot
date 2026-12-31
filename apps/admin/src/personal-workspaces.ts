@@ -1,4 +1,5 @@
 import type { Billing } from "./plans.ts";
+import { SIGNUP_GIFT_NOTE } from "./plans.ts";
 import { token, type Account, type AdminStore, type Workspace } from "./store.ts";
 import type { Wallet } from "./wallet.ts";
 
@@ -17,7 +18,8 @@ export function personalWorkspaces(store: AdminStore, plans: Billing, wallet: Wa
   }
 
   function empty(slug: string): boolean {
-    return plans.subscription(slug).status === "none" && plans.orders(slug, 1).length === 0 && wallet.ledger(slug, 1).length === 0;
+    // The welcome gift alone does not count: a workspace that never bought anything can still be recycled.
+    return plans.subscription(slug).status === "none" && plans.orders(slug, 1).length === 0 && !wallet.movedBesides(slug, SIGNUP_GIFT_NOTE);
   }
 
   function existing(user: Account): Workspace | null {

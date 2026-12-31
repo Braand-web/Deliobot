@@ -61,7 +61,7 @@ describe("the portal behind a Fetch API Request", () => {
     expect(chat.status).toBe(200);
     expect(chat.headers.get("content-type")).toContain("text/event-stream");
     expect(await chat.text()).toContain('"content":"jour"');
-    expect(wallet.balance("acme") / MICRO, "charged at the real cost: 0.01 USD is 5 credits").toBeCloseTo(95, 5);
+    expect(wallet.balance("acme") / MICRO, "the 200-credit welcome gift plus 100, minus the 5-credit chat").toBeCloseTo(295, 5);
   });
 
   it("makes each configured e-mail an active ambassador with a first code, once", async () => {

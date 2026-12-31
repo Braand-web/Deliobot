@@ -9,8 +9,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createAdminApp } from "./app.ts";
 import { Hosting, type Fleet } from "./hosting.ts";
 import type { MailMessage } from "./mail.ts";
+import { SIGNUP_GIFT_CREDITS } from "./plans.ts";
 import { AdminStore } from "./store.ts";
 import { nodeDatabase } from "./sql-node.ts";
+import { MICRO, Wallet } from "./wallet.ts";
 
 const DAY = 24 * 60 * 60_000;
 const cleanups: Array<() => void | Promise<void>> = [];
@@ -91,7 +93,8 @@ async function portal() {
       .run(workspace, plan, clock.now + 30 * DAY, clock.now);
   };
   const hosting = new Hosting(store.db, () => clock.now);
-  return { clock, mail, fleet, post, get, signIn, buy, account, grantPlan, hosting: (slug: string) => hosting.get(slug), workspace: (slug: string) => store.workspace(slug), sweep: () => app.sweep() };
+  return { clock, mail, fleet, post, get, signIn, buy, account, grantPlan, hosting: (slug: string) => hosting.get(slug), workspace: (slug: string) => store.workspace(slug), sweep: () => app.sweep(),
+    wallet: new Wallet(store.db) };
 }
 
 describe("self-serve workspaces", () => {
@@ -193,5 +196,12 @@ describe("self-serve workspaces", () => {
     const again = await target.post("/signup", { name: "Two", slug: "two" });
     expect(again.headers.get("location")).toBe("/billing?workspace=mine");
     expect(target.workspace("two")).toBeNull();
+  });
+
+  it("credits a new workspace's welcome gift, once per address", async () => {
+    const target = await portal();
+    await target.signIn("founder@acme.test");
+    await target.post("/signup", { name: "Acme", slug: "acme" });
+    expect(target.wallet.balance("acme")).toBe(SIGNUP_GIFT_CREDITS * MICRO);
   });
 });

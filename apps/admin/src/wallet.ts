@@ -131,6 +131,12 @@ export class Wallet {
       .all(workspace, limit) as unknown as LedgerRow[];
   }
 
+  /** Whether anything but a movement with exactly `note` ever touched this wallet: a workspace whose only movement is
+   * its welcome gift still counts as empty. */
+  movedBesides(workspace: string, note: string): boolean {
+    return Boolean(this.db.prepare("SELECT 1 FROM credit_ledger WHERE workspace = ? AND (note IS NULL OR note != ?) LIMIT 1").get(workspace, note));
+  }
+
   usedThisMonth(workspace: string): number {
     const start = new Date(this.now());
     const from = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1);

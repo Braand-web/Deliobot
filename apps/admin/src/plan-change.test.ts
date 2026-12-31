@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Billing, GRACE_MS } from "./plans.ts";
+import { Billing, GRACE_MS, SIGNUP_GIFT_CREDITS } from "./plans.ts";
 import { nodeDatabase } from "./sql-node.ts";
 import { AdminStore } from "./store.ts";
 import { MICRO, Wallet } from "./wallet.ts";
@@ -124,5 +124,32 @@ describe("plan ended and pending payments", () => {
     billing.attachSession(order.id, "sess_fixture", "https://checkout.fixture.test/pay");
     clock.now += 10 * DAY;
     expect(billing.pending().map((item) => item.id)).toContain(order.id);
+  });
+});
+
+describe("welcome gift and first payment", () => {
+  it("a workspace that never paid gets no cloud computer", () => {
+    const { billing } = setup();
+    expect(billing.allowance("acme")).toMatchObject({ computers: 0, computerHours: 0, plan: null });
+  });
+
+  it("credits the welcome gift once per address", () => {
+    const { billing, wallet } = setup();
+    expect(billing.giftSignup("acme", "o@a.test")).toBe(true);
+    expect(wallet.balance("acme")).toBe(SIGNUP_GIFT_CREDITS * MICRO);
+    expect(billing.giftSignup("acme", "o@a.test")).toBe(false);
+    expect(wallet.balance("acme")).toBe(SIGNUP_GIFT_CREDITS * MICRO);
+    expect(wallet.ledger("acme", 5).map((row) => row.note)).toEqual([expect.stringContaining("Cadeau")]);
+  });
+
+  it("stops gifting for the day once the cap is reached", () => {
+    const { billing, wallet, clock } = setup();
+    for (let i = 0; i < 100; i++) {
+      wallet.db.prepare("INSERT INTO signup_gifts (email, workspace, at) VALUES (?, ?, ?)").run(`friend${i}@a.test`, `w-${i}`, clock.now - 1);
+    }
+    expect(billing.giftSignup("acme", "o@a.test")).toBe(false);
+    expect(wallet.balance("acme")).toBe(0);
+    clock.now += DAY;
+    expect(billing.giftSignup("acme", "o@a.test")).toBe(true);
   });
 });

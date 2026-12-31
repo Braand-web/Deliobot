@@ -13,6 +13,11 @@ import { MICRO, type Wallet } from "./wallet.ts";
 export type PlanId = "trial" | "starter" | "pro" | "max" | "byok";
 export type Cycle = "month" | "year";
 
+/** The credits a brand-new workspace is welcomed with, once per e-mail address, at most SIGNUP_GIFT_DAILY_CAP a day. */
+export const SIGNUP_GIFT_CREDITS = 200;
+export const SIGNUP_GIFT_NOTE = "Cadeau d'inscription";
+export const SIGNUP_GIFT_DAILY_CAP = 100;
+
 export interface Plan {
   id: PlanId;
   name: string;
@@ -133,7 +138,8 @@ CREATE INDEX IF NOT EXISTS orders_status ON orders (status, created_at);
 CREATE TABLE IF NOT EXISTS trial_uses (email TEXT PRIMARY KEY, workspace TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS payment_events (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS queued_plans (order_id TEXT PRIMARY KEY, workspace TEXT NOT NULL, at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS low_balance_notices (workspace TEXT NOT NULL, period_end INTEGER NOT NULL, PRIMARY KEY (workspace, period_end));`);
+CREATE TABLE IF NOT EXISTS low_balance_notices (workspace TEXT NOT NULL, period_end INTEGER NOT NULL, PRIMARY KEY (workspace, period_end));
+CREATE TABLE IF NOT EXISTS signup_gifts (email TEXT PRIMARY KEY, workspace TEXT NOT NULL, at INTEGER NOT NULL);`);
     try { this.db.prepare("SELECT promo FROM orders LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE orders ADD COLUMN promo TEXT"); }
     try { this.db.prepare("SELECT origin_order FROM subscriptions LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE subscriptions ADD COLUMN origin_order TEXT"); }
     try { this.db.prepare("SELECT started_at FROM subscriptions LIMIT 0").all(); } catch { this.db.exec("ALTER TABLE subscriptions ADD COLUMN started_at INTEGER"); }
@@ -173,7 +179,7 @@ CREATE TABLE IF NOT EXISTS low_balance_notices (workspace TEXT NOT NULL, period_
       return { gateway: false, media: false, computers: 0, computerHours: 0, plan: null, ownAi: false, reason: "Cet espace est suspendu. Écrivez à support@deliobot.fun." };
     }
     const subscription = this.subscription(workspace);
-    if (subscription.status === "none") return { gateway: true, media: true, computers: 1, computerHours: 0, plan: null, ownAi: false };
+    if (subscription.status === "none") return { gateway: true, media: true, computers: 0, computerHours: 0, plan: null, ownAi: false };
     if (subscription.status === "expired") return { gateway: true, media: true, computers: 0, computerHours: 0, plan: null, ownAi: false };
     const plan = this.plan(subscription.plan);
     const ownAi = OWN_AI_PLANS.has(subscription.plan);
@@ -185,6 +191,19 @@ CREATE TABLE IF NOT EXISTS low_balance_notices (workspace TEXT NOT NULL, period_
   trialUsed(email: string, workspace: string): boolean {
     return Boolean(this.db.prepare("SELECT 1 FROM trial_uses WHERE email = ? OR workspace = ?").get(email, workspace)
       ?? this.db.prepare("SELECT 1 FROM orders WHERE plan = 'trial' AND status = 'pending' AND (email = ? OR workspace = ?)").get(email, workspace));
+  }
+
+  /** Credits a brand-new workspace with its welcome gift, once per e-mail address and at most SIGNUP_GIFT_DAILY_CAP
+   * addresses a day; false when the gift was not given. */
+  giftSignup(workspace: string, email: string): boolean {
+    const given = this.db.transaction(() => {
+      if (this.db.prepare("SELECT 1 FROM signup_gifts WHERE email = ?").get(email)) return false;
+      if ((this.db.prepare("SELECT COUNT(*) AS n FROM signup_gifts WHERE at >= ?").get(this.now() - 24 * 3_600_000) as { n: number }).n >= SIGNUP_GIFT_DAILY_CAP) return false;
+      this.db.prepare("INSERT INTO signup_gifts (email, workspace, at) VALUES (?, ?, ?)").run(email, workspace, this.now());
+      return true;
+    });
+    if (given) this.wallet.credit(workspace, SIGNUP_GIFT_CREDITS * MICRO, "grant", SIGNUP_GIFT_NOTE);
+    return given;
   }
 
   /** `promo` takes its percentage off a plan's price. */

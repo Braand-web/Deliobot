@@ -777,6 +777,7 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
       if (error) return show(400, { name, slug, error });
       if (!store.allow(`signup:${user.id}`, 10, 60 * 60_000)) return show(429, { name, slug, error: "Trop d'espaces créés en peu de temps. Patientez une heure et réessayez." });
       store.createWorkspace({ slug, name, tenantUrl: selfServe ? `https://${slug}.${selfServe.domain}` : options.signup!.downloadUrl, ownerEmail: user.email }, user.email);
+      plans.giftSignup(slug, user.email);
       if (selfServe) hosting.request(slug);
       return redirect(res, `/billing?workspace=${slug}${plan ? `&plan=${plan}&cycle=${cycle}` : ""}`);
     }
